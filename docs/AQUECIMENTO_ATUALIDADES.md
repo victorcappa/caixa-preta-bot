@@ -10,6 +10,8 @@ A formulação cibernética usa uma hipótese de interrupção ampla das redes, 
 
 O repertório semanal contém 3–6 ações, com ao menos um acontecimento de São Paulo (cidade/estado), um do Brasil e um do mundo. Cada entrada registra fato, data do acontecimento, publicação, fonte, relevância pública e vínculo com a peça. A pesquisa prioriza eventos de grande impacto dos últimos sete dias, sem preencher a lista com agenda institucional ou curiosidades. A fala pública é uma pergunta ou desafio de até 180 caracteres, inspirado no acontecimento e ligado à experiência da plateia. Datas, contexto factual, fontes e justificativa ficam no painel do operador. Edições antigas têm sua introdução jornalística removida ao preparar os comandos públicos.
 
+As perguntas filosóficas usam objetos e situações reconhecíveis. Arquivo e memória aparecem como fotos, mensagens ou uma gravação das vozes da plateia. A contagem identifica sua unidade, como dias. Esses referentes concretos preservam o dilema e a crueldade do bot.
+
 Os eixos incluem memória/arquivo, IA/duplicação, corpo/percepção, acidente/protocolo, clima/sobrevivência, poder/desigualdade, trabalho/tecnologia e morte/permanência. São critérios editoriais aplicados pelo modelo durante a busca; a validação estrutural não comprova, sozinha, a veracidade ou a importância de um fato. O operador pode revisar fontes e relações dramatúrgicas antes de disparar.
 
 A edição vira na segunda-feira, à meia-noite em `America/Sao_Paulo`. Com o controlador aberto, uma consulta a `/api/audience-warmup` a cada minuto verifica a validade: a busca externa só roda quando a semana muda. Sem controlador aberto, a atualização acontece no próximo uso ou pelo comando abaixo. Não há agendador externo nem atualização com o computador desligado.
