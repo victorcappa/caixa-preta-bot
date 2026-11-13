@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { SCENE_ZERO_HANGMAN_INSTRUCTION } from "../data/scene-zero-hangman-words.js";
+import { AUDIENCE_WARMUP_PROMPTS, AUDIENCE_WARMUP_REQUIRED_PROMPT_ID } from "../data/audience-warmup-prompts.js";
 import {
+  SCENE_ZERO_FIRST_CHALLENGE,
+  SCENE_ZERO_FIRST_SUITCASE_INSTRUCTION,
   SCENE_ZERO_GINCANA_RETRY_COMMENTS,
   SCENE_ZERO_HANGMAN_RETRY_COMMENTS,
   SCENE_ZERO_NEXT_SUITCASE_COMMENTS,
@@ -11,6 +14,7 @@ import {
 
 const BASE_URL = process.env.CAIXA_PRETA_URL || "http://localhost:3000";
 const PROJECTION_WINDOW_ID = `scene-zero-suitcases-test-${Date.now()}`;
+const requiredPromptText = AUDIENCE_WARMUP_PROMPTS.find((prompt) => prompt.id === AUDIENCE_WARMUP_REQUIRED_PROMPT_ID).text;
 
 async function snapshot(request) {
   const response = await request.get(`${BASE_URL}/api/state`);
@@ -161,29 +165,23 @@ try {
   await continueSuitcaseButton.click({ trial: true });
   await controller.keyboard.press("ArrowRight");
   await waitForState(context.request, (value) => value.sceneZero.suitcaseGame.cuePhase === "complete");
-  await projection.getByText("Quando eu autorizar, você vai estourar as bexigas até encontrar a chave. Espere eu dizer ‘VALENDO!’.", { exact: true }).waitFor();
+  await projection.getByText(SCENE_ZERO_FIRST_SUITCASE_INSTRUCTION, { exact: true }).waitFor();
   state = await waitForState(context.request, (value) => value.sceneZero.suitcaseGame.contentInstruction.status === "ready");
-  assert.equal(state.publicMessage?.content, "Quando eu autorizar, você vai estourar as bexigas até encontrar a chave. Espere eu dizer ‘VALENDO!’.");
-  assert.equal(await projection.getByText("Você terá apenas 15 segundos.", { exact: true }).count(), 0, "a segunda fala deve aguardar a seta no modo manual");
+  assert.equal(state.publicMessage?.content, SCENE_ZERO_FIRST_SUITCASE_INSTRUCTION);
+  assert.equal(await projection.getByText(SCENE_ZERO_FIRST_CHALLENGE.presentation, { exact: true }).count(), 0, "a segunda fala deve aguardar a seta no modo manual");
   await controller.getByRole("button", { name: "SEGUIR → PRÓXIMA FALA", exact: true }).click();
   state = await waitForState(context.request, (value) => (
     value.sceneZero.suitcaseGame.contentInstruction.status === "complete"
-    && value.publicMessage?.content === "Você terá apenas 15 segundos."
+    && value.publicMessage?.content === SCENE_ZERO_FIRST_CHALLENGE.presentation
   ));
   assert.equal(await controller.getByRole("button", { name: "+ 5 SEGUNDOS", exact: true }).count(), 0, "o operador não deve ampliar os 15 segundos");
   const addTimeResponse = await context.request.post(`${BASE_URL}/api/scene-zero`, { data: { action: "gincana-timer-add", seconds: 5 } });
   assert.equal(addTimeResponse.ok(), false, "a API também deve recusar tempo extra");
   assert.equal((await addTimeResponse.json()).error, "SCENE ZERO ACTION UNKNOWN");
   assert.equal(await projection.getByLabel("Desafio das bexigas da Mala 2").count(), 0, "a instrução verde deve aparecer antes do painel do desafio");
-  assert.equal(await projection.getByText("TODOS FINJAM ESTAR MORTOS NAS CADEIRAS E NO CHÃO.", { exact: true }).count(), 0);
+  assert.equal(await projection.getByText(requiredPromptText, { exact: true }).count(), 0);
   await projection.evaluate(() => {
     const sound = window.__caixaPretaRobotSoundEngine;
-    window.__gincanaGameStartCalls = 0;
-    const originalGameStart = sound.gameStart.bind(sound);
-    sound.gameStart = (...args) => {
-      window.__gincanaGameStartCalls += 1;
-      return originalGameStart(...args);
-    };
     window.__gincanaWhistleCalls = 0;
     const originalWhistle = sound.whistle.bind(sound);
     sound.whistle = (...args) => {
@@ -210,17 +208,12 @@ try {
   state = await waitForState(context.request, (value) => value.sceneZero.suitcaseGame.gincana.timer.status === "running");
   assert.equal(state.publicMessage?.content, "VALENDO!", `o início deve publicar VALENDO: ${JSON.stringify(state.publicMessage)}`);
   assert.equal(state.sceneZero.suitcaseGame.gincana.timer.durationSeconds, 15);
-  assert.equal(state.sceneZero.suitcaseGame.gincana.soundtrack.status, "idle");
+  assert.equal(state.sceneZero.suitcaseGame.gincana.soundtrack.status, "playing");
   await projection.getByText("VALENDO!", { exact: true }).waitFor();
   await projection.getByLabel("Desafio das bexigas da Mala 2").waitFor();
-  await projection.waitForFunction(() => window.__gincanaGameStartCalls >= 1);
-  assert.equal(await projection.evaluate(() => window.__ubaHeyPlayCalls), 0, "o cronômetro não deve iniciar Uba Uba Hey automaticamente");
+  await projection.waitForFunction(() => window.__gincanaWhistleCalls === 1 && window.__ubaHeyPlayCalls === 1);
+  assert.equal(await projection.evaluate(() => window.__ubaHeyPlayCalls), 1, "o cronômetro deve iniciar Uba Uba Hey automaticamente");
   assert.match(await projection.locator("audio[data-scene-zero-gincana-music]").getAttribute("src"), /audios%2Fuba-hey\.mp3/);
-  const playUbaHeyButton = controller.getByRole("button", { name: "TOCAR UBA UBA HEY", exact: true });
-  await playUbaHeyButton.waitFor();
-  await playUbaHeyButton.click();
-  state = await waitForState(context.request, (value) => value.sceneZero.suitcaseGame.gincana.soundtrack.status === "playing");
-  await projection.waitForFunction(() => window.__ubaHeyPlayCalls === 1);
   const stopUbaHeyButton = controller.getByRole("button", { name: "PARAR UBA UBA HEY", exact: true });
   await stopUbaHeyButton.click();
   state = await waitForState(context.request, (value) => value.sceneZero.suitcaseGame.gincana.soundtrack.status === "stopped");
@@ -265,7 +258,7 @@ try {
   await projection.getByLabel("Desafio das bexigas da Mala 2").waitFor({ state: "detached" });
   await projection.getByText(SCENE_ZERO_GINCANA_RETRY_COMMENTS[0], { exact: true }).waitFor();
   await projection.locator('[data-warmup-effect="failure"]').waitFor();
-  await projection.waitForFunction(() => window.__gincanaWhistleCalls === 1 && window.__ubaHeyPauseCalls >= 1);
+  await projection.waitForFunction(() => window.__gincanaWhistleCalls === 2 && window.__ubaHeyPauseCalls >= 1);
   assert.equal(await projection.locator("audio[data-scene-zero-gincana-music]").evaluate((audio) => audio.currentTime), 0);
 
   const prematureNext = await context.request.post(`${BASE_URL}/api/scene-zero`, { data: { action: "suitcase-next" } });
@@ -274,11 +267,10 @@ try {
   assert.equal(state.sceneZero.suitcaseGame.gincana.timer.status, "failed", "o timer não deve reiniciar sozinho no modo manual");
   await controller.getByRole("button", { name: "SEGUIR → REPETIR 15s", exact: true }).click();
   state = await waitForState(context.request, (value) => value.sceneZero.suitcaseGame.gincana.timer.status === "running");
-  assert.equal(state.sceneZero.suitcaseGame.gincana.soundtrack.status, "idle");
+  assert.equal(state.sceneZero.suitcaseGame.gincana.soundtrack.status, "playing");
   assert.equal(state.sceneZero.suitcaseGame.gincana.result, null);
-  assert.equal(await projection.evaluate(() => window.__ubaHeyPlayCalls), 2, "reiniciar o cronômetro não deve reiniciar a música");
-  await controller.getByRole("button", { name: "TOCAR UBA UBA HEY", exact: true }).click();
-  await projection.waitForFunction(() => window.__ubaHeyPlayCalls === 3);
+  await projection.waitForFunction(() => window.__ubaHeyPlayCalls === 3 && window.__gincanaWhistleCalls === 3);
+  assert.equal(await projection.evaluate(() => window.__ubaHeyPlayCalls), 3, "a nova tentativa deve reiniciar a música automaticamente");
   result = await sceneAction(context.request, "gincana-complete");
   assert.equal(result.sceneZero.suitcaseGame.gincana.timer.status, "completed");
   assert.equal(result.sceneZero.suitcaseGame.gincana.soundtrack.status, "stopped");

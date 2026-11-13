@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import {
   AUDIENCE_WARMUP_AGREEMENTS,
+  AUDIENCE_WARMUP_PROMPTS,
+  AUDIENCE_WARMUP_REQUIRED_PROMPT_ID,
   AUDIENCE_WARMUP_START_CHOICES
 } from "../data/audience-warmup-prompts.js";
 
@@ -214,7 +216,7 @@ try {
     "required play-dead prompt"
   );
   const messages = ready.conversation.map((message) => message.content);
-  const requiredPrompt = "TODOS FINJAM ESTAR MORTOS NAS CADEIRAS E NO CHÃO.";
+  const requiredPrompt = AUDIENCE_WARMUP_PROMPTS.find((prompt) => prompt.id === AUDIENCE_WARMUP_REQUIRED_PROMPT_ID).text;
   assert(messages.indexOf(gameOver.comment) < messages.indexOf(requiredPrompt));
   assert.equal(ready.audienceWarmup.actionTimer.status, "awaiting_message");
   assert.equal(ready.audienceWarmup.actionTimer.endsAt, null);

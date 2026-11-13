@@ -45,7 +45,7 @@ async function main() {
   assert.match(sceneZeroControllerSource, /armAudioRelay\(\{ sink: true \}\)/, "o controller da Cena 0 deve ser uma saída de áudio sem depender da aba Sound Control");
   assert.match(sceneZeroControllerSource, /CHAMAR ATENÇÃO/, "o índice lateral deve expor o sinal de atenção");
   assert.match(sceneZeroControllerSource, /TOCAR UBA UBA HEY/, "a Mala 2 deve expor o disparo manual da música no controller");
-  assert.match(sceneZeroProjectionSource, /gincanaSoundtrack\?\.status === "playing"/, "a projeção só deve tocar Uba Uba Hey quando o estado manual autorizar");
+  assert.match(sceneZeroProjectionSource, /gincanaSoundtrack\?\.status === "playing"/, "a projeção só deve tocar Uba Uba Hey quando o estado autorizar");
   assert.match(sceneZeroControllerSource, /<aside[\s\S]*INSTRUÇÃO AVULSA[\s\S]*<\/aside>/, "a instrução avulsa deve ficar no painel fixo da direita");
   assert.doesNotMatch(sceneZeroControllerSource, /suitcaseInstructionBlocked/, "a instrução avulsa deve permanecer acessível durante falas automáticas");
   assert.match(sceneZeroRouteSource, /if \(action === "suitcase-manual-instruction"\) \{\s+const instruction = await publishManualSuitcaseInstruction/, "a API deve publicar a instrução avulsa sem restringir a etapa");
@@ -323,16 +323,16 @@ async function main() {
   assert.deepEqual(suitcaseGame.sceneZeroSuitcaseBriefingSteps(2), [
     {
       id: "game-explanation",
-      text: "O jogo é simples: eu indico uma mala. Quando o número aparecer, vá até ela, abra a mala e espere minhas instruções antes de começar. Vou escolher uma mala agora."
+      text: suitcaseGame.SCENE_ZERO_SUITCASE_GAME_EXPLANATION
     },
     {
       id: "lighting-cue",
       text: 'Ricardinho, dá uma força com a luz aí, pra ficar bem "claro" qual mala abrir. Sim, foi um trocadilho. A verba não cobria um melhor.'
     }
   ]);
-  assert.equal(suitcaseGame.sceneZeroSuitcaseBriefingSteps(1)[0].text, "Antes de sortear a segunda mala, resolva o enigma com o jogo da forca.");
+  assert.equal(suitcaseGame.sceneZeroSuitcaseBriefingSteps(1)[0].text, suitcaseGame.SCENE_ZERO_SECOND_SUITCASE_INSTRUCTION);
   assert.equal(suitcaseGame.sceneZeroSuitcaseBriefingSteps(3)[0].text, "Abra a segunda mala e pegue o disco.");
-  assert.equal(suitcaseGame.SCENE_ZERO_FIRST_SUITCASE_INSTRUCTION, "Quando eu autorizar, você vai estourar as bexigas até encontrar a chave. Espere eu dizer ‘VALENDO!’.");
+  assert.match(suitcaseGame.SCENE_ZERO_FIRST_SUITCASE_INSTRUCTION, /Só comece quando o timer começar e o apito soar\./);
   assert.match(sceneZeroRouteSource, /SUITCASE_INSTRUCTION_READING_HOLD_MS = 2000/, "no automático, cada fala da mala deve manter dois segundos de leitura depois do typewriter");
   assert.match(showStateSource, /action === "suitcase-content-instruction-ready"[\s\S]*status: "ready"/, "a fala intermediária da mala deve ter espera manual explícita");
   assert.match(sceneZeroControllerSource, /suitcaseInstructionWaiting[\s\S]*"suitcase-content-instruction-continue"/, "a seta direita deve liberar a próxima fala da mala");
@@ -384,7 +384,8 @@ async function main() {
   assert.doesNotMatch(JSON.stringify(physicalChallenges.SCENE_ZERO_PHYSICAL_CHALLENGES), /MORTOS NAS CADEIRAS E NO CHÃO/, "a ação dos mortos não pertence à Mala 2");
   assert.equal(suitcaseGame.SCENE_ZERO_FIRST_CHALLENGE.id, "bexigas-chave");
   assert.equal(suitcaseGame.sceneZeroGincanaDuration(suitcaseGame.SCENE_ZERO_FIRST_CHALLENGE), 15);
-  assert.equal(suitcaseGame.buildGincanaPresentation(suitcaseGame.SCENE_ZERO_FIRST_CHALLENGE), "Você terá apenas 15 segundos.");
+  assert.equal(suitcaseGame.buildGincanaPresentation(suitcaseGame.SCENE_ZERO_FIRST_CHALLENGE), physicalChallenges.SCENE_ZERO_PHYSICAL_CHALLENGES[0].presentation);
+  assert.match(suitcaseGame.buildGincanaPresentation(suitcaseGame.SCENE_ZERO_FIRST_CHALLENGE), /espere o timer começar e o apito soar\./);
   assert.doesNotMatch(suitcaseGame.buildGincanaPresentation(suitcaseGame.SCENE_ZERO_FIRST_CHALLENGE), /MORTOS/);
   assert.equal(suitcaseGame.sceneZeroSuitcaseChallenge(1), null);
   assert.equal(suitcaseGame.sceneZeroSuitcaseChallenge(2, [], () => 0).id, "bexigas-chave");

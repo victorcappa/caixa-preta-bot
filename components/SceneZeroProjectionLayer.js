@@ -16,7 +16,7 @@ import { sceneZeroSuitcaseResultSounds } from "@/lib/scene-zero/suitcaseSounds";
 import { AUDIENCE_WARMUP_MINIGAMES, getAudienceWarmupMinigame } from "@/data/audience-warmup-minigames";
 import { SCENE_ZERO_HANGMAN_THEMES } from "@/data/scene-zero-hangman-words";
 import { robotSoundEngine } from "@/lib/robot-sound/RobotSoundEngine";
-import useCountdownSound from "./useCountdownSound";
+import useCountdownSound, { useTimerStartWhistle } from "./useCountdownSound";
 import styles from "./SceneZeroProjectionLayer.module.css";
 
 const AIRPORT_VIDEO = "/api/game-assets?file=videos%2Fglitch%2Fpainel-aeroporto.mp4";
@@ -306,6 +306,10 @@ function AudienceWarmupMinigameProjection({ warmup, now }) {
     active: Boolean(timerVisible && minigame.timer?.status === "running"),
     countdownKey: `audience-warmup:${minigame.selectedId || "draw"}:${minigame.timer?.sequence || 0}`
   });
+  useTimerStartWhistle(
+    minigame.status === "running" && minigame.timer?.status === "running",
+    minigame.timer?.startedAt || `${minigame.selectedId}:${minigame.round}`
+  );
 
   useEffect(() => {
     if (drawing) robotSoundEngine.rouletteTick(drawIndex);
@@ -313,7 +317,6 @@ function AudienceWarmupMinigameProjection({ warmup, now }) {
 
   useEffect(() => {
     if (minigame.status === "selected") robotSoundEngine.success();
-    if (minigame.status === "running") robotSoundEngine.gameStart();
   }, [minigame.selectedId, minigame.status, minigame.timer?.startedAt]);
 
   if (!drawing && !selectedVisible && !timerVisible) return null;
@@ -353,6 +356,7 @@ function AudienceWarmupActionCountdownSound({ warmup, now }) {
     active: visible,
     countdownKey: `audience-warmup-action:${warmup?.sequence?.id || warmup?.display?.messageId || "none"}:${warmup?.currentStep ?? -1}`
   });
+  useTimerStartWhistle(visible, timer?.startedAt || warmup?.display?.messageId);
   return null;
 }
 
@@ -362,7 +366,6 @@ export default function SceneZeroProjectionLayer({ sceneZero, audienceWarmup, bo
   const evidenciasAudioRef = useRef(null);
   const gincanaMusicRef = useRef(null);
   const gincanaMusicAttemptRef = useRef(null);
-  const gincanaStartSoundRef = useRef(null);
   const gincanaEndSoundRef = useRef(null);
   const tea = sceneZero?.teaForTwo;
   const timer = sceneZero?.timer;
@@ -421,18 +424,24 @@ export default function SceneZeroProjectionLayer({ sceneZero, audienceWarmup, bo
   useEffect(() => {
     const audio = gincanaMusicRef.current;
     if (!audio) return;
+    const attemptKey = `${gincanaSoundtrack?.sequence || 0}`;
 
     if (
       currentSuitcase === 2
       && gincanaTimer?.status === "running"
       && gincanaSoundtrack?.status === "playing"
     ) {
-      const attemptKey = `${gincanaSoundtrack.sequence || 0}`;
       if (gincanaMusicAttemptRef.current !== attemptKey) {
         gincanaMusicAttemptRef.current = attemptKey;
         audio.currentTime = 0;
       }
       audio.play().catch(() => {});
+      return;
+    }
+
+    if (currentSuitcase === 2 && gincanaTimer?.status === "paused"
+      && gincanaMusicAttemptRef.current === attemptKey) {
+      audio.pause();
       return;
     }
 
@@ -593,12 +602,11 @@ export default function SceneZeroProjectionLayer({ sceneZero, audienceWarmup, bo
     if (participantSelection.status === "selected") robotSoundEngine.success();
   }, [participantSelection.sequence, participantSelection.status]);
 
-  useEffect(() => {
-    if (gincanaTimer?.status !== "running" || !gincanaTimer.startedAt) return;
-    if (gincanaStartSoundRef.current === gincanaTimer.startedAt) return;
-    gincanaStartSoundRef.current = gincanaTimer.startedAt;
-    robotSoundEngine.gameStart();
-  }, [gincanaTimer?.startedAt, gincanaTimer?.status]);
+  useTimerStartWhistle(gincanaTimer?.status === "running", gincanaTimer?.startedAt);
+  useTimerStartWhistle(
+    hangman?.status === "active" && hangman?.timer?.status === "running",
+    hangman?.timer?.startedAt || `${hangman.wordId}:${hangman.retry?.count || 0}`
+  );
 
   useEffect(() => {
     if (
@@ -622,7 +630,6 @@ export default function SceneZeroProjectionLayer({ sceneZero, audienceWarmup, bo
   useEffect(() => {
     if (hangman?.status !== "active") return undefined;
     let step = 0;
-    robotSoundEngine.gameStart();
     robotSoundEngine.hangmanPulse(step);
     const interval = window.setInterval(() => {
       step += 1;

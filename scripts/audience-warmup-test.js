@@ -78,7 +78,7 @@ for (const prompt of AUDIENCE_WARMUP_PROMPTS) {
 const requiredEverySessionPrompts = AUDIENCE_WARMUP_PROMPTS.filter((prompt) => prompt.requiredEverySession);
 assert.equal(requiredEverySessionPrompts.length, 1, "deve existir exatamente uma ação obrigatória por sessão de aquecimento");
 assert.equal(requiredEverySessionPrompts[0].id, AUDIENCE_WARMUP_REQUIRED_PROMPT_ID);
-assert.equal(requiredEverySessionPrompts[0].text, "TODOS FINJAM ESTAR MORTOS NAS CADEIRAS E NO CHÃO.");
+assert.equal(requiredEverySessionPrompts[0].text, "QUANDO O TIMER COMEÇAR E O APITO SOAR, TODOS FINJAM ESTAR MORTOS NAS CADEIRAS E NO CHÃO.");
 assert.equal(requiredEverySessionPrompts[0].durationSeconds, 20);
 assert.equal(AUDIENCE_WARMUP_REQUIRED_ACKNOWLEDGEMENT, "OBEDIENTES... ÓTIMO.");
 assert.equal(AUDIENCE_WARMUP_REQUIRED_TIMER_DELAY_MS, 2500);
@@ -98,7 +98,7 @@ assert.deepEqual(AUDIENCE_WARMUP_AGREEMENTS.map((agreement) => agreement.id), [
 assert.deepEqual(AUDIENCE_WARMUP_AGREEMENTS.filter((agreement) => agreement.text).map((agreement) => agreement.text), [
   "Quando eu fizer este som...",
   "...você deve olhar para a tela.",
-  "Em alguns momentos eu vou mostrar um timer na tela.",
+  "Em alguns momentos eu vou mostrar um timer na tela. Só comecem os desafios quando o timer começar e o apito soar.",
   "Se você errar, perde pontos e não desbloqueia a peça.",
   "Se acertar, avança no desbloqueio.",
   "...",
@@ -237,7 +237,13 @@ assert.deepEqual(AUDIENCE_WARMUP_MINIGAMES.map((game) => game.defaultDurationSec
 assert.equal(AUDIENCE_WARMUP_MINIGAMES.find((game) => game.id === "tapao").rules.at(-1), "UM TURNO: 10 SEGUNDOS.");
 assert.equal(AUDIENCE_WARMUP_MINIGAMES.find((game) => game.id === "piscada").rules.at(-1), "UM TURNO: 20 SEGUNDOS.");
 assert.equal(AUDIENCE_WARMUP_MINIGAMES.find((game) => game.id === "serinho").rules.at(-1), "UM TURNO: 20 SEGUNDOS.");
-assert.deepEqual(AUDIENCE_WARMUP_MINIGAME_INTRO, ["PERGUNTAS CONCLUÍDAS. AGORA, UM TESTE.", "ESCOLHA A PESSOA AO SEU LADO E FORME UMA DUPLA.", "UM JOGO SERÁ SORTEADO.", "SIGAM AS INSTRUÇÕES."]);
+assert.deepEqual(AUDIENCE_WARMUP_MINIGAME_INTRO, [
+  "PERGUNTAS CONCLUÍDAS. AGORA, UM TESTE.",
+  "FORMAR A DUPLA É SÓ PREPARAÇÃO. SÓ COMECEM QUANDO O TIMER COMEÇAR E O APITO SOAR.",
+  "ESCOLHA A PESSOA AO SEU LADO E FORME UMA DUPLA.",
+  "UM JOGO SERÁ SORTEADO.",
+  "SIGAM AS INSTRUÇÕES."
+]);
 assert.doesNotMatch(AUDIENCE_WARMUP_MINIGAME_INTRO.join(" "), /NÃO COMPLIQUEM/);
 assert(AUDIENCE_WARMUP_REACTIONS.few.length >= 20);
 assert(AUDIENCE_WARMUP_REACTIONS.many.length >= 20);

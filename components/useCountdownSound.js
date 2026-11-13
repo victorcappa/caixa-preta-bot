@@ -3,6 +3,16 @@
 import { useEffect, useRef } from "react";
 import { robotSoundEngine } from "@/lib/robot-sound/RobotSoundEngine";
 
+export function useTimerStartWhistle(active, startKey) {
+  const previousRef = useRef({ active: false, key: null });
+
+  useEffect(() => {
+    const previous = previousRef.current;
+    if (active && (!previous.active || previous.key !== startKey)) robotSoundEngine.whistle();
+    previousRef.current = { active, key: startKey };
+  }, [active, startKey]);
+}
+
 export default function useCountdownSound(value, { active = true, countdownKey = "countdown" } = {}) {
   const previousRef = useRef({ key: null, value: null });
 

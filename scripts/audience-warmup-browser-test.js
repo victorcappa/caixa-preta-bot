@@ -3,7 +3,9 @@ import { chromium } from "playwright";
 import {
   AUDIENCE_WARMUP_AGREEMENTS,
   AUDIENCE_WARMUP_FIRST_QUESTION_INTENSITY,
+  AUDIENCE_WARMUP_PROMPTS,
   AUDIENCE_WARMUP_REQUIRED_ACKNOWLEDGEMENT,
+  AUDIENCE_WARMUP_REQUIRED_PROMPT_ID,
   AUDIENCE_WARMUP_REQUIRED_TIMER_DELAY_MS,
   AUDIENCE_WARMUP_START_CHOICES
 } from "../data/audience-warmup-prompts.js";
@@ -14,6 +16,7 @@ import {
 import { PLAY_UNLOCK_CONFIG } from "../data/scene-zero-unlock.js";
 
 const BASE_URL = process.env.CAIXA_PRETA_URL || "http://localhost:3000";
+const requiredPromptText = AUDIENCE_WARMUP_PROMPTS.find((prompt) => prompt.id === AUDIENCE_WARMUP_REQUIRED_PROMPT_ID).text;
 
 async function post(request, action, payload = {}, expectedOk = true) {
   const response = await request.post(`${BASE_URL}/api/audience-warmup`, { data: { action, ...payload } });
@@ -65,7 +68,7 @@ async function bootToWarmup(request, { choiceId = "start", waitForMinigame = fal
   assert.equal(choiceState.publicMessage.content, "Podemos começar?");
   assert.equal(choiceState.audienceWarmup.pendingAdvance, null, "a escolha do operador deve bloquear o primeiro desafio");
   const beforeChoiceMessages = choiceState.conversation.map((message) => message.content);
-  assert.equal(beforeChoiceMessages.includes("TODOS FINJAM ESTAR MORTOS NAS CADEIRAS E NO CHÃO."), false);
+  assert.equal(beforeChoiceMessages.includes(requiredPromptText), false);
   const choice = AUDIENCE_WARMUP_START_CHOICES.find((candidate) => candidate.id === choiceId);
   assert(choice);
   await post(request, "agreements-start-choice", { choiceId });
@@ -84,7 +87,7 @@ async function bootToWarmup(request, { choiceId = "start", waitForMinigame = fal
   assert.equal(ready.audienceWarmup.phase, "questions");
   assert.equal(ready.audienceWarmup.previewPromptId, "play-dead-30");
   const openingMessages = ready.conversation.map((message) => message.content);
-  const requiredPromptIndex = openingMessages.indexOf("TODOS FINJAM ESTAR MORTOS NAS CADEIRAS E NO CHÃO.");
+  const requiredPromptIndex = openingMessages.indexOf(requiredPromptText);
   const spokenAgreements = AUDIENCE_WARMUP_AGREEMENTS.filter((agreement) => agreement.text);
   const agreementIndexes = spokenAgreements.map((agreement) => openingMessages.indexOf(agreement.text));
   assert(
@@ -154,7 +157,7 @@ try {
   let state = await bootToWarmup(context.request);
   assert.equal(state.audienceWarmup.phase, "questions");
   assert.equal(state.audienceWarmup.previewPromptId, "play-dead-30", "toda sessão deve abrir as perguntas com a ação obrigatória");
-  assert.equal(state.publicMessage.content, "TODOS FINJAM ESTAR MORTOS NAS CADEIRAS E NO CHÃO.");
+  assert.equal(state.publicMessage.content, requiredPromptText);
   assert.equal(state.audienceWarmup.actionTimer.status, "awaiting_message");
   assert.equal(state.audienceWarmup.actionTimer.endsAt, null, "o timer não pode correr enquanto a frase está sendo digitada");
   await display.getByText(state.publicMessage.content, { exact: true }).waitFor();

@@ -28,7 +28,7 @@ export const SCENE_ZERO_HANGMAN_WORDS = [
 export const SCENE_ZERO_HANGMAN_THEMES = [...new Set(SCENE_ZERO_HANGMAN_WORDS.filter(isSceneZeroHangmanWordEligible).map((entry) => entry.category))];
 
 export const SCENE_ZERO_HANGMAN_MAX_ERRORS = 4;
-export const SCENE_ZERO_HANGMAN_INSTRUCTION = "ESCOLHA UMA LETRA E DIGA EM VOZ ALTA. O OPERADOR VAI REGISTRAR SUA ESCOLHA.";
+export const SCENE_ZERO_HANGMAN_INSTRUCTION = "PREPARE-SE. QUANDO O TIMER COMEÇAR E O APITO SOAR, ESCOLHA UMA LETRA E DIGA EM VOZ ALTA. O OPERADOR VAI REGISTRAR SUA ESCOLHA.";
 
 export function isSceneZeroHangmanWordEligible(entry) {
   const normalize = (value) => `${value || ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
