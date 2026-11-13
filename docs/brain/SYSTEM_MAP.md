@@ -62,6 +62,7 @@ Use this as “if the task is X, start at Y.” Search for the relevant symbol b
 - Editable cue private UI -> `components/EditableCueController.js`.
 - Generic public cue playback -> `components/SceneProjectionPage.js` -> `components/PublicSceneStage.js`.
 - Per-scene audio graph/effects -> `lib/sceneAudioGraph.js` and `components/SceneAudioEffectsControls.js`.
+- Private shared robot-audio receiver/unlock/test/reconnect -> `components/ControllerAudioOutput.js`, mounted by `ControllerSurface.js`; global gain -> `RobotSoundEngine.setGlobalVolume`; three-window intercepted audit -> `test:controller-audio:browser`.
 - Private scene notes -> `components/SceneNotes.js` -> `app/api/scene-notes/route.js` -> `lib/sceneNotes.js` and `data/scene-notes.json`.
 
 ## Specific scenes

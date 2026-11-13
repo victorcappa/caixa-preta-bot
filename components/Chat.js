@@ -146,6 +146,7 @@ export default function Chat({ initialPublicLayout = PUBLIC_LAYOUTS.principal })
     }
 
     return subscribePublicRealtime((payload) => {
+      if (payload.state?.globalVolume !== undefined) robotSoundEngine.setGlobalVolume(payload.state.globalVolume);
       if (payload.event?.type === "operator-public") return;
       if (payload.event?.type === "stop-all") {
         window.dispatchEvent(new CustomEvent("caixa-preta:stopall"));

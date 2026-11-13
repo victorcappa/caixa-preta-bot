@@ -1,0 +1,55 @@
+.output {
+  position: fixed;
+  z-index: 200;
+  left: 10px;
+  bottom: 10px;
+  width: min(330px, calc(100vw - 20px));
+  padding: 7px;
+  border: 1px solid var(--green-soft);
+  background: rgba(0, 8, 3, .97);
+  color: var(--green);
+  font-family: "Courier New", Courier, monospace;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .6);
+}
+
+.status {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--green-dim);
+  font-size: .63rem;
+}
+
+.actions {
+  display: flex;
+  gap: 5px;
+}
+
+.actions button {
+  flex: 1;
+  min-height: 28px;
+  padding: 5px;
+  border: 1px solid var(--green-soft);
+  background: #000;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: .66rem;
+  white-space: nowrap;
+}
+
+.actions button:hover,
+.actions button:focus-visible {
+  border-color: var(--green);
+  outline: 1px solid var(--green);
+}
+
+.actions button:disabled {
+  cursor: default;
+  opacity: .5;
+}
+
+.output small {
+  display: block;
+  margin-top: 5px;
+  font-size: .65rem;
+}

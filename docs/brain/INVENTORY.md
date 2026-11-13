@@ -90,6 +90,7 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `npm run test:scene-two-d-audio-effects` -> `node --no-warnings scripts/scene-two-d-audio-effects-browser-test.js`
 - `npm run test:robot-sound` -> `node --no-warnings scripts/robot-sound-test.js`
 - `npm run test:robot-sound:browser` -> `node --no-warnings scripts/robot-sound-browser-test.js`
+- `npm run test:controller-audio:browser` -> `node --no-warnings scripts/controller-audio-output-browser-test.js`
 - `npm run test:sound-control:browser` -> `node --no-warnings scripts/sound-control-browser-test.js`
 - `npm run test:audience-warmup` -> `node --no-warnings scripts/audience-warmup-test.js`
 - `npm run test:audience-warmup:transition` -> `node --no-warnings scripts/audience-warmup-transition-test.js`
@@ -208,6 +209,7 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `components/AudienceWarmupController.js`
 - `components/BlinkingCursor.js`
 - `components/Chat.js`
+- `components/ControllerAudioOutput.js`
 - `components/ControllerBlackoutBar.js`
 - `components/ControllerGlobalVolume.js`
 - `components/ControllerSurface.js`
@@ -392,6 +394,7 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `scripts/audience-warmup-transition-test.js`
 - `scripts/baralho-morbido-test.js`
 - `scripts/collective-memory-test.js`
+- `scripts/controller-audio-output-browser-test.js`
 - `scripts/controller-settings-test.js`
 - `scripts/forca-g-sampler-browser-test.js`
 - `scripts/forca-g-sampler-test.js`

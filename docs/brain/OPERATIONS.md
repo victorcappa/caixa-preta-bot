@@ -67,8 +67,8 @@ Weekly news refresh/cache and offline checks: `docs/AQUECIMENTO_ATUALIDADES.md`.
 3. In `ABRIR NOVA JANELA COM`, open the desired public route from the operator so the projection window receives an ID and registers.
 4. Move that public window to the extended display/projector and enter fullscreen manually.
 5. Use `MUDAR PARA TELA` or the scene-controller tabs only after the projection status reports a connected window.
-6. Open `/cena-0-controller` (or `/videomapping-controller`), confirm microphone access and use `BOOT`. Keep the controller open: its audio clock detects sound while hidden. The public page never requests the microphone.
-7. Before audience entry, verify text, blackout/recovery, global volume, media playback, selected audio output, microphone level, and STOP ALL on the actual browser/hardware path.
+6. Open `/cena-0-controller` or `/videomapping-controller`, allow microphone access and use `BOOT`. Keep it open: capture continues while hidden. Public pages never request the microphone.
+7. Keep a controller in the projections' browser/profile/origin. Use **ATIVAR ÁUDIO** / **TESTAR ÁUDIO** or **RECONECTAR ÁUDIO**. Check text, blackout, volume, media, output, mic and STOP ALL on hardware.
 
 `→` and `Shift + →` advance; with time left, Shift is required. At zero, `→` suffices. Challenge guards remain. `←` returns, with or without Shift, including during timers. Malas: 2 → 1 → 3.
 
@@ -163,7 +163,7 @@ The fabric profile reserves more space for the Tarot reading and fits complete T
 
 `npm run test:operator-public` is local. `npm run test:operator-public:browser` builds an isolated temporary copy and uses port 3311 without resetting port 3000. `npm run test:operator-public:live` makes two real OpenAI calls on isolated port 3312 and sends character/context data; use only with explicit authorization.
 
-`npm run test:audience-microphone` checks meter RMS, silent output and timer cleanup. `npm run test:audience-microphone:background` builds an isolated copy on port 3313, runs the existing sound-check scenario, then tests a hidden Operator tab and an unfocused Operator window in native Chromium without focus emulation with synthetic audio and paint callbacks disabled. It does not use the physical mic or reset port 3000. Closing/discarding the capture tab, OS sleep or permission revocation still stops capture; physical-browser/hardware rehearsal remains required. See [MDN AudioWorkletProcessor](https://developer.mozilla.org/en-US/docs/Web/API/AudioWorkletProcessor/process) and [requestAnimationFrame](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame).
+`test:audience-microphone` checks RMS, silence and cleanup. `test:audience-microphone:background` uses isolated port 3313: sound check, hidden tab/unfocused native Chromium, synthetic audio, no focus emulation/paint callbacks. Port 3000 and physical mic stay untouched. Closing/discarding capture, sleep or revoked permission stops it; rehearse on hardware.
 
 ## Bot parameters
 

@@ -80,7 +80,7 @@ export function createPostDemoAudioAudit({ context, projection, control, base, o
       return { url: location.href, id: new URLSearchParams(location.search).get("projectionWindow") || sessionStorage.getItem("caixa-preta.projectionWindowId"),
         calls: probe.calls, sources: probe.sources, levels: probe.levels, samples: probe.samples,
         context: engine?.context?.state, activeSources: engine?.activeSources?.size || 0,
-        masterVolume: engine?.settings.masterVolume, masterGain: engine?.masterGain?.gain.value,
+        masterVolume: engine?.settings.masterVolume, globalVolume: engine?.globalVolume, masterGain: engine?.masterGain?.gain.value,
         relaySinks: engine?.relaySinks?.size || 0, relaySinkId: engine?.relaySinkId,
         freshRelaySinkIds: [...(engine?.relaySinks || [])].filter(([, seenAt]) => Date.now() - seenAt <= 2600).map(([id]) => id),
         sinkUsers: engine?.relaySinkUsers || 0, contexts: probe.contexts };
@@ -101,13 +101,13 @@ export function createPostDemoAudioAudit({ context, projection, control, base, o
     const metrics = after.map((value, index) => ({ url: value.url, id: value.id,
       calls: value.calls.slice(before[index].calls.length), sources: value.sources.slice(before[index].sources.length),
       levels: value.levels.slice(before[index].levels.length), samples: value.samples.slice(before[index].samples.length),
-      context: value.context, masterVolume: value.masterVolume, masterGain: value.masterGain }));
+      context: value.context, masterVolume: value.masterVolume, globalVolume: value.globalVolume, masterGain: value.masterGain }));
     const ownerIndex = pages.indexOf(owner), outputIndex = pages.indexOf(control);
     assert(ownerIndex >= 0 && outputIndex >= 0);
     for (let index = 0; index < metrics.length; index++) {
       const emitted = metrics[index].calls.filter(value => !value.localOnly);
       assert(index === ownerIndex ? emitted.length >= 3 : emitted.length === 0, `${label}: emissor de áudio duplicado/ausente em ${metrics[index].url}`);
-      assert(metrics[index].calls.every(value => value.volumeScale === scale), `${label}: escala de volume não preservada na origem/relay.`);
+      assert(metrics[index].calls.every(value => value.volumeScale === 1), `${label}: volume geral foi reaplicado na voz antes do ganho compartilhado.`);
       if (index !== outputIndex) assert.equal(metrics[index].sources.length, 0, `${label}: uma janela pública também sintetizou a voz relayed.`);
     }
     assert(metrics[outputIndex].sources.length > 0, `${label}: o sink privado não criou fontes Web Audio.`);
@@ -115,6 +115,8 @@ export function createPostDemoAudioAudit({ context, projection, control, base, o
     assert.equal(metrics[outputIndex].context, "running");
     const rawVolume = (await state()).robotSound.masterVolume;
     assert.equal(metrics[outputIndex].masterVolume, rawVolume, `${label}: volume geral foi multiplicado novamente no masterVolume do sink.`);
+    assert.equal(metrics[outputIndex].globalVolume, scale, `${label}: volume geral não chegou ao sink.`);
+    assert(Math.abs(metrics[outputIndex].masterGain - rawVolume * scale) < .00001, `${label}: ganho compartilhado não aplicou o volume geral exatamente uma vez.`);
     const window = { label, scale, ownerId: metrics[ownerIndex].id, outputId: metrics[outputIndex].id, metrics };
     report.windows.push(window); return window;
   }
@@ -138,9 +140,11 @@ export function createPostDemoAudioAudit({ context, projection, control, base, o
     const letterLevels = window => window.metrics.flatMap(value => value.levels).filter(value => /[\p{L}\p{N}]/u.test(value.character || "")).map(value => value.level);
     const fullLevels = letterLevels(full), quarterLevels = letterLevels(quarter);
     assert(fullLevels.length && quarterLevels.length, "Faltou amostrar níveis de letras nos dois volumes.");
-    const relative = Math.max(...quarterLevels) / Math.max(...fullLevels);
-    assert(Math.abs(relative - .25) < .001, "O volume .25 foi perdido ou multiplicado duas vezes no caminho de áudio.");
-    report.checks.push(`${quarter.label}: nível da letra em 25% aplicado uma vez`);
+    assert(Math.abs(Math.max(...quarterLevels) / Math.max(...fullLevels) - 1) < .001, "O volume geral não deve modificar novamente a amplitude individual das letras.");
+    const output = window => window.metrics.find(value => value.id === window.outputId);
+    const relative = output(quarter).masterGain / output(full).masterGain;
+    assert(Math.abs(relative - .25) < .001, "O volume .25 foi perdido ou multiplicado duas vezes no ganho compartilhado.");
+    report.checks.push(`${quarter.label}: ganho compartilhado em 25% aplicado uma vez`);
   }
   async function volume(value) {
     await post("/api/global-volume", { volume: value });

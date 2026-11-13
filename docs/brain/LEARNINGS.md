@@ -125,11 +125,9 @@ Advance by position, not history length: `[2, 3]` ends at Mala 3. Final instruct
 
 ## Browser audio and microphone are distinct from code correctness
 
-- Problem: media is logically active but silent, or the sound meter remains inactive.
-- Cause: hidden-tab rAF pauses; autoplay, permissions and physical routing also affect audio.
-- Working response: use the audio-clock meter in `lib/audienceMicrophoneMeter.js`, keep Operator open, unlock audio, grant its mic permission, then check hardware.
-- Prevent regression: report static/browser/physical-audio outcomes separately; do not make the public projection request microphone access.
-- Audio unlock: reserve the button's space; removing it on pointerdown can move a checkbox before pointerup and cancel the click.
+- Silent audio: check autoplay, relay receiver, permissions, hidden-tab rAF and hardware routing.
+- Keep `ControllerAudioOutput` unlocked for bot/Tarô; mic uses `lib/audienceMicrophoneMeter.js`. Public pages never capture mic. Verify hardware.
+- Reserve unlock-button space: removing it on pointerdown can move a checkbox before pointerup and cancel its click.
 
 ## Reels comments need a feed fallback and a usable publish control
 

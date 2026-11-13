@@ -65,7 +65,7 @@ export default function TarotTraining(){
   useEffect(()=>subscribePublicRealtime(({state})=>setState(state)),[]);
   useEffect(()=>robotSoundEngine.armAutoUnlock(),[]);
   useEffect(()=>robotSoundEngine.armAudioRelay(),[]);
-  useEffect(()=>{if(state.robotSound)robotSoundEngine.setSettings({...state.robotSound,masterVolume:state.robotSound.masterVolume*(state.globalVolume??1)});},[state.robotSound,state.globalVolume]);
+  useEffect(()=>{robotSoundEngine.setGlobalVolume(state.globalVolume??1);if(state.robotSound)robotSoundEngine.setSettings(state.robotSound);},[state.robotSound,state.globalVolume]);
   useEffect(()=>{
     let cancelled=false,timer,index=publicProgress,lastReport=Date.now();
     const post=(action,count)=>tarotCommand(sessionId,action,{owner:camera.ownerId,responseId:response?.id,chars:count,signature:readingSignature(cards)}).catch(()=>{});

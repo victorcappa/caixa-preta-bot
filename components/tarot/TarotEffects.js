@@ -12,9 +12,9 @@ export function useHallucinationClock(h){
 }
 export default function TarotEffects({h,time,geometries=[],cards=[],videoRef,image,present=true,onError}){
  const canvasRef=useRef(null),latest=useRef({}),cache=useRef(new Map());latest.current={h,time,geometries,cards,videoRef,image,present,onError};
- useEffect(()=>{let frame,closed=false,last=0;const ctx=canvasRef.current.getContext('2d'),textures=cache.current;
-  function draw(now){if(closed)return;frame=requestAnimationFrame(draw);if(now-last<40)return;last=now;
-   const {h,time,geometries,cards,videoRef,image,present}=latest.current,canvas=canvasRef.current;if(!h||!geometries.length){ctx.clearRect(0,0,canvas.width,canvas.height);return;}
+ useEffect(()=>{let frame,closed=false,last=0;const canvas=canvasRef.current,ctx=canvas?.getContext('2d'),textures=cache.current;if(!ctx)return;
+  function draw(now){if(closed||canvasRef.current!==canvas)return;frame=requestAnimationFrame(draw);if(now-last<40)return;last=now;
+   const {h,time,geometries,cards,videoRef,image,present}=latest.current;if(!h||!geometries.length){ctx.clearRect(0,0,canvas.width,canvas.height);return;}
    const w=geometries[0].width,hg=geometries[0].height;if(canvas.width!==w||canvas.height!==hg){canvas.width=w;canvas.height=hg;}ctx.clearRect(0,0,w,hg);
    const {levels:L}=evaluate(h,time,present);const motion=Object.values(L).some(n=>n>0);if(!motion)return;
    for(const g of geometries){if(h.run.randomCardIds&&!h.run.randomCardIds.includes(g.id))continue;const card=cards.find(c=>c.id===g.id);if(!card||!g.matrix)continue;const source=image||videoRef?.current;
@@ -44,8 +44,8 @@ export default function TarotEffects({h,time,geometries=[],cards=[],videoRef,ima
 
 export function TarotTextEffects({h,time,text,present=true}){
  const ref=useRef(null),latest=useRef({});latest.current={h,time,text,present};
- useEffect(()=>{let frame;const ctx=ref.current.getContext('2d');const tick=()=>{frame=requestAnimationFrame(tick);const c=ref.current,{h,time,text,present}=latest.current,w=c.clientWidth,ht=c.clientHeight;if(c.width!==w||c.height!==ht){c.width=w;c.height=ht;}ctx.clearRect(0,0,w,ht);if(!h||!text)return;const {levels:L}=evaluate(h,time,present),words=text.split(/\s+/).filter(Boolean).slice(-18);ctx.font='24px monospace';
+ useEffect(()=>{let frame,closed=false;const c=ref.current,ctx=c?.getContext('2d');if(!ctx)return;const tick=()=>{if(closed||ref.current!==c)return;frame=requestAnimationFrame(tick);const {h,time,text,present}=latest.current,w=c.clientWidth,ht=c.clientHeight;if(c.width!==w||c.height!==ht){c.width=w;c.height=ht;}ctx.clearRect(0,0,w,ht);if(!h||!text)return;const {levels:L}=evaluate(h,time,present),words=text.split(/\s+/).filter(Boolean).slice(-18);ctx.font='24px monospace';
   for(const key of ['falling','pile','circular','duplicate','textWave','floating','invert','typeChromatic']){if(!L[key])continue;const e=h.effects[key],speed=.15+e.speed/35;ctx.globalAlpha=L[key]*.85;ctx.fillStyle=key==='typeChromatic'?'#ff60a9':'#83ffb1';words.slice(0,Math.max(1,Math.round(e.amount/100*words.length))).forEach((word,i)=>{ctx.save();let x=(i*97+42)%Math.max(1,w-100),y=(i*31+30)%Math.max(1,ht-35);if(key==='falling')y=(time*speed*(12+e.gravity)+i*37)%Math.max(1,ht);if(key==='pile')y=ht-18-(i%3)*23;if(key==='circular'){const a=time*speed*e.direction+i*Math.PI/6,r=Math.min(w,ht)*(.1+e.radius/250);x=w/2+Math.cos(a)*r;y=ht/2+Math.sin(a)*r;ctx.translate(x,y);ctx.rotate(a+Math.PI/2);x=0;y=0;}if(key==='floating')y+=Math.sin(time*speed+i)*15;if(key==='textWave')y+=Math.sin(time*speed+i)*30;if(key==='invert'){ctx.translate(x,y);ctx.scale(-1,1);x=0;y=0;}if(key==='duplicate')ctx.fillText(word,x+6,y+6);if(key==='typeChromatic'){ctx.fillText(word,x-3,y);ctx.fillStyle='#48eeff';x+=3;}ctx.fillText(word,x,y);ctx.restore();});}
- };frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame);},[]);
+ };frame=requestAnimationFrame(tick);return()=>{closed=true;cancelAnimationFrame(frame);};},[]);
  return <canvas ref={ref} data-tarot-text-effects aria-hidden="true" style={{position:'absolute',inset:0,width:'100%',height:'100%',pointerEvents:'none'}}/>;
 }
