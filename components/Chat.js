@@ -497,6 +497,9 @@ export default function Chat({ initialPublicLayout = PUBLIC_LAYOUTS.principal })
       sceneZero?.participantSelection?.status === "awaiting_invite"
         ? sceneZero.participantSelection.inviteMessageId
         : null,
+      sceneZero?.participantSelection?.status === "awaiting_decision"
+        ? sceneZero.participantSelection.decisionMessageId
+        : null,
       sceneZero?.collection?.activeCountdown?.status === "awaiting_message"
         ? sceneZero.collection.activeCountdown.messageId
         : null,

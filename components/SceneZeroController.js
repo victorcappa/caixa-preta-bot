@@ -572,6 +572,11 @@ export default function SceneZeroController() {
           sceneAction("participant-countdown-start", { sequence: snapshot.sceneZero.participantSelection.sequence });
           return;
         }
+        if (participantStatus === "ready_roulette") {
+          event.preventDefault();
+          sceneAction("participant-roulette-start", { sequence: snapshot.sceneZero.participantSelection.sequence });
+          return;
+        }
         if (participantStatus === "selected" && snapshot.audienceWarmup?.manualMode) {
           event.preventDefault();
           sceneAction("participant-continue", { sequence: snapshot.sceneZero.participantSelection.sequence });
@@ -980,7 +985,7 @@ export default function SceneZeroController() {
   const morelBiosBlackout = morelBiosRunning && Date.parse(morelBios.endsAt || "") <= now;
   const globalGlitch = snapshot.glitch || {};
   const participantSelection = sceneZero.participantSelection || {};
-  const participantSelectionBusy = ["preparing", "awaiting_invite", "ready_countdown", "countdown", "roulette", "selected", "post_selection"].includes(participantSelection.status);
+  const participantSelectionBusy = ["preparing", "awaiting_invite", "ready_countdown", "countdown", "awaiting_decision", "ready_roulette", "roulette", "selected", "post_selection"].includes(participantSelection.status);
   const participantCountdown = participantSelection.status === "countdown"
     ? countdownSeconds(participantSelection.countdownEndsAt, now)
     : null;
@@ -1279,10 +1284,13 @@ export default function SceneZeroController() {
         {manualMode && participantSelection.status === "ready_countdown" ? (
           <Button primary onClick={() => sceneAction("participant-countdown-start", { sequence: participantSelection.sequence })} pending={pending}>SEGUIR → INICIAR 5s</Button>
         ) : null}
+        {participantSelection.status === "ready_roulette" ? (
+          <Button primary onClick={() => sceneAction("participant-roulette-start", { sequence: participantSelection.sequence })} pending={pending}>SEGUIR → INICIAR ROLETA</Button>
+        ) : null}
         {manualMode && participantSelection.status === "selected" ? (
           <Button primary onClick={() => sceneAction("participant-continue", { sequence: participantSelection.sequence })} pending={pending}>SEGUIR → CHAMAR AO CENTRO</Button>
         ) : null}
-        <Readout label="ETAPA DA SELEÇÃO" value={participantSelection.status === "countdown" ? `MÃOS LEVANTADAS — ${participantCountdown}s` : participantSelection.status === "awaiting_invite" ? "AGUARDANDO FIM DA FALA" : participantSelection.status === "ready_countdown" ? "FALA CONCLUÍDA · AGUARDANDO →" : participantSelection.status === "selected" ? manualMode ? "NOME NA TELA · AGUARDANDO →" : "NOME NA TELA · 5s" : participantSelection.status === "post_selection" ? "FALANDO COM PARTICIPANTE" : (participantSelection.status || "idle").toUpperCase()} />
+        <Readout label="ETAPA DA SELEÇÃO" value={participantSelection.status === "countdown" ? `MÃOS LEVANTADAS — ${participantCountdown}s` : ["awaiting_invite", "awaiting_decision"].includes(participantSelection.status) ? "AGUARDANDO FIM DA FALA" : ["ready_countdown", "ready_roulette"].includes(participantSelection.status) ? "FALA CONCLUÍDA · AGUARDANDO →" : participantSelection.status === "selected" ? manualMode ? "NOME NA TELA · AGUARDANDO →" : "NOME NA TELA · 5s" : participantSelection.status === "post_selection" ? "FALANDO COM PARTICIPANTE" : (participantSelection.status || "idle").toUpperCase()} />
         <Readout label="PARTICIPANTE ESCOLHIDO" value={sceneZero.currentParticipant?.name} />
         <details className={styles.participantDetails}>
           <summary>DETALHES DA ROLETA</summary>

@@ -1836,6 +1836,12 @@ export async function POST(request) {
       return Response.json({ message: "CONTAGEM DE 5s INICIADA", sceneZero: result.state });
     }
 
+    if (action === "participant-roulette-start") {
+      const result = showState.controlSceneZero(action, body, { source: "operator" });
+      if (!result.applied) return Response.json({ error: result.error, sceneZero: result.state }, { status: 409 });
+      return Response.json({ message: "ROLETA INICIADA", sceneZero: result.state });
+    }
+
     if (action === "participant-continue") {
       const result = showState.controlSceneZero(action, body, { source: "operator" });
       if (!result.applied) return Response.json({ error: result.error, sceneZero: result.state }, { status: 409 });
