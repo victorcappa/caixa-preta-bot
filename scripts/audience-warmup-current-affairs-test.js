@@ -15,19 +15,20 @@ process.env.CAIXA_PRETA_SHOW_RUNTIME_DIR = directory;
 const { createCurrentAffairsStore } = await import("../lib/audienceWarmupCurrentAffairsStore.js");
 const seed = JSON.parse(fs.readFileSync("data/audience-warmup-current-affairs.json", "utf8"));
 validateCurrentAffairsEdition(seed, { requireDirectAction: true });
-assert(CURRENT_AFFAIRS_CONTEXT_PROMPTS.length >= 14, "repertório oferece ao menos catorze perguntas temáticas");
+assert(CURRENT_AFFAIRS_CONTEXT_PROMPTS.length >= 32, "repertório inclui os novos desafios de alerta, emergência e colapso");
 assert.equal(new Set(CURRENT_AFFAIRS_CONTEXT_PROMPTS.map((prompt) => prompt.id)).size, CURRENT_AFFAIRS_CONTEXT_PROMPTS.length);
 assert.equal(new Set(CURRENT_AFFAIRS_CONTEXT_PROMPTS.map((prompt) => prompt.text)).size, CURRENT_AFFAIRS_CONTEXT_PROMPTS.length);
 const gesturePatterns = {
-  hand: /LEVANTA A MÃO\.$/u,
-  pose: /(?:CRUZA OS BRAÇOS|COLOCA AS MÃOS SOBRE A CABEÇA)\.$/u,
-  touch_self: /TOCA A PRÓPRIA CABEÇA\.$/u,
+  hand: /LEVANTA A MÃO\./u,
+  pose: /(?:CRUZA OS BRAÇOS|COLOCA AS MÃOS SOBRE A (?:CABEÇA|BARRIGA)|FAZ UMA POSE)\./u,
+  touch_self: /TOCA (?:A PRÓPRIA CABEÇA|O PRÓPRIO ROSTO)\./u,
   mime: /FAZ UMA MÍMICA/u,
   point: /APONTA/u,
   sound: /FAZ COM A BOCA O SOM/u,
   move: /(?:SE ABANA|VIRA A CABEÇA)/u,
-  freeze: /FICA IMÓVEL\.$/u,
-  eyes: /FECHA OS OLHOS\.$/u
+  freeze: /FICA IMÓVEL\./u,
+  eyes: /FECHA OS OLHOS\./u,
+  chorus: /DIZ "CONCORDO"\./u
 };
 for (const prompt of [...CURRENT_AFFAIRS_CONTEXT_PROMPTS, ...currentAffairsPrompts(seed)]) {
   assert.match(prompt.id, /^atualidades-/u);
