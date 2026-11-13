@@ -95,7 +95,69 @@ try {
   await sent("Shift+ArrowRight", "primary-next");
   await publish(fixture());
   await sent("ArrowRight", "primary-next");
-  await sent("Shift+ArrowRight", "return-to-sound-check", "/api/scene-zero");
+  await sent("Shift+ArrowRight", "primary-next");
+
+  for (const [status, action] of [
+    ["STANDBY", "unlock-boot"],
+    ["BOOTING", "unlock-advance-boot"],
+    ["BOOT_FAILED", "unlock-end-bios"]
+  ]) {
+    const boot = fixture();
+    boot.sceneZero.unlock = { ...boot.sceneZero.unlock, status, bootComplete: false, bootStep: 1 };
+    boot.audienceWarmup.phase = "idle";
+    await publish(boot);
+    await sent("Shift+ArrowRight", action);
+  }
+  const soundCheck = fixture();
+  soundCheck.sceneZero.unlock.status = "SOUND_CHECK";
+  soundCheck.audienceWarmup.phase = "idle";
+  await publish(soundCheck);
+  await ignored("Shift+ArrowRight", "sound check without a continuation must not rewind to BOOT");
+
+  const participant = fixture();
+  participant.sceneZero.stage = "participant";
+  participant.sceneZero.participantSelection.status = "complete";
+  participant.sceneZero.currentParticipant = { name: "Participante de teste" };
+  await publish(participant);
+  await sent("Shift+ArrowRight", "set-stage", "/api/scene-zero");
+  assert.equal(actions.at(-1).stage, "suitcases", "Shift + right must advance from participant to suitcases");
+
+  const suitcases = fixture();
+  suitcases.sceneZero.stage = "suitcases";
+  suitcases.sceneZero.suitcaseGame.cuePhase = "selected";
+  await publish(suitcases);
+  await sent("Shift+ArrowRight", "suitcase-cue-open", "/api/scene-zero");
+
+  const returnCases = [
+    ["warmup", fixture(), "return-to-sound-check"],
+    ["sound check", soundCheck, "return-to-boot"],
+    ["participant", participant, "return-to-warmup"],
+    ["suitcases", suitcases, "set-stage"]
+  ];
+  for (const [status, bootStep, action] of [
+    ["BOOTING", 1, "unlock-rewind-boot"],
+    ["BOOTING", 0, "return-to-boot"],
+    ["BOOT_FAILED", 1, "unlock-rewind-boot"]
+  ]) {
+    const boot = fixture();
+    boot.sceneZero.unlock = { ...boot.sceneZero.unlock, status, bootComplete: false, bootStep };
+    returnCases.push([`${status} step ${bootStep}`, boot, action]);
+  }
+  for (const [name, previousState, action] of returnCases) {
+    for (const key of ["ArrowLeft", "Shift+ArrowLeft"]) {
+      await publish(previousState);
+      await sent(key, action, action === "unlock-rewind-boot" ? "/api/audience-warmup" : "/api/scene-zero");
+      if (name === "suitcases") assert.equal(actions.at(-1).stage, "participant", `${key} must return from suitcases to participant`);
+    }
+  }
+  await publish(warmupTimer);
+  await sent("ArrowLeft", "return-to-sound-check", "/api/scene-zero");
+  await sent("Shift+ArrowLeft", "return-to-sound-check", "/api/scene-zero");
+  const standby = fixture();
+  standby.sceneZero.unlock.status = "STANDBY";
+  await publish(standby);
+  await ignored("ArrowLeft", "standby must have no previous stage");
+  await ignored("Shift+ArrowLeft", "Shift + left at standby must have no previous stage");
   const paused = fixture();
   paused.audienceWarmup.phase = "minigame";
   paused.audienceWarmup.minigame = {
@@ -107,15 +169,21 @@ try {
   await sent("Shift+ArrowRight", "minigame-resume");
   await publish(warmupTimer);
   await page.getByLabel("Instrução avulsa para o bot", { exact: true }).focus();
-  await ignored("Shift+ArrowRight", "typing fields must retain their arrow behavior");
-  await page.locator("body").click({ position: { x: 10, y: 10 } });
-  for (const key of ["Control+Shift+ArrowRight", "Meta+Shift+ArrowRight", "Alt+Shift+ArrowRight"]) {
-    await ignored(key, `${key} must not advance`);
+  for (const key of ["ArrowLeft", "Shift+ArrowLeft", "Shift+ArrowRight"]) {
+    await ignored(key, "typing fields must retain their arrow behavior");
   }
-  const beforeRepeat = actions.length;
-  await page.evaluate(() => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", shiftKey: true, repeat: true, bubbles: true })));
-  await page.waitForTimeout(100);
-  assert.equal(actions.length, beforeRepeat, "repeated keydown must not advance");
+  await page.locator("body").click({ position: { x: 10, y: 10 } });
+  for (const key of ["ArrowLeft", "Shift+ArrowLeft", "Shift+ArrowRight"]) {
+    for (const modifier of ["Control", "Meta", "Alt"]) {
+      await ignored(`${modifier}+${key}`, `${modifier}+${key} must not navigate`);
+    }
+  }
+  for (const key of ["ArrowLeft", "ArrowRight"]) {
+    const beforeRepeat = actions.length;
+    await page.evaluate((repeatKey) => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: repeatKey, shiftKey: true, repeat: true, bubbles: true })), key);
+    await page.waitForTimeout(100);
+    assert.equal(actions.length, beforeRepeat, "repeated keydown must not navigate");
+  }
 
   for (const name of ["gincana", "hangman"]) {
     const challenge = fixture();
@@ -131,6 +199,9 @@ try {
     await publish(challenge);
     await ignored("ArrowRight", `plain right must preserve the running ${name} challenge`);
     await ignored("Shift+ArrowRight", `Shift must preserve ${name} guards without rewinding the stage`);
+    challenge.sceneZero.suitcaseGame[name].timer.endsAt = new Date(Date.now() - 1000).toISOString();
+    await publish(challenge);
+    await ignored("Shift+ArrowRight", `expired ${name} timer must preserve the challenge guard`);
   }
 
   for (const branch of ["timer", "collection"]) {
@@ -162,11 +233,13 @@ try {
     setTimer(expired, { ...runningTimer(), endsAt: new Date(Date.now() - 1000).toISOString() });
     await publish(expired);
     await sent("ArrowRight", "primary-next");
+    await sent("Shift+ArrowRight", "primary-next");
 
     const pausedZero = fixture();
     setTimer(pausedZero, { ...runningTimer(), status: "paused", remainingSeconds: 0, endsAt: null });
     await publish(pausedZero);
     await sent("ArrowRight", "primary-next");
+    await sent("Shift+ArrowRight", "primary-next");
 
     const ticking = fixture();
     const timer = runningTimer();
@@ -180,6 +253,7 @@ try {
     try {
       // No new realtime snapshot: the key handler must read the current clock.
       await sent("ArrowRight", "primary-next");
+      await sent("Shift+ArrowRight", "primary-next");
     } finally {
       await page.evaluate(() => {
         Date.now = window.__shortcutOriginalDateNow;
@@ -201,6 +275,7 @@ try {
   expiredParticipantTimer.sceneZero.participantSelection.countdownEndsAt = new Date(Date.now() - 1000).toISOString();
   await publish(expiredParticipantTimer, "participantSelection");
   await sent("ArrowRight", "primary-next");
+  await sent("Shift+ArrowRight", "primary-next");
 
   await publish(participantTimer, "participantSelection");
   await ignored("ArrowRight", "updating only the participant deadline must restore the Shift requirement");
@@ -210,6 +285,7 @@ try {
   }, Date.parse(participantTimer.sceneZero.participantSelection.countdownEndsAt) + 1);
   try {
     await sent("ArrowRight", "primary-next");
+    await sent("Shift+ArrowRight", "primary-next");
   } finally {
     await page.evaluate(() => {
       Date.now = window.__shortcutOriginalDateNow;

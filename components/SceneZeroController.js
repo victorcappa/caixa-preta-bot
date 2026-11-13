@@ -491,7 +491,7 @@ export default function SceneZeroController() {
   useEffect(() => {
     function handleStageArrow(event) {
       const spacePressed = event.code === "Space" || event.key === " " || event.key === "Spacebar";
-      if (!["ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key) && !spacePressed) return;
+      if (!["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown"].includes(event.key) && !spacePressed) return;
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       if (pending) return;
       const target = event.target;
@@ -541,11 +541,11 @@ export default function SceneZeroController() {
       ].some((timer) => ["running", "paused"].includes(timer?.status) && remainingTimer(timer, shortcutNow) > 0)
         || (snapshot.sceneZero?.participantSelection?.status === "countdown"
           && countdownSeconds(snapshot.sceneZero.participantSelection.countdownEndsAt, shortcutNow) > 0);
-      if (hasActiveTimer && !event.shiftKey) {
+      if (event.key === "ArrowRight" && hasActiveTimer && !event.shiftKey) {
         event.preventDefault();
         return;
       }
-      if (event.key === "ArrowRight" && event.shiftKey && !hasActiveTimer) {
+      if (event.key === "ArrowLeft") {
         const previous = stage === "suitcases"
           ? ["set-stage", { stage: "participant" }]
           : stage === "participant"

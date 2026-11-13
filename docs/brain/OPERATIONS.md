@@ -70,7 +70,7 @@ Weekly news refresh/cache and offline checks: `docs/AQUECIMENTO_ATUALIDADES.md`.
 6. Open `/cena-0-controller` (or `/videomapping-controller`), confirm microphone access and use `BOOT`. Keep the controller open: its audio clock detects sound while hidden. The public page never requests the microphone.
 7. Before audience entry, verify text, blackout/recovery, global volume, media playback, selected audio output, microphone level, and STOP ALL on the actual browser/hardware path.
 
-Timer with time left: `Shift + →` advances where allowed; at zero, `→` suffices. Challenge guards remain. Otherwise `→` advances, `Shift + →` returns. `←` ignored. Malas: 2 → 1 → 3.
+`→` and `Shift + →` advance; with time left, Shift is required. At zero, `→` suffices. Challenge guards remain. `←` returns, with or without Shift, including during timers. Malas: 2 → 1 → 3.
 
 If the technical OP terminal reports an interrupted session, inspect scene, step, and snapshot time. Choose `RETOMAR APRESENTAÇÃO` to restore it paused and with transient media/external browser state stopped, or `INICIAR NOVA APRESENTAÇÃO` to discard that recovery path deliberately. Nothing restores automatically.
 Before restart, preserve the old recovery file, then POST `/api/show-session` with `action: "capture-current"` and the current `sessionId`. This explicitly captures live state even when an older file is guarded. Verify disk/session/revision equality; shut down only after success.

@@ -114,22 +114,18 @@ try {
   await finish.waitFor();
   assert.equal(await finish.isEnabled(), true);
   await controller.locator("body").click({ position: { x: 10, y: 10 } });
-  const beforeLeft = actions.length;
-  await controller.keyboard.press("ArrowLeft");
-  await controller.waitForTimeout(150);
-  assert.equal(actions.length, beforeLeft, "a seta esquerda sozinha não pode voltar nem avançar etapas");
   const [backResponse] = await Promise.all([
     controller.waitForResponse((response) => response.url().endsWith("/api/scene-zero")
       && response.request().postDataJSON()?.action === "set-stage"),
-    controller.keyboard.press("Shift+ArrowRight")
+    controller.keyboard.press("ArrowLeft")
   ]);
-  assert.equal(backResponse.request().postDataJSON().stage, "participant", "Shift + seta direita deve voltar das malas ao participante");
+  assert.equal(backResponse.request().postDataJSON().stage, "participant", "a seta esquerda deve voltar das malas ao participante");
   await finish.waitFor({ state: "visible" });
   await controller.waitForFunction(() => !Array.from(document.querySelectorAll("button")).find((button) => button.textContent === "SEGUIR → COMPLETAR DESBLOQUEIO")?.disabled);
   await Promise.all([
     controller.waitForResponse((response) => response.url().endsWith("/api/scene-zero")
       && response.request().postDataJSON()?.action === "suitcase-finish"),
-    controller.keyboard.press("ArrowRight")
+    controller.keyboard.press("Shift+ArrowRight")
   ]);
   assert.equal(actions.at(-1), "suitcase-finish");
   assert.deepEqual(errors, []);
