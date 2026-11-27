@@ -3,6 +3,7 @@ import { chromium } from "playwright";
 import { createInitialSceneZeroState } from "../lib/scene-zero/state.js";
 import { createInitialAudienceWarmupState } from "../lib/audienceWarmup.js";
 import { ROBOT_SOUND_DEFAULTS } from "../lib/robot-sound/state.js";
+import { TIMER_START_DELAY_MS, timerStartTiming } from "../lib/timerStartCue.js";
 
 // All APIs, realtime updates and media playback are simulated. This never resets a show.
 const baseUrl = process.env.CAIXA_PRETA_URL || "http://localhost:3000";
@@ -29,6 +30,7 @@ try {
   await context.addInitScript(() => {
     window.__timedGameWorkers = [];
     window.__timedGameSounds = { whistles: 0, musicPlays: 0 };
+    window.__timedGameCountdowns = [];
     window.SharedWorker = class {
       constructor() {
         this.port = { postMessage() {}, close() {} };
@@ -67,6 +69,7 @@ try {
   await page.getByLabel("Cursor da Caixa Preta", { exact: true }).waitFor();
   await page.evaluate(() => {
     window.__caixaPretaRobotSoundEngine.whistle = () => { window.__timedGameSounds.whistles += 1; };
+    window.__caixaPretaRobotSoundEngine.countdown = (value) => { window.__timedGameCountdowns.push(value); };
   });
 
   async function publish(change = () => {}) {
@@ -214,6 +217,51 @@ try {
   await expectSounds(10, 4, "cancelar uma tentativa ativa interrompe a faixa");
   assert.equal(await music.evaluate((audio) => audio.paused), true);
   assert.equal(await music.evaluate((audio) => audio.currentTime), 0);
+
+  await page.evaluate(() => { window.__timedGameCountdowns = []; });
+  await publish(() => {
+    state.sceneZero.unlock.status = "UNLOCKED";
+    state.audienceWarmup = {
+      ...state.audienceWarmup, phase: "minigame",
+      minigame: {
+        ...state.audienceWarmup.minigame, selectedId: "piscada", status: "running",
+        timer: { ...timer("running", 10), ...timerStartTiming(20) }
+      }
+    };
+  });
+  await expectSounds(11, 4, "a autorização toca o apito imediatamente, antes da contagem");
+  assert.equal(await page.locator("[data-scene-zero-timer]").count(), 0, "o número não aparece durante o apito e a pausa");
+  assert.deepEqual(await page.evaluate(() => window.__timedGameCountdowns), [], "não há ticks durante o apito");
+  await page.waitForTimeout(TIMER_START_DELAY_MS - 250);
+  assert.equal(await page.locator("[data-scene-zero-timer]").count(), 0, "o intervalo de preparação ainda mantém o timer oculto");
+  assert.deepEqual(await page.evaluate(() => window.__timedGameCountdowns), [], "a pausa depois do apito permanece silenciosa");
+  await page.getByLabel("Tempo: 20 segundos", { exact: true }).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.__timedGameCountdowns), [20], "a contagem começa com a duração completa");
+
+  await publish(() => {
+    state.audienceWarmup.minigame.status = "completed";
+    state.audienceWarmup.minigame.timer.status = "complete";
+    state.sceneZero.stage = "suitcases";
+    const gincana = state.sceneZero.suitcaseGame.gincana;
+    gincana.timer = { ...timer("running", 11), ...timerStartTiming(15) };
+    gincana.soundtrack = { status: "playing", sequence: 4 };
+  });
+  await expectSounds(12, 4, "a música das bexigas aguarda o apito e a pausa");
+  await publish(() => {
+    state.sceneZero.suitcaseGame.gincana.timer.status = "paused";
+    state.sceneZero.suitcaseGame.gincana.soundtrack.status = "paused";
+  });
+  await page.waitForTimeout(TIMER_START_DELAY_MS + 100);
+  await expectSounds(12, 4, "pausar durante a preparação cancela a reprodução agendada");
+
+  await publish(() => {
+    const gincana = state.sceneZero.suitcaseGame.gincana;
+    gincana.timer = { ...timer("running", 12), ...timerStartTiming(15) };
+    gincana.soundtrack.status = "playing";
+  });
+  await expectSounds(13, 4, "retomar toca o apito e aguarda novamente");
+  await page.waitForFunction(() => window.__timedGameSounds.musicPlays === 5);
+  await page.getByLabel("Tempo: 15 segundos", { exact: true }).waitFor();
   assert.deepEqual(errors, []);
   console.log("timed-game-start-browser-test: ok (largadas, pausa, retomada, repetição e música simuladas)");
 } finally {

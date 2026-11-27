@@ -324,10 +324,16 @@ try {
   await projection.evaluate(() => {
     const sound = window.__caixaPretaRobotSoundEngine;
     window.__hangmanImpactCalls = 0;
+    window.__hangmanFailureCalls = 0;
     const originalImpact = sound.impact.bind(sound);
+    const originalError = sound.error.bind(sound);
     sound.impact = (...args) => {
       window.__hangmanImpactCalls += 1;
       return originalImpact(...args);
+    };
+    sound.error = (...args) => {
+      window.__hangmanFailureCalls += 1;
+      return originalError(...args);
     };
   });
   const hangmanDangerColors = [];
@@ -371,7 +377,7 @@ try {
   await projection.getByLabel("Forca antes da segunda mala").waitFor({ state: "detached" });
   await projection.getByText(SCENE_ZERO_HANGMAN_RETRY_COMMENTS[0], { exact: true }).waitFor();
   await projection.locator('[data-warmup-effect="failure"]').waitFor();
-  await projection.waitForFunction(() => window.__hangmanImpactCalls >= 3);
+  await projection.waitForFunction(() => window.__hangmanFailureCalls >= 1);
   await projection.screenshot({ path: "/private/tmp/caixa-preta-mala-1-tempo-esgotado.png" });
   state = await waitForState(
     context.request,

@@ -116,12 +116,12 @@ try {
   await participantBlock.getByRole("heading", { name: "ESCOLHER PARTICIPANTE" }).waitFor();
   assert.equal(await participantBlock.evaluate((element) => element.nextElementSibling?.id), "scene-zero-suitcases");
   await operator.getByRole("heading", { name: "JOGO DAS MALAS" }).waitFor();
-  const suitcaseOne = operator.getByRole("heading", { name: "MALA 1 / FIM DO TUTORIAL" }).locator("..");
-  const reloadMorelBios = suitcaseOne.getByRole("button", { name: "RECARREGAR GLITCH + BIOS", exact: true });
+  const finalSuitcase = operator.getByRole("heading", { name: "MALA 3 / FIM DO TUTORIAL" }).locator("..");
+  const reloadMorelBios = finalSuitcase.getByRole("button", { name: "RECARREGAR GLITCH + BIOS", exact: true });
   assert.equal(await reloadMorelBios.isVisible(), false, "detalhes das malas devem iniciar comprimidos");
-  await suitcaseOne.getByRole("button", { name: "CONTROLES", exact: true }).click();
+  await finalSuitcase.getByRole("button", { name: "CONTROLES", exact: true }).click();
   await reloadMorelBios.waitFor();
-  await suitcaseOne.getByRole("button", { name: "COMPRIMIR", exact: true }).click();
+  await finalSuitcase.getByRole("button", { name: "COMPRIMIR", exact: true }).click();
   const extrasToggle = operator.locator("#scene-zero-extras").getByRole("button", { name: /OUTROS CONTROLES/ });
   assert.equal(await extrasToggle.getAttribute("aria-expanded"), "false", "controles secundários devem iniciar ocultos");
   assert.equal(await operator.getByRole("heading", { name: "MEMÓRIA DA SESSÃO" }).count(), 0);
@@ -163,7 +163,7 @@ try {
   snapshot = await state(context.request);
   assert.equal(snapshot.sceneZero.unlock.bootProgress, pausedProgress, "BIOS pausada não deve avançar sozinha");
 
-  await pressStageArrow("ArrowLeft");
+  await pressStageArrow("Shift+ArrowRight");
   snapshot = await waitForUnlock(context.request, (value) => value.status === "BOOTING" && value.bootProgress < pausedProgress);
   assert.equal(snapshot.sceneZero.unlock.bootPaused, true, "voltar uma etapa da BIOS deve impedir novo avanço automático");
   await operator.waitForFunction((progress) => document.querySelector("#scene-zero-boot strong")?.textContent === `${progress}%`, snapshot.sceneZero.unlock.bootProgress);
@@ -180,7 +180,7 @@ try {
   assert.equal(snapshot.sceneZero.unlock.bootComplete, false);
   assert.equal(snapshot.sceneZero.unlock.progress, 0);
   assert.equal(snapshot.publicMessage, null, "o erro da BIOS não deve criar fala do chatbot");
-  await pressStageArrow("ArrowLeft");
+  await pressStageArrow("Shift+ArrowRight");
   snapshot = await waitForUnlock(context.request, (value) => value.status === "BOOTING" && value.bootProgress === 70);
   assert.equal(snapshot.sceneZero.unlock.bootPaused, true, "voltar de 78% deve parar em 70% sem reiniciar a BIOS");
   await pressStageArrow("ArrowRight");
@@ -261,8 +261,9 @@ try {
   await display.getByRole("button", { name: "GAME OVER", exact: true }).waitFor();
   await operator.getByRole("button", { name: "START", exact: true }).click();
   const startChoice = AUDIENCE_WARMUP_START_CHOICES.find((choice) => choice.id === "start");
-  snapshot = await waitForState(context.request, (value) => value.publicMessage?.content === startChoice.comment, 7000);
-  await display.getByText(startChoice.comment, { exact: true }).waitFor();
+  snapshot = await waitForState(context.request, (value) => startChoice.comments.includes(value.publicMessage?.content), 7000);
+  assert.equal(snapshot.audienceWarmup.startChoice.comment, snapshot.publicMessage.content);
+  await display.getByText(snapshot.publicMessage.content, { exact: true }).waitFor();
   snapshot = await waitForState(context.request, (value) => value.audienceWarmup.phase === "questions", 15000);
   const initialWarmupProgress = PLAY_UNLOCK_CONFIG.soundCheck.progressValue + PLAY_UNLOCK_CONFIG.questionProgressValue;
   assert.equal(snapshot.sceneZero.unlock.progress, initialWarmupProgress);
@@ -395,6 +396,7 @@ try {
       ));
     }
     if (agreement.requiresOperatorChoice) {
+      snapshot = await waitForState(context.request, (value) => value.audienceWarmup.startChoice?.status === "awaiting", 10000);
       assert.equal(snapshot.audienceWarmup.pendingAdvance, null);
       assert.equal(snapshot.audienceWarmup.startChoice.status, "awaiting");
     } else {
@@ -403,7 +405,8 @@ try {
   }
   await operator.getByRole("button", { name: "START", exact: true }).click();
   await pressStageArrow("ArrowRight");
-  snapshot = await waitForState(context.request, (value) => value.publicMessage?.content === startChoice.comment, 7000);
+  snapshot = await waitForState(context.request, (value) => startChoice.comments.includes(value.publicMessage?.content), 7000);
+  assert.equal(snapshot.audienceWarmup.startChoice.comment, snapshot.publicMessage.content);
   await pressStageArrow("ArrowRight");
   snapshot = await waitForState(context.request, (value) => value.audienceWarmup.phase === "questions", 15000);
   assert.equal(snapshot.audienceWarmup.phase, "questions");

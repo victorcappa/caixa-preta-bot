@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import ControllerAudioOutput from "./ControllerAudioOutput";
+import ControllerMicrophone from "./ControllerMicrophone";
 import ControllerGlobalVolume from "./ControllerGlobalVolume";
 import SceneNotes from "./SceneNotes";
 import {
@@ -68,7 +69,8 @@ export default function ControllerSurface({ children, presentation = false, cont
 
   return (
     <div className={styles.surface} data-presentation={hideControls}>
-      {!hideControls ? <ControllerAudioOutput /> : null}
+      {!hideControls ? <ControllerMicrophone /> : null}
+      {!presentation ? <div className={styles.audioReceiver} hidden={controlsHidden}><ControllerAudioOutput /></div> : null}
       {!hideControls ? <ControllerGlobalVolume /> : null}
       {!hideControls ? <nav className={styles.tabs} aria-label="Controllers cênicos">
         {controllerNavigationSurfaces.map((surface) => {

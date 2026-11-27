@@ -134,6 +134,7 @@ try {
   await post("/api/robot-sound", { settings: { typingIntervalMs: 60, typingPauseMs: 0, messageGapMs: 0 } });
   await post("/api/operator", { command: "/model gpt-5.6-terra" });
   checks.push("Operator tab: bot settings only, speed/punctuation/gap/personality/model persist and recover after reload");
+  assert.equal(await settings.getByRole("link", { name: /TERMINAL TÉCNICO/ }).getAttribute("href"), "/?op");
   await settings.getByRole("slider", { name: "Velocidade da digitação do robô", exact: true }).fill("10");
   await poll(async () => (await state()).robotSound.typingIntervalMs === 100, "slow Operator typing configured privately");
   await post("/api/operator-public", { action: "patch", visible: true });

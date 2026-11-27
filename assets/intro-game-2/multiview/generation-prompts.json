@@ -1,0 +1,50 @@
+[
+  {
+    "revised_prompt": "Create a photorealistic MULTI-VIEW TURNTABLE REFERENCE SHEET of the SAME ADULT WOMAN in these two reference photographs for a Gaussian splatting asset. First reference is facial identity; second reference is body, hair, red outfit and boots. Preserve her actual beautiful face, skin tone, long burgundy red waves, curvy proportions, red glossy corset, red wrap skirt and tall red heeled boots. Remove bouquet, toy, stage and other props. One still neutral pose, arms slightly separated from torso with relaxed hands, feet planted. CRUCIAL EXACT LAYOUT: 4 equal columns x 2 equal rows, eight complete head-to-toe views, each occupying its own cell, identical scale, head and shoe baselines aligned, visible margin around every body. Camera revolves around the SAME motionless woman: TOP ROW front 0 degrees, front-right 45 degrees, right profile 90 degrees, rear-right 135 degrees. BOTTOM ROW back 180 degrees, rear-left 225 degrees, left profile 270 degrees, front-left 315 degrees. Consistent diffuse studio illumination, near orthographic 85mm appearance, no perspective size change, coherent clothing seams, face and hair across all angles. Photographic natural skin, not cartoon or toy, no green shader. Transparent background with no ground plane, no shadows outside subject, no text, no labels, no border, no panel lines, no logo or watermarks. Landscape sheet, preferably 4096x2048.",
+    "transparent_background": true,
+    "input_images": [
+      {
+        "path": "/Users/VictorCappa/Downloads/Captura de Tela 2026-11-25 à(s) 20.04.50.png",
+        "sha256": "6ca321a826d7eebec3211c9ca8c7d2c1bcfd24a51e24acf4da199c736f58f47d"
+      },
+      {
+        "path": "/Users/VictorCappa/Downloads/Captura de Tela 2026-11-25 à(s) 20.04.33.png",
+        "sha256": "78d02a7f5819d90625a0cb80a8fbabd62fdaa61d9deb2c03a1f6f5e58e938734"
+      }
+    ],
+    "saved_path": "/Users/VictorCappa/.codex/generated_images/01a21421-8365-7713-a7ac-c711d4145046/exec-677981a0-3894-4556-b91f-41b6781972ab.png",
+    "generation_id": "e4532c9d-1479-4577-b4d1-8fb5c9614427"
+  },
+  {
+    "revised_prompt": "Create a photorealistic MULTI-VIEW TURNTABLE REFERENCE SHEET for Gaussian splatting of the SAME ADULT BLACK MAN from the two reference photos. Preserve his actual face and dark skin, beard and mustache, long dreadlocks tied back into a short low bun with some loose loc tips, tall broad build, open long scarlet red coat extending below the knee with wide red lapels, pale shirt and black tie visible beneath, black trousers and black dress shoes. He is taller than the other male character, with notably longer hair. Do not give him a high-top fade. Neutral expression. One fixed neutral standing A-pose with arms slightly separated from torso, relaxed hands, feet planted. EXACT LAYOUT: 4 equal columns x 2 equal rows, eight complete head-to-toe views, each in its own cell, identical scale and centered, heads and shoe baselines aligned, clear margins. Camera revolves around the SAME motionless man: TOP ROW front 0 degrees, front-right 45 degrees, right profile 90 degrees, rear-right 135 degrees. BOTTOM ROW back 180 degrees, rear-left 225 degrees, left profile 270 degrees, front-left 315 degrees. Consistent diffuse neutral studio illumination, near orthographic 85mm appearance, no perspective size changes, coherent face, clothing details, robe silhouette and hair in every angle. Photographic real skin and fabric, not cartoon, toy or mannequin, no green shader. Transparent background, no floor plane, no props, no stage, no text, no labels, no logo, no border or grid lines. Landscape sheet preferably 4096x2048.",
+    "transparent_background": true,
+    "input_images": [
+      {
+        "path": "/Users/VictorCappa/Downloads/Captura de Tela 2026-11-25 à(s) 20.03.40.png",
+        "sha256": "4d260d53e569ced40c51dd4ba0899d2131099989d9244264fe23081d0857be22"
+      },
+      {
+        "path": "/Users/VictorCappa/Downloads/Captura de Tela 2026-11-25 à(s) 20.03.09.png",
+        "sha256": "dff5ead465bbdb8f18185579289f8c772962e71d3578a9868c1c824225e99a4d"
+      }
+    ],
+    "saved_path": "/Users/VictorCappa/.codex/generated_images/01a21421-8365-7713-a7ac-c711d4145046/exec-891ed318-9c27-40e4-aaf0-742a002655dd.png",
+    "generation_id": "4089bc46-291e-4b78-b693-7abe9e188db7"
+  },
+  {
+    "revised_prompt": "Create a photorealistic MULTI-VIEW TURNTABLE REFERENCE SHEET for Gaussian splatting of the SAME ADULT BLACK MAN from the two reference photos. Preserve his actual facial identity and dark skin, lean build, SHORT ANGULAR HIGH-TOP FADE hair like early 1990s hip-hop (not dreadlocks), small earrings, white collared shirt and black tie, cream-white wide-sleeved knee-length robe with exact red and black stripes and red trim, broad black waist sash, black trousers and black shoes. He is the shorter of the two male characters. References show front and rear-side, use BOTH to match robe stripes and hair geometry. Neutral expression. One fixed neutral standing A-pose with arms slightly separated from torso, relaxed hands, feet planted. EXACT LAYOUT: 4 equal columns x 2 equal rows, eight complete head-to-toe views, each in its own cell, identical scale and centered, heads and shoe baselines aligned, clear margins. Camera revolves around the SAME motionless man: TOP ROW front 0 degrees, front-right 45 degrees, right profile 90 degrees, rear-right 135 degrees. BOTTOM ROW back 180 degrees, rear-left 225 degrees, left profile 270 degrees, front-left 315 degrees. Consistent diffuse neutral studio illumination, near orthographic 85mm appearance, no perspective size changes, coherent face, clothing details, robe silhouette and hair in every angle. Photographic real skin and fabric, not cartoon, toy or mannequin, no green shader. Transparent background, no floor plane, no props, no stage, no text, no labels, no logo, no border or grid lines. Landscape sheet preferably 4096x2048.",
+    "transparent_background": true,
+    "input_images": [
+      {
+        "path": "/Users/VictorCappa/Downloads/Captura de Tela 2026-11-25 à(s) 20.03.59.png",
+        "sha256": "8c60d3af0cbc2e8a1945e006cfbf2907f9d160016f9b8023fa575dec0a8c0712"
+      },
+      {
+        "path": "/Users/VictorCappa/Downloads/Captura de Tela 2026-11-25 à(s) 20.03.25.png",
+        "sha256": "3d6627acce7bca7225fbb15b399b77f5a571c9f5d4180da6f7ae96e25cf826c5"
+      }
+    ],
+    "saved_path": "/Users/VictorCappa/.codex/generated_images/01a21421-8365-7713-a7ac-c711d4145046/exec-7484bd65-9335-4e3c-b667-12871cbba4f7.png",
+    "generation_id": "83b21c2f-4e46-4943-a31c-28f866882700"
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "source": "artifacts/intro-game-2-splats/elisa-vermelho-black.ply",
+  "source_gaussians": 40000,
+  "gaussians": 33643,
+  "bytes": 1076576,
+  "sha256": "d7d73c9b11d3571a38bf966c96b4b7e6aa660b18f039cd6f3eb2f5d17eed90df",
+  "representation": "trained anisotropic 3D Gaussian Splatting",
+  "browser_sh_degree": 0,
+  "original_ply_sh_degree": 3,
+  "cleanup": "six-view alpha support, maximum sigma .065, opacity > .018"
+}

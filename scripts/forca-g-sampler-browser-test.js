@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
-const BASE_URL = "http://localhost:3000";
+const BASE_URL = process.env.CAIXA_PRETA_URL || "http://localhost:3000";
 
 async function samplerState(request) {
   const response = await request.get(`${BASE_URL}/api/state`);

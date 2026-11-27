@@ -1,6 +1,6 @@
 # System map
 
-Use this as “if the task is X, start at Y.” Search for the relevant symbol before opening an entire large file.
+Task-to-file lookup. Search symbols before opening large files.
 
 ## Core runtime
 
@@ -19,7 +19,7 @@ Use this as “if the task is X, start at Y.” Search for the relevant symbol b
 - LIVE reply pacing -> `components/OperatorTypedReply.js`, using private `robotSound` typing speed/punctuation pause; completed history is restored immediately.
 - Live training punctuation/paragraph holds -> `lib/liveTrainingTyping.js`, passed to `components/OperatorTypedReply.js`; letters retain shared speed, streamed blank lines receive one hold.
 - Training conversation/feedback -> `components/TrainingConsole.js`, `app/api/training/`, and `lib/training.js`; visible composer sends by Enter or button and preserves the draft after errors.
-- Live training -> `components/LiveTraining.js`, `/treino-ao-vivo/controle`, `/treino-ao-vivo`, `/api/live-training`; retractable header -> `LiveTrainingController.js`, `live-training-header` settings scope; state -> `lib/liveTraining.js`; repertoire -> `lib/liveTrainingContext.js`; shared 11-parameter panel -> `PublicOperatorControls.js`, `lib/operatorPublic.js`, `/api/operator-public`. Operation: `docs/TREINO_AO_VIVO.md`.
+- Live training -> `components/LiveTraining.js`, `/treino-ao-vivo/controle`, `/api/live-training`; old public route redirects to control; no projection navigation; typing audio/status/test -> composer and `RobotSoundEngine`; retractable menu -> `LiveTrainingController.js`, `live-training-header` settings scope; state -> `lib/liveTraining.js`; repertoire -> `lib/liveTrainingContext.js`; shared 11-parameter panel -> `PublicOperatorControls.js`, `lib/operatorPublic.js`, `/api/operator-public`. Operation: `docs/TREINO_AO_VIVO.md`.
 - Editable public conversation/sliders reuse `components/PublicOperatorControls.js` with `publicSurface`; private operational commands remain outside the projection.
 - Projection calibration `/?menu` -> `components/ProjectionMenu.js`, `PublicCompositionControls.js`, `PublicModule.js`, `lib/publicComposition.js`; bot/Tarot text fitting -> `lib/useProjectionTextFit.js`; preferences sync via the operator API/SSE.
 - Default public 65/35 layout -> `app/layout.js` -> `components/ProjectionOperatorSurface.js` -> `components/PublicOperatorLayout.js`.
@@ -35,19 +35,20 @@ Use this as “if the task is X, start at Y.” Search for the relevant symbol b
 - System prompt -> `prompts/buildSystemPrompt.js` -> `prompts/personality.js`, `prompts/rules.js`, `prompts/modes.js`.
 - Play knowledge -> `lib/knowledge.js` (permanent map), `lib/showMemory.js` (full PDF/current authored texts/reference retrieval), `knowledge/sources/texto-caixa-preta.json`; extraction/audit -> `scripts/show-memory-sync.py`, `scripts/show-memory-audit.js`. Commands and limits: `docs/TREINO_AO_VIVO.md`.
 - References / collective influence -> `/referencias`, `components/ReferenceArchive.js`, `ReferenceArchiveScene.js`, `lib/referenceLibrary.js`; 35-person public research -> `knowledge/collective/`, `lib/collectiveMemory.js`, shared prompt. Original books view -> `components/ReferenceBooksScene.js` (Livros 3D; shared filters/selection). Island -> `lib/createReferenceIsland.js`, `lib/referenceIsland.js`, 14 local models/manifest; slow moving suns/color fades -> `lib/createReferenceSuns.js`; colored terrain/sun hologram shaders -> `lib/referenceHologram.js`; Tudo displays the complete catalogue on an expanded island; screen-space fragment/mesh selection -> `lib/referencePicking.js`; Pessoas shows all 35 concurrently and hides scenic objects/tools; floating/pulsing surface fragments and touch assembly -> `lib/createReferenceFragments.js`; touching things preserves filters and approaches their content; tools require explicit use. As Coisas props/actions/sourced Morel mirror -> `lib/referenceThings.js`, `lib/createReferenceThing.js`; 35 archive-only bios/object reasons -> `data/reference-biographies.json`; private experiments -> `lib/referenceExperiment.js`, `app/api/reference-experiment/route.js`. Dissertation: 182 pages. Scope/limits/checks: `docs/REFERENCIAS.md`.
-- Web research policy/state -> `lib/research/ResearchDirector.js` and `docs/autonomia-pesquisa.md`.
+- Web research policy/state -> `lib/research/ResearchDirector.js`; requested live-training/Tarot hosted search -> `lib/openai.js`; public source links -> `lib/research/webSources.js`, `components/ResearchSources.js`; checks -> `scripts/training-web-search-test.js`. Scope: `docs/autonomia-pesquisa.md`.
 
 ## Scene Zero
 
 - Overall private UI -> `components/SceneZeroController.js`.
+- Free forward/back side-index navigation -> `navigateToSection` in that UI -> POST `/api/scene-zero` (`navigate`) -> `lib/showState.js`. `npm run test:scene-zero:navigation`: isolated API/store and mocked model. `npm run test:scene-zero:navigation:browser`: isolated source copy, intercepted APIs/Chromium; no live-show writes or physical-device proof. Sources: `scripts/scene-zero-navigation-test.js`, `scripts/scene-zero-navigation-browser-test.js`.
 - API orchestration and delayed sequences -> `app/api/scene-zero/route.js`.
 - Scene Zero state shape -> `lib/scene-zero/state.js`; integration -> `lib/showState.js` (`controlSceneZero`).
 - Boot/BIOS/unlock copy and timings -> `data/scene-zero-unlock.js`; transitions -> `lib/scene-zero/unlock.js`.
 - Public BIOS/unlock/countdown rendering -> `components/SceneZeroProjectionLayer.js` and its CSS module.
-- Sound meter/microphone -> `components/SceneZeroController.js` uses `lib/audienceMicrophoneMeter.js` and `public/audio-worklets/audience-meter.js`; audio-clock sampling continues in hidden tabs/windows, with a timer fallback. Public receives numeric level only.
+- Private microphone -> `components/ControllerMicrophone.js`, `lib/controllerMicrophone.js`, `lib/useControllerMicrophone.js`; one capture across private SPA routes, audio-clock meter in `lib/audienceMicrophoneMeter.js` / `public/audio-worklets/audience-meter.js`, lifecycle/device/display recovery. Public receives numeric level only. Recovery checks: `test:controller-microphone`, `test:controller-microphone:browser`.
 - Warmup prompt library -> `data/audience-warmup-prompts.js`; selection/timers -> `lib/audienceWarmup.js`; UI -> `components/AudienceWarmupController.js`.
 - Weekly warmup news / third question -> `lib/audienceWarmupCurrentAffairsStore.js`, `lib/audienceWarmupCurrentAffairs.js`, `data/audience-warmup-current-affairs.json`; operation -> `docs/AQUECIMENTO_ATUALIDADES.md`.
-- Warmup mini games -> `data/audience-warmup-minigames.js` and `components/AudienceWarmupController.js`.
+- Warmup mini games -> `data/audience-warmup-minigames.js`; configured duration/rules and timer share `audienceWarmupMinigameDuration` / `audienceWarmupMinigameRules` in `lib/audienceWarmup.js`; publication -> `lib/showState.js`; UI -> `components/AudienceWarmupController.js`. Rules skip repeated names; selected time edits reannounce duration only. Closing: FIM → game comment → AQUECIMENTO CONCLUÍDO. Briefing: **ENCERRAR AQUECIMENTO → SORTEIO DO MINI GAME**. Starts/resumes: 650ms whistle + 1s pause before full countdown; pausing cancels music. Public timers show numbers only.
 - Participant selection -> `app/api/scene-zero/route.js` -> `lib/participants.js` -> `lib/showState.js`.
 - Suitcase order/content -> `lib/scene-zero/suitcaseGame.js`; route orchestration -> `app/api/scene-zero/route.js`; public state -> `lib/scene-zero/state.js`.
 - Hangman -> `lib/scene-zero/suitcaseHangman.js` and `data/scene-zero-hangman-words.js`.
@@ -57,6 +58,7 @@ Use this as “if the task is X, start at Y.” Search for the relevant symbol b
 
 ## Scene and media surfaces
 
+- Intros 1–5 -> `docs/INTRO_GAME.md`; v5 -> `lib/intro-game/script-5.js`; lava -> `docs/LAVA_LAMPS.md`.
 - Scene controller menu/grouping -> `lib/controllerSurfaces.js` -> `components/ControllerSurface.js`.
 - Editable cue definitions/persistence/uploads -> `lib/controllerCueConfig.js` -> `app/api/controller-cues/route.js`.
 - Editable cue private UI -> `components/EditableCueController.js`.
@@ -84,6 +86,10 @@ Use this as “if the task is X, start at Y.” Search for the relevant symbol b
 
 ## Tarô / Treinamento
 
+- Tarô Final -> `app/taro-final/`, `components/tarot/TarotFinalControls.js`; profile/coverage -> `lib/tarot/final-settings.js`; integral PDF/plan/prompt -> `final-source.js`, `final-reading.js`; controller/service. Guide: `docs/TARO_FINAL.md`.
+
+- Saved readings/images -> `lib/tarot/reading-memory.js`, `/api/tarot/readings`; accepted response -> `controller.js` / `lib/showState.js`; retrieval -> `lib/showMemory.js`; archive -> `components/TarotReadingArchive.js`, `TarotReadingScene.js`. Guide/checks: `docs/TAROT_REFERENCIAS.md`.
+
 - Post-demo -> `components/PostDemo.js`, `lib/postDemo.js`, `/api/post-demo`; screens `/pos-demo/controle`, `/pos-demo`. Opening/audio -> `lib/post-demo/`; layout -> `components/PostDemoLayoutFrame.js`, `lib/post-demo/layout.js`; cloud -> `components/PostDemoPointCloud.js`, `PostDemoPointCloudControls.js`, `lib/post-demo/`. Guides/tests: `docs/POST_DEMO_POINT_CLOUD.md`, `docs/POS_DEMO.md`.
 
 - Public camera/annotations/speech and one-shot **INTERPRETAR** question -> `app/treinamento/page.js` -> `components/tarot/TarotTraining.js` / `useTarotCamera.js`.
@@ -95,7 +101,7 @@ Use this as “if the task is X, start at Y.” Search for the relevant symbol b
 - Cinematic focus/progressive reveal -> `components/tarot/TarotCameraFocus.js`, `TarotTraining.js`, `lib/tarot/geometry.js`; stable automatic analysis -> `recognition.js` / `useTarotCamera.js`; Matrix -> `TarotMatrix.js`.
 - Six readings / 22 backs / geometric choice / removal / reveal / closing -> `lib/tarot/floor.js`, `controller.js`, `app/api/tarot/back/`; real back reference -> `assets/tarot/carta-fundo.jpeg`.
 - Local image matching/flow -> `public/tarot-tracker.worker.js`, vendored OpenCV; catalogue -> `assets/tarot`, `lib/tarot/catalog.js`, `app/api/tarot/`.
-- Associative references / BM25 / cache / private previews -> `lib/knowledge-retrieval.js`, `lib/tarot/references.js`, `reference-settings.js`, `components/tarot/TarotReferenceControls.js`, `/api/tarot/references`; live context injection -> `service.js` / `lib/openai.js`; per-card editorial readings -> `assets/tarot/CAIXA_PRETA_REFERENCIAS_TARO.md` (CP-26–47), dated political/financial/algorithmic context (CP-48–59, checked 2026-10-16); usage/checks -> `docs/TAROT_REFERENCIAS.md`, `scripts/tarot-references-*.js`.
+- Associative references/BM25/cache -> `lib/tarot/references.js`, `reference-settings.js`, `lib/knowledge-retrieval.js`; private previews -> `components/tarot/TarotReferenceControls.js`, `/api/tarot/references`; prompt -> `service.js`, `lib/openai.js`; corpus -> `assets/tarot/CAIXA_PRETA_REFERENCIAS_TARO.md`. Scope/checks: `docs/TAROT_REFERENCIAS.md`.
 - Research, costs, preparation, physical-validation limits -> `docs/TAROT_TREINAMENTO.md`, per-card review -> `docs/TAROT_CATALOGO_VISUAL.md`; checks -> `scripts/tarot-*-test.js`.
 
 ## Validation

@@ -7,6 +7,7 @@ import { createTarotState, publicTarotSnapshot, restoredTarotState, normalizeEle
 import { projectPoint, regionPoints, validQuad, visibleElementIds, activeElementIds, videoQuadInStage } from "../lib/tarot/geometry.js";
 import { createRecognitionGate } from "../lib/tarot/recognition.js";
 import { isMainProjectionMessage } from "../lib/publicText.js";
+import { extractOperatorPreferences, applyOperatorPreferences } from "../lib/operatorPreferences.js";
 
 const root = process.cwd();
 const checks=[];
@@ -96,7 +97,54 @@ check("STOP, session change and recovery never auto-resume capture or generation
   const job=controller.begin({requestId:"stop-job"});controller.pause();assert(job.controller.signal.aborted);
   const late=controller.begin({requestId:"session-job"});session="session-b";assert(!controller.isCurrent(late));controller.cancel();
   const restored=restoredTarotState({...state,active:true,autonomy:{...state.autonomy,status:"running"}});
-  assert.equal(restored.active,false);assert.equal(restored.camera.enabled,false);assert.equal(restored.camera.owner,null);assert.equal(restored.autonomy.status,"paused");
+  assert.equal(restored.active,false);assert.equal(restored.camera.enabled,false);assert.equal(restored.camera.owner,null);assert.equal(restored.autonomy.status,"off");
+});
+check("recovery and reset retain only operator choices, with no old reading, camera lease or effect clock",()=>{
+  const dirty=createTarotState();
+  Object.assign(dirty,{active:true,suspended:true,sequence:99,currentCard:{...card,source:"bot"},currentCards:[card],readCards:[0,1],
+    response:{id:"old-response",text:"Leitura anterior.",status:"presenting",presentedChars:4,narrativeVersion:3},
+    interpretation:{status:"generating",question:"Pergunta anterior",signature:"0:v1"},answeredQuestions:4,
+    requestId:"old-request",generation:"pending",error:"OLD_ERROR",metrics:{inliers:99},recentRequestIds:["old-request"]});
+  dirty.floor={phase:"await-reveal",selected:{slot:1},layout:[{slot:1}],stableSince:100,missingSince:200,removalHits:2};
+  dirty.autonomy={status:"running",count:3,startedAt:100,used:[0,1,2]};
+  Object.assign(dirty.camera,{enabled:true,automatic:false,deviceId:"chosen-camera",devices:[{deviceId:"old-camera",label:"Old"}],
+    owner:"old-owner",leaseUntil:Date.now()+15000,captureSequence:9,status:"live"});
+  dirty.config.maxWords=40;dirty.visual.textSize=54;dirty.profile={humor:73};dirty.privateInstruction="Orientação escolhida";
+  dirty.hallucination.randomEnabled=true;dirty.hallucination.randomChance=22;dirty.hallucination.effects.wave.intensity=34;
+  dirty.hallucination.preset="Escolhido";dirty.hallucination.presets=[{name:"Escolhido",patch:{afterCards:4}}];
+  dirty.hallucination.memories=[{id:"chosen-memory",title:"Memória escolhida",text:"Texto editorial",enabled:true}];
+  dirty.hallucination.assets=[{cardId:0,url:"/old-fusion"}];dirty.hallucination.seenCards=[0,1,2];
+  Object.assign(dirty.hallucination.run,{id:"old-run",status:"playing",elapsed:53,anchorMono:performance.now(),cardId:0,
+    signature:"0:v1",overrides:{wave:{mode:"on",until:999}},randomDraws:[{cardId:0,triggered:true}],absent:true});
+  const preferences=extractOperatorPreferences({tarot:dirty}),expected=createTarotState();
+  applyOperatorPreferences({tarot:expected},preferences);
+  const restored=restoredTarotState(dirty);
+  assert.deepEqual(restored,expected);
+  assert.deepEqual(extractOperatorPreferences({tarot:restored}),preferences);
+  let current=dirty;
+  const local=createTarotController({get:()=>current,set:s=>{current=s;},emit:()=>{},addMessage:()=>({id:"unused"}),runTurn:async()=>{},sessionId:()=>"reset-session"});
+  current.suspended=false;current.generation="idle";current.response=null;current.floor=createTarotState().floor;
+  const pending=local.begin({requestId:"reset-pending"});
+  local.control("reset");
+  assert(pending.controller.signal.aborted);
+  assert.equal(local.finish(pending,{text:"Resposta tardia.",segments:[]},[]),false);
+  assert.deepEqual(current,{...expected,sequence:1});
+  local.cancel();
+});
+check("starting the physical prologue releases paused, finished and running autonomy",()=>{
+  for(const status of ["paused","finished","running"]){
+    let current=createTarotState();
+    current.autonomy.status=status;current.currentCard={...card,source:"bot"};current.currentCards=[current.currentCard];
+    current.response={id:"old-autonomous-response",text:"Leitura autônoma.",status:"presenting"};
+    const local=createTarotController({get:()=>current,set:s=>{current=s;},emit:()=>{},addMessage:()=>({id:"unused"}),runTurn:async()=>{},sessionId:()=>"physical-session"});
+    local.control("start");
+    assert.equal(current.autonomy.status,"off");assert.equal(current.active,true);assert.equal(current.suspended,false);assert.equal(current.camera.enabled,true);
+    assert.equal(current.currentCard,null);assert.deepEqual(current.currentCards,[]);assert.equal(current.response,null);
+    local.control("claim-camera",{owner:"new-owner"});
+    local.control("select",{card,source:"camera",owner:"new-owner"});
+    assert.equal(current.currentCard.source,"camera");
+    local.cancel();
+  }
 });
 check("catalogue edits update shared anchors and cancel stale catalogue generations",()=>{
   controller.control("camera-status",{owner:"owner-a",metrics:{processingMs:8,inliers:42,matches:55}});

@@ -62,12 +62,12 @@ Advance by position, not history length: `[2, 3]` ends at Mala 3. Final instruct
 - Working response: publish an authored sarcastic failure through the normal chatbot with the existing red visual/error sound and retain its message ID in shared `showState`. The first attempt keeps 60 seconds. Automatic mode starts a fresh 30-second timer after `Chat` acknowledges the typewriter; manual mode enters retry `ready` and waits for the operator. Preserve correct progress while clearing the error count, and never expose the secret during a retry.
 - Prevent regression: browser-test hangman failure, including red presentation, hidden challenge panel while announcing, manual `ready`, exact 30-second resumed timer, and a later green success. Guard the acknowledgement by retry status and message ID so stale callbacks cannot restart a completed or different game.
 
-## Manual mode must convert completion into a ready state
+## Manual gates and a healthy projection are separate checks
 
-- Problem: some speeches still advanced by a timeout after typing, and the pre-draw hangman could remain in `challenge_result` with no usable forward control.
-- Cause: `forceAutomatic` bypassed the manual queue in warmup transitions; suitcase retries and emergence callbacks invoked the next mechanic directly; the controller exposed the hangman continuation only after a separate acknowledgement changed the result state.
-- Working response: in manual mode, typewriter completion only arms or marks the next transition `ready`. START/GAME OVER comments, required timers, acknowledgements, reactions, emergence lines, suitcase retries, and hangman success each require one operator advance. Accept both valid hangman result states and keep a guarded fallback acknowledgement.
-- Prevent regression: assert no `forceAutomatic: true` remains, verify every manual speech uses a reading lock plus one pending action, and ensure the controller always exposes an enabled continuation for `emergence_ready`, retry `ready`, `challenge_result`, and `challenge_complete`.
+- Problem: hangman could advance in state while the projection stayed on `SINAL INTERROMPIDO`; Enter also trapped arrows in the empty guess input.
+- Cause: cleanup called undefined `poesrobotSoundEngine`. React caught it, so API checks and `pageerror` alone missed the crash. Earlier manual-gate and unbounded browser-cleanup traps also remain regression targets.
+- Working response: correct the audio cleanup; release guess focus at attempt end; recover the public boundary on stage/session/suitcase changes. Typing marks `ready`; operator advances. Accept won/revealed without fake victory, keep losses blocked. Reels cleanup: 1.5s max; index preempts requests; ignore late replies; client wait: 20s max.
+- Prevent regression: `test:scene-zero:hangman:flow` uses real HTTP/SSE and checks visible results, error-boundary reports, Enter/arrow, retries and navigation. Never blur the input in the test before the critical arrow. Keep manual reading locks and no `forceAutomatic: true`. Details: `docs/SCENE_ZERO_FORCA.md`.
 
 ## A pre-draw challenge must not mutate suitcase selection early
 
@@ -107,6 +107,7 @@ Advance by position, not history length: `[2, 3]` ends at Mala 3. Final instruct
 
 - Problem: six per-window HTTP/1.1 streams exhaust browser sockets; later windows/commands stall. Reproduced in Chromium.
 - Response: one SharedWorker stream across public/controllers, no tab leader; finite polling if unavailable. Bound requests, reconcile revision, refresh on return; subscribe before snapshot server-side.
+- Restart guard: client and SharedWorker compare boot before revision, which restarts at zero; otherwise Tarot retains its old session. Recovery also clears autonomy so `paused` cannot block physical recognition.
 - Guard: `test:public-realtime:multiwindow` checks nine windows, closed/frozen tabs and fallback; `test:public-realtime:browser` owns an isolated build/runtime. Physical monitor changes remain unverified.
 
 ## Projection navigation requires a registered live window
@@ -125,9 +126,9 @@ Advance by position, not history length: `[2, 3]` ends at Mala 3. Final instruct
 
 ## Browser audio and microphone are distinct from code correctness
 
-- Silent audio: check autoplay, relay receiver, permissions, hidden-tab rAF and hardware routing.
-- Keep `ControllerAudioOutput` unlocked for bot/Tarô; mic uses `lib/audienceMicrophoneMeter.js`. Public pages never capture mic. Verify hardware.
-- Reserve unlock-button space: removing it on pointerdown can move a checkbox before pointerup and cancel its click.
+- Check autoplay/relay/permissions/background/hardware; unlock `ControllerAudioOutput`. Mic: `lib/controllerMicrophone.js`; timeout/round guards preserve timers.
+- Typing: disable completion FX, measure typing/output; bound resume/close, retry after interruption. Reserve unlock space until pointerup to avoid cancelling clicks.
+- Audio: `position:fixed` keeps wrappers out of the grid. `test:live-training:audio` checks link bounds, content and scroll.
 
 ## Reels comments need a feed fallback and a usable publish control
 

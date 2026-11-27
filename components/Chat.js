@@ -11,6 +11,7 @@ import SceneZeroProjectionLayer, { SceneZeroStatusProjection } from "./SceneZero
 import styles from "./Chat.module.css";
 import { PUBLIC_TYPE_INTERVAL_MS } from "@/lib/messageTiming";
 import { robotSoundEngine } from "@/lib/robot-sound/RobotSoundEngine";
+import { timerCountdownStarted, timerRemainingSeconds } from "@/lib/timerStartCue";
 import { ROBOT_DISPLAY_FONT_DEFAULT, robotTypingIntervalMs, robotTypingDelayMs, robotMessageGapMs } from "@/lib/robot-sound/state";
 import { subscribePublicRealtime } from "@/lib/publicRealtime";
 import { isMainProjectionMessage } from "@/lib/publicText";
@@ -40,8 +41,9 @@ function storedNumber(key, fallback) {
   return Number.isFinite(value) ? value : fallback;
 }
 
-function AudienceWarmupTimer({ endsAt }) {
+function AudienceWarmupTimer({ timer }) {
   const [now, setNow] = useState(Date.now());
+  const endsAt = timer?.endsAt;
 
   useEffect(() => {
     if (!endsAt) return undefined;
@@ -49,8 +51,8 @@ function AudienceWarmupTimer({ endsAt }) {
     return () => window.clearInterval(timer);
   }, [endsAt]);
 
-  if (!endsAt) return null;
-  return <strong className={styles.actionTimer}>{Math.max(0, Math.ceil((Date.parse(endsAt) - now) / 1000))}</strong>;
+  if (!endsAt || !timerCountdownStarted(timer, now)) return null;
+  return <strong className={styles.actionTimer}>{timerRemainingSeconds(timer, now)}</strong>;
 }
 
 export default function Chat({ initialPublicLayout = PUBLIC_LAYOUTS.principal }) {
@@ -79,6 +81,7 @@ export default function Chat({ initialPublicLayout = PUBLIC_LAYOUTS.principal })
   const [manualOpen, setManualOpen] = useState(false);
   const [operatorMounted, setOperatorMounted] = useState(false);
   const [operatorOpen, setOperatorOpen] = useState(false);
+  const [operatorControlTab, setOperatorControlTab] = useState(false);
   const [instagramPanelClosed, setInstagramPanelClosed] = useState(false);
   const [operatorWidth, setOperatorWidth] = useState(DEFAULT_OPERATOR_WIDTH);
   const [instagramWidth, setInstagramWidth] = useState(DEFAULT_INSTAGRAM_WIDTH);
@@ -97,7 +100,6 @@ export default function Chat({ initialPublicLayout = PUBLIC_LAYOUTS.principal })
   const completedTypingIdsRef = useRef(new Set());
   const notifiedTypedIdsRef = useRef(new Set());
   const soundOutputResetSequenceRef = useRef(null);
-  const warmupSoundCueIdRef = useRef(null);
   const warmupStartChoiceSoundRef = useRef(null);
   const typingIntervalMsRef = useRef(PUBLIC_TYPE_INTERVAL_MS);
   const typingSettingsRef = useRef({});
@@ -202,6 +204,20 @@ export default function Chat({ initialPublicLayout = PUBLIC_LAYOUTS.principal })
   }, []);
 
   useEffect(() => {
+    function syncOperatorControlTab() {
+      const privateTab = new URLSearchParams(window.location.search).has("op");
+      setOperatorControlTab(privateTab);
+      if (privateTab) {
+        setOperatorMounted(true);
+        setOperatorOpen(true);
+      }
+    }
+    syncOperatorControlTab();
+    window.addEventListener("popstate", syncOperatorControlTab);
+    return () => window.removeEventListener("popstate", syncOperatorControlTab);
+  }, []);
+
+  useEffect(() => {
     function changePublicLayout(event) {
       const nextLayout = event.detail?.layout;
 
@@ -236,20 +252,12 @@ export default function Chat({ initialPublicLayout = PUBLIC_LAYOUTS.principal })
   }, [glitch]);
 
   useEffect(() => {
-    const display = audienceWarmup?.display;
-    if (display?.effect !== "notification-double" || !display.cueId || warmupSoundCueIdRef.current === display.cueId) return;
-    warmupSoundCueIdRef.current = display.cueId;
-    robotSoundEngine.attention();
-  }, [audienceWarmup?.display]);
-
-  useEffect(() => {
     const choice = audienceWarmup?.startChoice;
-    if (choice?.status !== "selected" || !choice.selectedId || !choice.messageId) return;
+    if (!["selected", "complete"].includes(choice?.status) || choice.selectedId !== "start" || !choice.messageId) return;
     const cueId = `${choice.messageId}:${choice.selectedId}`;
     if (warmupStartChoiceSoundRef.current === cueId) return;
     warmupStartChoiceSoundRef.current = cueId;
-    if (choice.selectedId === "start") robotSoundEngine.gameStart();
-    else if (choice.selectedId === "game-over") robotSoundEngine.gameOver();
+    robotSoundEngine.gameStart();
   }, [audienceWarmup?.startChoice]);
 
   const browserProcessing = ["STARTING", "NAVIGATING", "ACTING"].includes(instagram.status);
@@ -388,7 +396,7 @@ export default function Chat({ initialPublicLayout = PUBLIC_LAYOUTS.principal })
         const suitcaseFlowMessage = message.source?.startsWith("scene-zero-suitcase-briefing:")
           || message.source?.startsWith("scene-zero-suitcase-content:")
           || message.source === "scene-zero-hangman-instruction"
-          || message.source === "scene-zero-hangman-result:success";
+          || ["scene-zero-hangman-result:success", "scene-zero-hangman-result:revealed"].includes(message.source);
         const suitcaseRetryMessage = message.source?.startsWith("scene-zero-gincana-retry:")
           || message.source?.startsWith("scene-zero-hangman-retry:");
         if (message.source === "audience-warmup-agreements:attention") robotSoundEngine.attention();
@@ -825,7 +833,7 @@ export default function Chat({ initialPublicLayout = PUBLIC_LAYOUTS.principal })
   return (
     <GlitchOverlay glitch={glitch} publicLayout={publicLayout}>
       <div
-        className={`${styles.workspace} ${operatorOpen ? styles.workspaceWithOperator : ""} ${bootStandby ? styles.bootStandby : ""}`}
+        className={`${styles.workspace} ${operatorOpen ? styles.workspaceWithOperator : ""} ${bootStandby && !operatorControlTab && !operatorOpen ? styles.bootStandby : ""}`}
         data-public-layout={publicLayout}
         data-projection-workspace
         ref={workspaceRef}
@@ -982,7 +990,7 @@ export default function Chat({ initialPublicLayout = PUBLIC_LAYOUTS.principal })
                 {audienceWarmup?.display?.messageId === publicMessage.id ? (
                   <div className={styles.actionCue}>
                     <small>{audienceWarmup.display.actionLabel}</small>
-                    {!quadrantLayout ? <AudienceWarmupTimer endsAt={audienceWarmup.display.endsAt} /> : null}
+                    {!quadrantLayout ? <AudienceWarmupTimer timer={audienceWarmup.actionTimer} /> : null}
                   </div>
                 ) : null}
                 <p ref={publicTextRef} className={`${styles.machine} ${publicMessage.content.length > 180 ? styles.machineLong : publicMessage.content.length > 95 ? styles.machineMedium : ""} ${selfErasingMessageId === publicMessage.id ? styles.machineErasing : ""}`}>
@@ -995,12 +1003,6 @@ export default function Chat({ initialPublicLayout = PUBLIC_LAYOUTS.principal })
                   <div className={styles.warmupOutcome} data-result={activeWarmupEffect} aria-live="assertive">
                     <strong>{activeWarmupEffect === "success" ? "ACERTO" : "ERRO"}</strong>
                     <span>{activeWarmupEffect === "success" ? "DESBLOQUEIO +" : "PONTOS − · PEÇA BLOQUEADA"}</span>
-                  </div>
-                ) : null}
-                {activeWarmupEffect === "start-choice" && ["awaiting", "selected"].includes(audienceWarmup.startChoice?.status) ? (
-                  <div className={styles.warmupStartChoices} data-selection-state={audienceWarmup.startChoice.status} aria-label="Escolhas para começar">
-                    <button data-selected={audienceWarmup.startChoice.selectedId === "start" ? "true" : "false"} disabled type="button">START</button>
-                    <button data-selected={audienceWarmup.startChoice.selectedId === "game-over" ? "true" : "false"} disabled type="button">GAME OVER</button>
                   </div>
                 ) : null}
               </div>

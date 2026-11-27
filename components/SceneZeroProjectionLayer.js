@@ -16,6 +16,7 @@ import { sceneZeroSuitcaseResultSounds } from "@/lib/scene-zero/suitcaseSounds";
 import { AUDIENCE_WARMUP_MINIGAMES, getAudienceWarmupMinigame } from "@/data/audience-warmup-minigames";
 import { SCENE_ZERO_HANGMAN_THEMES } from "@/data/scene-zero-hangman-words";
 import { robotSoundEngine } from "@/lib/robot-sound/RobotSoundEngine";
+import { timerCountdownStarted, timerRemainingSeconds } from "@/lib/timerStartCue";
 import useCountdownSound, { useTimerStartWhistle } from "./useCountdownSound";
 import styles from "./SceneZeroProjectionLayer.module.css";
 
@@ -25,13 +26,13 @@ const EVIDENCIAS_KARAOKE_AUDIO = `/api/game-assets?file=${encodeURIComponent(SCE
 const UBA_HEY_AUDIO = "/api/game-assets?file=audios%2Fuba-hey.mp3";
 
 function timerSeconds(timer, now) {
-  if (timer?.status === "running" && timer.endsAt) {
-    const calculated = Math.max(0, Math.ceil((Date.parse(timer.endsAt) - now) / 1000));
-    const configured = Number(timer.remainingSeconds ?? timer.durationSeconds);
-    return Number.isFinite(configured) ? Math.min(configured, calculated) : calculated;
-  }
   if (timer?.status === "complete") return 0;
-  return timer?.remainingSeconds ?? timer?.durationSeconds ?? 15;
+  return timerRemainingSeconds(timer, now, 15);
+}
+
+function countdownStartDelay(countdownStartsAt) {
+  const startsAt = Date.parse(countdownStartsAt || "");
+  return Number.isFinite(startsAt) ? Math.max(0, startsAt - Date.now()) : 0;
 }
 
 function countdownSeconds(endsAt, now) {
@@ -168,11 +169,21 @@ function AudienceSoundCheck({ unlock }) {
 
 function PlayUnlockProjection({ unlock, now, pitchScale = 1, soundStyle = "robot" }) {
   const soundSequenceRef = useRef(null);
+  const previousProgressRef = useRef(null);
   const status = unlock?.status;
   const hidden = !status || status === PLAY_UNLOCK_STATES.STANDBY;
   const showStalledTerminal = status === PLAY_UNLOCK_STATES.BOOT_FAILED;
   const showCompletedTerminal = status === PLAY_UNLOCK_STATES.SOUND_CHECK
     && Date.parse(unlock.handoffUntil || "") > now;
+
+  useEffect(() => {
+    const progress = Number(unlock?.progress) || 0;
+    const previous = previousProgressRef.current;
+    previousProgressRef.current = progress;
+    if (previous !== null && progress > previous && !hidden && unlock?.soundEnabled !== false) {
+      robotSoundEngine.progressAdvance();
+    }
+  }, [hidden, unlock?.progress, unlock?.soundEnabled]);
 
   useEffect(() => {
     if (hidden || unlock.soundEnabled === false || soundSequenceRef.current === unlock.soundSequence) return;
@@ -303,7 +314,7 @@ function AudienceWarmupMinigameProjection({ warmup, now }) {
   const selectedVisible = minigame.status === "selected";
 
   useCountdownSound(seconds, {
-    active: Boolean(timerVisible && minigame.timer?.status === "running"),
+    active: Boolean(timerVisible && minigame.timer?.status === "running" && timerCountdownStarted(minigame.timer, now)),
     countdownKey: `audience-warmup:${minigame.selectedId || "draw"}:${minigame.timer?.sequence || 0}`
   });
   useTimerStartWhistle(
@@ -353,7 +364,7 @@ function AudienceWarmupActionCountdownSound({ warmup, now }) {
     || warmup?.display?.effect === "timer"
   );
   useCountdownSound(seconds, {
-    active: visible,
+    active: visible && timerCountdownStarted(timer, now),
     countdownKey: `audience-warmup-action:${warmup?.sequence?.id || warmup?.display?.messageId || "none"}:${warmup?.currentStep ?? -1}`
   });
   useTimerStartWhistle(visible, timer?.startedAt || warmup?.display?.messageId);
@@ -418,7 +429,19 @@ export default function SceneZeroProjectionLayer({ sceneZero, audienceWarmup, bo
       return;
     }
 
-    audio.play().catch(() => {});
+    const play = () => {
+      const targetTime = timerElapsedSeconds(gincanaTimer, Date.now()) * SCENE_ZERO_EVIDENCIAS_PLAYBACK_RATE;
+      if (Math.abs(audio.currentTime - targetTime) > 0.35) audio.currentTime = targetTime;
+      audio.play().catch(() => {});
+    };
+    const delayMs = countdownStartDelay(gincanaTimer.countdownStartsAt);
+    if (!delayMs) {
+      play();
+      return;
+    }
+    audio.pause();
+    const timeout = window.setTimeout(play, delayMs);
+    return () => window.clearTimeout(timeout);
   }, [gincana?.currentTask?.id, gincanaTimer]);
 
   useEffect(() => {
@@ -435,8 +458,14 @@ export default function SceneZeroProjectionLayer({ sceneZero, audienceWarmup, bo
         gincanaMusicAttemptRef.current = attemptKey;
         audio.currentTime = 0;
       }
-      audio.play().catch(() => {});
-      return;
+      const delayMs = countdownStartDelay(gincanaTimer.countdownStartsAt);
+      if (!delayMs) {
+        audio.play().catch(() => {});
+        return;
+      }
+      audio.pause();
+      const timeout = window.setTimeout(() => audio.play().catch(() => {}), delayMs);
+      return () => window.clearTimeout(timeout);
     }
 
     if (currentSuitcase === 2 && gincanaTimer?.status === "paused"
@@ -448,7 +477,7 @@ export default function SceneZeroProjectionLayer({ sceneZero, audienceWarmup, bo
     audio.pause();
     audio.currentTime = 0;
     gincanaMusicAttemptRef.current = null;
-  }, [currentSuitcase, gincanaSoundtrack?.sequence, gincanaSoundtrack?.status, gincanaTimer?.status]);
+  }, [currentSuitcase, gincanaSoundtrack?.sequence, gincanaSoundtrack?.status, gincanaTimer?.countdownStartsAt, gincanaTimer?.status]);
 
   useEffect(() => () => {
     const audio = gincanaMusicRef.current;
@@ -535,17 +564,18 @@ export default function SceneZeroProjectionLayer({ sceneZero, audienceWarmup, bo
   );
   const warmupActionSeconds = timerSeconds(audienceWarmup?.actionTimer, now);
   const fixedTimer = showPhysicalChallenge
-    ? { seconds: physicalSeconds, status: gincanaTimer?.status === "paused" ? "PAUSADO" : "" }
+    ? { timer: gincanaTimer, seconds: physicalSeconds, status: gincanaTimer?.status === "paused" ? "PAUSADO" : "" }
     : showHangman
-      ? { seconds: hangmanSeconds, status: "" }
+      ? { timer: hangman?.timer, seconds: hangmanSeconds, status: "" }
       : showTimer
-        ? { seconds, status: visibleTimer?.status === "paused" ? "PAUSADO" : "" }
+        ? { timer: visibleTimer, seconds, status: visibleTimer?.status === "paused" ? "PAUSADO" : "" }
         : participantSelection.status === "countdown"
           ? { seconds: participantSeconds, status: "" }
           : warmupActionVisible
-            ? { seconds: warmupActionSeconds, status: "" }
+            ? { timer: audienceWarmup?.actionTimer, seconds: warmupActionSeconds, status: "" }
             : warmupMinigameTimerVisible
               ? {
+                  timer: audienceWarmup?.minigame?.timer,
                   seconds: warmupMinigameSeconds,
                   status: audienceWarmup.minigame.status === "paused"
                     ? "PAUSADO"
@@ -570,7 +600,7 @@ export default function SceneZeroProjectionLayer({ sceneZero, audienceWarmup, bo
   );
 
   useCountdownSound(seconds, {
-    active: Boolean(showTimer && !showEvidenciasKaraoke && ["running", "complete"].includes(visibleTimer?.status)),
+    active: Boolean(showTimer && !showEvidenciasKaraoke && ["running", "complete"].includes(visibleTimer?.status) && timerCountdownStarted(visibleTimer, now)),
     countdownKey: `scene-zero:${visibleTimer === gincanaTimer ? "gincana" : visibleTimer === collectionTimer ? "collection" : "singing"}:${visibleTimer?.sequence || 0}`
   });
   useCountdownSound(participantSeconds, {
@@ -578,11 +608,11 @@ export default function SceneZeroProjectionLayer({ sceneZero, audienceWarmup, bo
     countdownKey: `scene-zero:participant:${participantSelection.sequence || 0}`
   });
   useCountdownSound(physicalSeconds, {
-    active: Boolean(showPhysicalChallenge && ["running", "complete"].includes(gincanaTimer?.status)),
+    active: Boolean(showPhysicalChallenge && ["running", "complete"].includes(gincanaTimer?.status) && timerCountdownStarted(gincanaTimer, now)),
     countdownKey: `scene-zero:physical:${gincanaTimer?.sequence || 0}`
   });
   useCountdownSound(hangmanSeconds, {
-    active: Boolean(showHangman && hangman?.status === "active"),
+    active: Boolean(showHangman && hangman?.status === "active" && timerCountdownStarted(hangman?.timer, now)),
     countdownKey: `scene-zero:hangman:${hangman?.timer?.sequence || 0}`
   });
 
@@ -628,18 +658,26 @@ export default function SceneZeroProjectionLayer({ sceneZero, audienceWarmup, bo
   }, [sceneZero?.suitcaseGame?.suitcaseSelectionSequence, showSuitcaseSelection, suitcaseCueFrame.number, suitcaseCueFrame.phase]);
 
   useEffect(() => {
-    if (hangman?.status !== "active") return undefined;
+    if (hangman?.status !== "active" || hangman?.timer?.status !== "running") return undefined;
     let step = 0;
-    robotSoundEngine.hangmanPulse(step);
-    const interval = window.setInterval(() => {
-      step += 1;
+    let interval;
+    const start = () => {
       robotSoundEngine.hangmanPulse(step);
-    }, 720);
+      interval = window.setInterval(() => {
+        step += 1;
+        robotSoundEngine.hangmanPulse(step);
+      }, 720);
+    };
+    const delayMs = countdownStartDelay(hangman.timer.countdownStartsAt);
+    let timeout;
+    if (delayMs) timeout = window.setTimeout(start, delayMs);
+    else start();
     return () => {
+      window.clearTimeout(timeout);
       window.clearInterval(interval);
       robotSoundEngine.stopHangmanMusic();
     };
-  }, [hangman?.status, hangman?.timer?.startedAt]);
+  }, [hangman?.status, hangman?.timer?.countdownStartsAt, hangman?.timer?.startedAt, hangman?.timer?.status]);
 
   const suitcaseResultSoundsRef = useRef(new Set());
   useEffect(() => {
@@ -832,7 +870,7 @@ export default function SceneZeroProjectionLayer({ sceneZero, audienceWarmup, bo
           ) : null}
         </div>
       ) : null}
-      {fixedTimer ? <SceneZeroTimerReadout centered={participantSelection.status === "countdown"} seconds={fixedTimer.seconds} /> : null}
+      {fixedTimer && timerCountdownStarted(fixedTimer.timer, now) ? <SceneZeroTimerReadout centered={participantSelection.status === "countdown"} seconds={fixedTimer.seconds} /> : null}
     </>
   );
 }

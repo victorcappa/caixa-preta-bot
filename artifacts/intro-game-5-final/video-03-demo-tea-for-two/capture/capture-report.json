@@ -1,0 +1,19 @@
+{
+  "route": "/intro-game-5/demo",
+  "probe": false,
+  "seconds": 37.11319999980927,
+  "transitions": [
+    {
+      "index": 0,
+      "seconds": 0
+    },
+    {
+      "index": 1,
+      "seconds": 10.108199999809266
+    }
+  ],
+  "endPhases": [],
+  "rawVideo": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-5-final/video-03-demo-tea-for-two/capture/page@1982c914b7717916028a196b60bfe124.webm",
+  "errors": [],
+  "writes": []
+}

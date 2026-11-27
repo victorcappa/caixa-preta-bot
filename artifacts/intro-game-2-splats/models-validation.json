@@ -1,0 +1,28 @@
+{
+  "representation": "trained anisotropic 3D Gaussian Splatting",
+  "models": [
+    {
+      "name": "geografa",
+      "gaussians": 35054,
+      "bytes": 1121728,
+      "sha256": "1da19c7c0a390155d881251b10c1de5741094853d68dc1474882e2039ea8756b"
+    },
+    {
+      "name": "elisa-branco",
+      "gaussians": 36061,
+      "bytes": 1153952,
+      "sha256": "badf39b38dd2ed8a116d251e04578424783fbd0ed4fcb6b2961a61d3a370d3d3"
+    },
+    {
+      "name": "elisa-vermelho",
+      "gaussians": 33643,
+      "bytes": 1076576,
+      "sha256": "d7d73c9b11d3571a38bf966c96b4b7e6aa660b18f039cd6f3eb2f5d17eed90df"
+    }
+  ],
+  "views_per_person": 8,
+  "generated_views": true,
+  "runpod_used": false,
+  "training": "Apple Metal local, metal-gauss 0.2.1 / torch 2.15.0",
+  "independent_photographic_validation": false
+}

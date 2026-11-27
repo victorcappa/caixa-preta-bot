@@ -1,0 +1,163 @@
+[
+  {
+    "label": "pilot",
+    "width": 1920,
+    "height": 1080,
+    "frame": {
+      "x": 1305.609375,
+      "y": 245.265625,
+      "width": 518.390625,
+      "height": 19
+    },
+    "footer": {
+      "x": 1305.609375,
+      "y": 959.65625,
+      "width": 518.390625,
+      "height": 9
+    },
+    "content": {
+      "x": 1305.609375,
+      "y": 282.265625,
+      "width": 518.390625,
+      "height": 594
+    }
+  },
+  {
+    "label": "geographer",
+    "width": 1920,
+    "height": 1080,
+    "frame": {
+      "x": 1305.609375,
+      "y": 245.265625,
+      "width": 518.390625,
+      "height": 19
+    },
+    "footer": {
+      "x": 1305.609375,
+      "y": 959.65625,
+      "width": 518.390625,
+      "height": 9
+    },
+    "content": {
+      "x": 1305.609375,
+      "y": 282.265625,
+      "width": 518.390625,
+      "height": 594
+    }
+  },
+  {
+    "label": "cast",
+    "width": 1920,
+    "height": 1080,
+    "frame": {
+      "x": 1305.609375,
+      "y": 183.953125,
+      "width": 518.390625,
+      "height": 19
+    },
+    "footer": {
+      "x": 1305.609375,
+      "y": 886.546875,
+      "width": 518.390625,
+      "height": 9
+    },
+    "content": {
+      "x": 1305.609375,
+      "y": 226.953125,
+      "width": 518.390625,
+      "height": 635.59375
+    }
+  },
+  {
+    "label": "pilot-mobile",
+    "width": 390,
+    "height": 667,
+    "frame": {
+      "x": 234,
+      "y": 73.546875,
+      "width": 136.5,
+      "height": 9
+    },
+    "footer": {
+      "x": 234,
+      "y": 290.140625,
+      "width": 136.5,
+      "height": 6
+    },
+    "content": {
+      "x": 234,
+      "y": 82.546875,
+      "width": 136.5,
+      "height": 175
+    }
+  },
+  {
+    "label": "geographer-mobile",
+    "width": 390,
+    "height": 667,
+    "frame": {
+      "x": 234,
+      "y": 73.546875,
+      "width": 136.5,
+      "height": 9
+    },
+    "footer": {
+      "x": 234,
+      "y": 290.140625,
+      "width": 136.5,
+      "height": 6
+    },
+    "content": {
+      "x": 234,
+      "y": 82.546875,
+      "width": 136.5,
+      "height": 175
+    }
+  },
+  {
+    "label": "cast-mobile",
+    "width": 390,
+    "height": 667,
+    "frame": {
+      "x": 234,
+      "y": 56,
+      "width": 136.5,
+      "height": 9
+    },
+    "footer": {
+      "x": 234,
+      "y": 274.5625,
+      "width": 136.5,
+      "height": 6
+    },
+    "content": {
+      "x": 234,
+      "y": 65,
+      "width": 136.5,
+      "height": 209.5625
+    }
+  },
+  {
+    "label": "cast-landscape",
+    "width": 844,
+    "height": 390,
+    "frame": {
+      "x": 582.375,
+      "y": 51.890625,
+      "width": 227.875,
+      "height": 11
+    },
+    "footer": {
+      "x": 582.375,
+      "y": 306.390625,
+      "width": 227.875,
+      "height": 9
+    },
+    "content": {
+      "x": 582.375,
+      "y": 70.890625,
+      "width": 227.875,
+      "height": 227.5
+    }
+  }
+]

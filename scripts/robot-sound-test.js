@@ -3,14 +3,19 @@ const assert = require("node:assert/strict");
 async function main() {
   const sound = await import("../lib/robot-sound/state.js");
   const engineModule = await import("../lib/robot-sound/RobotSoundEngine.js");
+  const { TIMER_START_WHISTLE_DURATION_MS } = await import("../lib/timerStartCue.js");
   const shared = engineModule.robotSoundEngine, sharedSettings = shared.settings;
   const contextBefore = shared.context, outputMarker = { state: "running" };
-  shared.context = outputMarker; shared.typing = () => {}; shared.handleRelayMessage = () => {};
+  shared.context = outputMarker; shared.typing = () => {}; shared.handleRelayMessage = () => {}; shared.whistle = () => {};
   const refreshedEngine = await import("../lib/robot-sound/RobotSoundEngine.js?typing-volume-refresh");
   assert.equal(refreshedEngine.robotSoundEngine, shared, "sound refresh preserves the existing output instance");
   assert.equal(shared.context, outputMarker); assert.equal(shared.settings, sharedSettings);
   assert.equal(shared.typing, refreshedEngine.RobotSoundEngine.prototype.typing);
   assert.equal(shared.handleRelayMessage, refreshedEngine.RobotSoundEngine.prototype.handleRelayMessage);
+  assert.equal(shared.whistle, refreshedEngine.RobotSoundEngine.prototype.whistle);
+  assert.equal(shared.unlock, refreshedEngine.RobotSoundEngine.prototype.unlock);
+  assert.equal(shared.resumeContext, refreshedEngine.RobotSoundEngine.prototype.resumeContext);
+  assert.equal(shared.canPlay, refreshedEngine.RobotSoundEngine.prototype.canPlay);
   shared.context = contextBefore;
   const glitch = await import("../lib/glitch/state.js");
   const unlock = await import("../data/scene-zero-unlock.js");
@@ -100,6 +105,84 @@ async function main() {
   const originalRandom = Math.random;
   globalThis.window = { setTimeout, clearTimeout };
   Math.random = () => 0;
+
+  const blocked = new engineModule.RobotSoundEngine();
+  blocked.context = { state: "suspended", resume: () => new Promise(() => {}) };
+  blocked.ensureContext = () => blocked.context;
+  assert.equal(await blocked.unlock(), false, "autoplay-blocked resume must finish instead of trapping activation forever");
+  assert.equal(blocked.resumeAttempt, null, "a timed-out activation releases the pending attempt");
+  const blockedContext = blocked.context;
+  blocked.context.resume = async () => { blocked.context.state = "running"; };
+  assert.equal(await blocked.unlock(), true, "the next gesture can retry the same output after a timeout");
+  assert.equal(blocked.context, blockedContext);
+
+  const reconnecting = new engineModule.RobotSoundEngine();
+  Object.defineProperty(reconnecting, "supported", { get: () => true });
+  let resumeCalls = 0;
+  const replacement = {
+    state: "suspended",
+    resume() {
+      resumeCalls++;
+      if (resumeCalls === 1) return new Promise(() => {});
+      this.state = "running";
+      return Promise.resolve();
+    }
+  };
+  reconnecting.context = { state: "running", close: () => new Promise(() => {}) };
+  reconnecting.ensureContext = () => { reconnecting.context ||= replacement; return reconnecting.context; };
+  reconnecting.applyGainSettings = () => {};
+  const pendingReconnect = reconnecting.reconnectOutput();
+  assert.equal(await reconnecting.unlock(), true, "a real gesture retries while an earlier resume is still pending");
+  assert.equal(resumeCalls, 2);
+  assert.equal(await pendingReconnect, true, "a stalled old close cannot block output recovery");
+  assert.equal(reconnecting.reconnectPromise, null);
+  assert.equal(reconnecting.context, replacement, "recovery keeps the replacement unlocked by the later gesture");
+
+  const interrupted = new engineModule.RobotSoundEngine();
+  interrupted.settings = { ...interrupted.settings, typingFrequency: 1 };
+  let interruptedResumes = 0;
+  const resumedVoices = [];
+  interrupted.computerBlip = options => resumedVoices.push(options);
+  interrupted.context = {
+    state: "interrupted",
+    async resume() {
+      interruptedResumes++;
+      await Promise.resolve();
+      this.state = "running";
+    }
+  };
+  const interruptedContext = interrupted.context, interruptedSettings = interrupted.settings;
+  interrupted.typing("A", { force: true, localOnly: true });
+  assert.equal(resumedVoices.length, 0, "a letter lost during interruption is not queued");
+  await interrupted.resumeAttempt.promise;
+  interrupted.typing("B", { force: true, localOnly: true });
+  assert.equal(resumedVoices.length, 1, "subsequent visible letters sound after the existing context resumes");
+  assert.equal(interrupted.context, interruptedContext);
+  assert.equal(interrupted.settings, interruptedSettings);
+  interrupted.settings = { ...interrupted.settings, enabled: false };
+  interrupted.context.state = "interrupted";
+  interrupted.typing("C", { force: true, localOnly: true });
+  assert.equal(interruptedResumes, 1, "disabled sound never triggers automatic resume");
+  assert.equal(resumedVoices.length, 1);
+
+  const originalDocument = globalThis.document, timerWindow = globalThis.window;
+  const gestureWindow = new EventTarget();
+  globalThis.window = gestureWindow;
+  globalThis.document = Object.assign(new EventTarget(), { visibilityState: "visible" });
+  const gestures = new engineModule.RobotSoundEngine();
+  let gestureUnlocks = 0;
+  gestures.unlock = async () => { gestureUnlocks++; return true; };
+  const disarmGestures = gestures.armAutoUnlock();
+  gestureWindow.dispatchEvent(new Event("click"));
+  gestureWindow.dispatchEvent(new Event("touchend"));
+  assert.equal(gestureUnlocks, 2, "completed mouse/touch gestures also retry audio activation");
+  disarmGestures();
+  gestureWindow.dispatchEvent(new Event("click"));
+  gestureWindow.dispatchEvent(new Event("touchend"));
+  assert.equal(gestureUnlocks, 2, "unmount removes the additional activation handlers");
+  globalThis.window = timerWindow;
+  globalThis.document = originalDocument;
+
   const engine = new engineModule.RobotSoundEngine();
   const typingClicks = [];
   engine.relayEffect = () => false;
@@ -219,10 +302,76 @@ async function main() {
   engine.countdown(0, { localOnly: true });
   engine.gameStart({ localOnly: true });
   engine.gameOver({ localOnly: true });
-  engine.whistle({ localOnly: true });
   assert.deepEqual(system95Effects.map((entry) => entry.options.kind), [
-    "success", "error", "impact", "wake", "attention", "complete", "countdown", "game-start", "game-over", "whistle"
+    "success", "error", "impact", "wake", "attention", "complete", "countdown", "game-start", "game-over"
   ]);
+
+  function whistleFixture(soundStyle) {
+    const instance = new engineModule.RobotSoundEngine();
+    instance.setSettings({ ...instance.settings, soundStyle, soundStyleVersion: sound.ROBOT_SOUND_STYLE_VERSION, pitchScale: 1.25 });
+    const nodes = [];
+    const parameter = () => ({
+      events: [],
+      setValueAtTime(value, at) { this.events.push(["set", value, at]); },
+      linearRampToValueAtTime(value, at) { this.events.push(["linear", value, at]); }
+    });
+    const node = (kind) => {
+      const created = {
+        kind, frequency: parameter(), detune: parameter(), gain: parameter(), Q: {},
+        starts: [], stops: [], disconnects: 0,
+        connect(target) { return target; }, addEventListener() {},
+        start(at) { this.starts.push(at); }, stop(at) { this.stops.push(at); },
+        disconnect() { this.disconnects += 1; }
+      };
+      nodes.push(created);
+      return created;
+    };
+    instance.context = {
+      state: "running", currentTime: 4,
+      createOscillator: () => node("oscillator"), createGain: () => node("gain"),
+      createBufferSource: () => node("buffer"), createBiquadFilter: () => node("filter")
+    };
+    instance.effectsGain = {};
+    instance.noiseBuffer = {};
+    return { instance, nodes };
+  }
+
+  for (const style of ["robot", "system95"]) {
+    const { instance, nodes } = whistleFixture(style);
+    let samples = 0;
+    instance.registerSampleLayer("whistle", () => { samples += 1; });
+    instance.whistle({ localOnly: true });
+    const [carrier, envelope, vibrato] = nodes;
+    const end = 4 + TIMER_START_WHISTLE_DURATION_MS / 1000;
+    assert.equal(carrier.type, "sine");
+    assert.deepEqual(carrier.frequency.events, [["set", 3500, 4]], `${style}: um único tom agudo respeita o pitch`);
+    assert.deepEqual(envelope.gain.events, [
+      ["set", 0, 4], ["linear", 0.12, 4.012],
+      ["set", 0.12, end - 0.035], ["linear", 0, end]
+    ], `${style}: o apito sustenta o volume até a soltura, sem decair como um sino`);
+    assert.deepEqual(vibrato.frequency.events, [["set", 17, 4]]);
+    assert.equal(instance.activeSources.size, 3);
+    assert.equal(instance.timers.size, 0, "não há segunda nota nem pausa dentro do apito");
+    for (const source of instance.activeSources) {
+      assert.deepEqual(source.starts, [4]);
+      assert.deepEqual(source.stops, [end]);
+    }
+    assert.equal(samples, 1, "preserva a camada opcional de sample");
+    instance.stopAll({ localOnly: true });
+    assert.equal(instance.activeSources.size, 0);
+    for (const source of nodes.filter((entry) => entry.starts.length)) {
+      assert.equal(source.stops.length, 2, "STOP ALL também interrompe o apito contínuo");
+      assert.equal(source.disconnects, 1);
+    }
+    const disabled = whistleFixture(style);
+    disabled.instance.settings.enabled = false;
+    disabled.instance.whistle({ localOnly: true });
+    assert.equal(disabled.nodes.length, 0, "desativar o áudio impede a criação das vozes do apito");
+    const relayed = whistleFixture(style);
+    relayed.instance.relayEffect = (effect) => { assert.equal(effect, "whistle"); return true; };
+    relayed.instance.whistle();
+    assert.equal(relayed.nodes.length, 0, "o apito encaminhado toca somente no sink");
+  }
   await new Promise((resolve) => setTimeout(resolve, 550));
   assert.equal(
     system95Effects.filter((entry) => entry.options.kind === "attention").length,
@@ -293,6 +442,32 @@ async function main() {
   gameOverSink.gameOver = () => { relayedGameOverCount += 1; };
   gameOverSink.handleRelayMessage({ type: "play", targetSinkId: "sink-a", effect: "game-over" });
   assert.equal(relayedGameOverCount, 1);
+
+  for (const [effect, method] of [["victory", "victory"], ["progress-advance", "progressAdvance"]]) {
+    const source = new engineModule.RobotSoundEngine();
+    const messages = [];
+    source.relayChannel = { postMessage: message => messages.push(message) };
+    source.relaySinks.set("sink-a", Date.now());
+    source[method]();
+    assert.equal(messages.length, 1, `${effect}: uma solicitação para a saída compartilhada`);
+    assert.equal(messages[0].effect, effect);
+    const sink = new engineModule.RobotSoundEngine();
+    sink.relaySinkId = "sink-a";
+    sink.relaySinkUsers = 1;
+    sink.context = { state: "running" };
+    sink.canPlay = () => true;
+    const notes = [];
+    sink.tone = note => notes.push(note);
+    sink.scheduleTimer = play => play();
+    sink.handleRelayMessage(messages[0]);
+    assert(notes.length >= 5, `${effect}: o receptor deve sintetizar a sequência musical`);
+    assert(notes.every(note => note.level > 0 && note.level <= 0.12));
+    notes.length = 0;
+    sink.canPlay = () => false;
+    sink.handleRelayMessage(messages[0]);
+    assert.equal(notes.length, 0, `${effect}: respeitar áudio indisponível/desligado`);
+    sink.stopAll({ localOnly: true });
+  }
 
   let ghostClicks = 0;
   engine.typing = () => { ghostClicks += 1; };

@@ -43,7 +43,10 @@ export default function OperatorBotSettings() {
         <RobotSoundControls settings={state.robotSound} typingOnly />
         <PublicOperatorControls parametersOnly />
         <PublicCompositionControls />
-        <section className={styles.model}><Link href="/treinamento/controle">TREINAMENTO · ABRIR CONTROLE DO TARÔ →</Link></section>
+        <section className={styles.model}>
+          <Link href="/treinamento/controle">TREINAMENTO · ABRIR CONTROLE DO TARÔ →</Link>
+          <Link href="/?op">TERMINAL TÉCNICO · RECUPERAÇÃO E EMERGÊNCIA →</Link>
+        </section>
         <section className={styles.model} aria-label="Modelo do bot">
           <label htmlFor="bot-model">MODELO DO BOT</label>
           <select id="bot-model" aria-label="Modelo GPT" value={state.model || DEFAULT_OPENAI_MODEL}

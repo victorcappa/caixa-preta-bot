@@ -37,7 +37,11 @@ if (mockFile) {
 } else {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "caixa-openai-failure-audit-"));
   const fixture = path.join(directory, "mode");
-  const base = "http://127.0.0.1:3000";
+  const root = path.resolve(process.env.CAIXA_PRETA_OPERATOR_AUDIT_ROOT || process.cwd());
+  const port = Number(process.env.CAIXA_PRETA_AUDIT_PORT || 3000);
+  assert(Number.isInteger(port) && port > 0 && port < 65536, "invalid audit port");
+  if (port !== 3000) assert.notEqual(root, process.cwd(), "a nonstandard audit port requires an isolated source/build copy");
+  const base = `http://127.0.0.1:${port}`;
   let server;
   let log = "";
   const results = [];
@@ -52,10 +56,14 @@ if (mockFile) {
     try { await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(1000) }); occupied = true; } catch {}
     assert.equal(occupied, false, "stop the audit server first; never replace an existing listener");
     await fs.writeFile(fixture, "success");
-    server = spawn(process.execPath, ["scripts/show-launcher.js"], {
+    const args = port === 3000 ? ["scripts/show-launcher.js"]
+      : ["node_modules/next/dist/bin/next", "start", "--port", `${port}`, "--hostname", "127.0.0.1"];
+    server = spawn(process.execPath, args, {
+      cwd: root,
       env: { ...process.env, OPENAI_API_KEY: "audit-only-not-a-real-key", OPENAI_SHOW_TIMEOUT_MS: "1000",
         CAIXA_PRETA_SHOW_RUNTIME_DIR: directory, CAIXA_PRETA_OPENAI_AUDIT_MOCK: fixture,
-        NODE_OPTIONS: `--import=${JSON.stringify(fileURLToPath(import.meta.url))}` },
+        NODE_OPTIONS: `--import=${JSON.stringify(fileURLToPath(import.meta.url))}`,
+        CAIXA_PRETA_WEB_SEARCH: "false", CAIXA_PRETA_RESEARCH_ENABLED: "false" },
       stdio: ["ignore", "pipe", "pipe"]
     });
     server.stdout.on("data", (chunk) => { log += chunk; });

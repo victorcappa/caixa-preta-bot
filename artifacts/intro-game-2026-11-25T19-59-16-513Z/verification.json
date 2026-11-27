@@ -1,0 +1,26 @@
+{
+  "full_decode": true,
+  "frames": 6297,
+  "seconds": 4.364731125533581,
+  "audio_samples": [
+    {
+      "section": "chiptune",
+      "time": 5,
+      "mean_db": -41.0,
+      "peak_db": -24.5
+    },
+    {
+      "section": "edison",
+      "time": 61,
+      "mean_db": -17.3,
+      "peak_db": -7.7
+    },
+    {
+      "section": "tea-for-two",
+      "time": 240,
+      "mean_db": -25.3,
+      "peak_db": -14.1
+    }
+  ],
+  "errors": ""
+}

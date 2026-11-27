@@ -1,0 +1,74 @@
+{
+  "file": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-5-final/video-03-demo-tea-for-two/a-caixa-preta-intro-game-5-demo-dos-1080p.mp4",
+  "route": "/intro-game-5/demo",
+  "probe": false,
+  "durationSeconds": 37.11319999980927,
+  "syncSeconds": 0.16,
+  "leadSeconds": 0,
+  "transitions": [
+    {
+      "index": 0,
+      "seconds": 0
+    },
+    {
+      "index": 1,
+      "seconds": 10.108199999809266
+    }
+  ],
+  "endPhases": [],
+  "sha256": "3cd3fb114979ba1428980fdd609c7d8e4300e56ac3c2fefd954e59d55e547faf",
+  "media": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "25/1"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "48000",
+        "channels": 2,
+        "r_frame_rate": "0/0"
+      },
+      {
+        "codec_name": "bin_data",
+        "codec_type": "data",
+        "r_frame_rate": "0/0"
+      }
+    ],
+    "chapters": [
+      {
+        "id": 0,
+        "time_base": "1/48000",
+        "start": 0,
+        "start_time": "0.000000",
+        "end": 485184,
+        "end_time": "10.108000",
+        "tags": {
+          "title": "DEMO VERSION"
+        }
+      },
+      {
+        "id": 1,
+        "time_base": "1/48000",
+        "start": 485184,
+        "start_time": "10.108000",
+        "end": 1781424,
+        "end_time": "37.113000",
+        "tags": {
+          "title": "TEA FOR TWO / AUDIO LOOP"
+        }
+      }
+    ],
+    "format": {
+      "duration": "37.120000",
+      "size": "4241625"
+    }
+  }
+}

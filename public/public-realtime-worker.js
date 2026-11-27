@@ -3,6 +3,8 @@
 const ports = new Set();
 let source = null;
 let latestPayload = null;
+let latestBootId = null;
+const retiredBootIds = new Set();
 let status = "connecting";
 
 function broadcast(message) {
@@ -24,7 +26,14 @@ function start() {
   source.onmessage = ({ data }) => {
     try {
       const payload = JSON.parse(data);
-      if (Number(payload.state?.revision) < Number(latestPayload?.state?.revision)) return;
+      const bootId = payload.state?.reliability?.bootId;
+      if (retiredBootIds.has(bootId) || (latestBootId && !bootId)) return;
+      const changedBoot = bootId && bootId !== latestBootId;
+      if (!changedBoot && Number(payload.state?.revision) < Number(latestPayload?.state?.revision)) return;
+      if (changedBoot) {
+        if (latestBootId) retiredBootIds.add(latestBootId);
+        latestBootId = bootId;
+      }
       latestPayload = payload;
       broadcast({ type: "payload", payload });
     } catch {
@@ -51,6 +60,8 @@ self.onconnect = ({ ports: [port] }) => {
         source?.close();
         source = null;
         latestPayload = null;
+        latestBootId = null;
+        retiredBootIds.clear();
         status = "connecting";
       }
     }

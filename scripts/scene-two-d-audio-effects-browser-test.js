@@ -2,7 +2,7 @@ import { waitForAsyncCondition } from "./browser-test-utils.js";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
-const BASE_URL = "http://localhost:3000";
+const BASE_URL = process.env.CAIXA_PRETA_URL || "http://localhost:3000";
 const CONTROLLER_ID = "transicao-psicodelica";
 
 async function cueConfig(request) {

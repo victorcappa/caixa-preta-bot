@@ -1,0 +1,186 @@
+{
+  "file": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-5-revisao-03/video-01-abertura-alien-hand/a-caixa-preta-intro-game-5-dos-1080p.mp4",
+  "route": "/intro-game-5",
+  "probe": false,
+  "durationSeconds": 59.261900000572204,
+  "syncSeconds": 0.12,
+  "leadSeconds": 0,
+  "transitions": [
+    {
+      "index": 0,
+      "seconds": 0
+    },
+    {
+      "index": 1,
+      "seconds": 11.41410000038147
+    },
+    {
+      "index": 2,
+      "seconds": 21.37610000038147
+    },
+    {
+      "index": 3,
+      "seconds": 33.40370000076294
+    },
+    {
+      "index": 4,
+      "seconds": 42.175
+    },
+    {
+      "index": 5,
+      "seconds": 52.81810000038147
+    }
+  ],
+  "endPhases": [
+    {
+      "phase": "ready",
+      "seconds": 52.81810000038147
+    },
+    {
+      "phase": "pressed",
+      "seconds": 55.82110000038147
+    },
+    {
+      "phase": "fading",
+      "seconds": 56.01990000057221
+    },
+    {
+      "phase": "blackout",
+      "seconds": 57.22020000076294
+    }
+  ],
+  "outroPhases": [],
+  "terminalPhases": [
+    {
+      "phase": "attention",
+      "seconds": 11.41410000038147
+    },
+    {
+      "phase": "cursor",
+      "seconds": 14.01660000038147
+    },
+    {
+      "phase": "typing",
+      "seconds": 15.015700000762939
+    },
+    {
+      "phase": "holding",
+      "seconds": 17.45610000038147
+    },
+    {
+      "phase": "loading",
+      "seconds": 17.976300000190736
+    },
+    {
+      "phase": "loaded",
+      "seconds": 20.374900000572204
+    },
+    {
+      "phase": "clearing",
+      "seconds": 20.974800000190736
+    },
+    {
+      "phase": "done",
+      "seconds": 21.375300000190734
+    }
+  ],
+  "sha256": "bd33b391657a91659359c5632ee51918fc83054feac65a026eee3a1198f0c5ce",
+  "media": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "25/1"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "48000",
+        "channels": 2,
+        "r_frame_rate": "0/0"
+      },
+      {
+        "codec_name": "bin_data",
+        "codec_type": "data",
+        "r_frame_rate": "0/0"
+      }
+    ],
+    "chapters": [
+      {
+        "id": 0,
+        "time_base": "1/48000",
+        "start": 0,
+        "start_time": "0.000000",
+        "end": 547872,
+        "end_time": "11.414000",
+        "tags": {
+          "title": "A VOZ PERMANECE"
+        }
+      },
+      {
+        "id": 1,
+        "time_base": "1/48000",
+        "start": 547872,
+        "start_time": "11.414000",
+        "end": 1026048,
+        "end_time": "21.376000",
+        "tags": {
+          "title": "TERRITÓRIO"
+        }
+      },
+      {
+        "id": 2,
+        "time_base": "1/48000",
+        "start": 1026048,
+        "start_time": "21.376000",
+        "end": 1603392,
+        "end_time": "33.404000",
+        "tags": {
+          "title": "HABITANTES"
+        }
+      },
+      {
+        "id": 3,
+        "time_base": "1/48000",
+        "start": 1603392,
+        "start_time": "33.404000",
+        "end": 2024400,
+        "end_time": "42.175000",
+        "tags": {
+          "title": "O PILOTO"
+        }
+      },
+      {
+        "id": 4,
+        "time_base": "1/48000",
+        "start": 2024400,
+        "start_time": "42.175000",
+        "end": 2535264,
+        "end_time": "52.818000",
+        "tags": {
+          "title": "A GEÓGRAFA"
+        }
+      },
+      {
+        "id": 5,
+        "time_base": "1/48000",
+        "start": 2535264,
+        "start_time": "52.818000",
+        "end": 2844576,
+        "end_time": "59.262000",
+        "tags": {
+          "title": "LEVEL 01 — START"
+        }
+      }
+    ],
+    "format": {
+      "duration": "59.280000",
+      "size": "5836125"
+    }
+  }
+}

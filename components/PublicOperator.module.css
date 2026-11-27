@@ -99,6 +99,6 @@
 .publicControls .sliderRow input::-moz-range-progress { background: var(--operator-ink); }
 .publicControls .sliderRow input::-moz-range-thumb { width: 20px; height: 20px; border-color: var(--operator-ink); }
 .publicControls button { font-size: calc((16px) * var(--public-text-scale, 1)); min-height: 44px; }
-.publicControls .history { flex-basis: 180px; flex-shrink: 0; }
+.publicControls .history { flex: 1 1 180px; min-height: 60px; }
 .publicControls [data-public-module=operator-input] { flex: none; }
 .rail[data-module-custom=true] { z-index: 20; }

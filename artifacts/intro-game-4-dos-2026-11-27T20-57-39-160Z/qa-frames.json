@@ -1,0 +1,86 @@
+{
+  "frames": [
+    {
+      "time": 0,
+      "name": "black",
+      "file": "artifacts/intro-game-4-dos-2026-11-27T20-57-39-160Z/qa-frames/frame-00.png"
+    },
+    {
+      "time": 0.4,
+      "name": "attention-1",
+      "file": "artifacts/intro-game-4-dos-2026-11-27T20-57-39-160Z/qa-frames/frame-01.png"
+    },
+    {
+      "time": 1.4,
+      "name": "attention-2",
+      "file": "artifacts/intro-game-4-dos-2026-11-27T20-57-39-160Z/qa-frames/frame-02.png"
+    },
+    {
+      "time": 2.9,
+      "name": "cursor",
+      "file": "artifacts/intro-game-4-dos-2026-11-27T20-57-39-160Z/qa-frames/frame-03.png"
+    },
+    {
+      "time": 4.4,
+      "name": "typing",
+      "file": "artifacts/intro-game-4-dos-2026-11-27T20-57-39-160Z/qa-frames/frame-04.png"
+    },
+    {
+      "time": 6.9,
+      "name": "loading",
+      "file": "artifacts/intro-game-4-dos-2026-11-27T20-57-39-160Z/qa-frames/frame-05.png"
+    },
+    {
+      "time": 8.6,
+      "name": "loaded",
+      "file": "artifacts/intro-game-4-dos-2026-11-27T20-57-39-160Z/qa-frames/frame-06.png"
+    },
+    {
+      "time": 10,
+      "name": "fade",
+      "file": "artifacts/intro-game-4-dos-2026-11-27T20-57-39-160Z/qa-frames/frame-07.png"
+    },
+    {
+      "time": 11,
+      "name": "title",
+      "file": "artifacts/intro-game-4-dos-2026-11-27T20-57-39-160Z/qa-frames/frame-08.png"
+    },
+    {
+      "time": 13,
+      "name": "opening",
+      "file": "artifacts/intro-game-4-dos-2026-11-27T20-57-39-160Z/qa-frames/frame-09.png"
+    },
+    {
+      "time": 53.2,
+      "name": "ballroom",
+      "file": "artifacts/intro-game-4-dos-2026-11-27T20-57-39-160Z/qa-frames/frame-10.png"
+    },
+    {
+      "time": 115.5,
+      "name": "characters-loading",
+      "file": "artifacts/intro-game-4-dos-2026-11-27T20-57-39-160Z/qa-frames/frame-11.png"
+    },
+    {
+      "time": 116.5,
+      "name": "characters-loaded",
+      "file": "artifacts/intro-game-4-dos-2026-11-27T20-57-39-160Z/qa-frames/frame-12.png"
+    },
+    {
+      "time": 199.2,
+      "name": "start",
+      "file": "artifacts/intro-game-4-dos-2026-11-27T20-57-39-160Z/qa-frames/frame-13.png"
+    },
+    {
+      "time": 200.4,
+      "name": "glitch",
+      "file": "artifacts/intro-game-4-dos-2026-11-27T20-57-39-160Z/qa-frames/frame-14.png"
+    },
+    {
+      "time": 203.1,
+      "name": "blackout",
+      "file": "artifacts/intro-game-4-dos-2026-11-27T20-57-39-160Z/qa-frames/frame-15.png"
+    }
+  ],
+  "finalFrameMean": 0.0,
+  "finalFrameMax": 0
+}

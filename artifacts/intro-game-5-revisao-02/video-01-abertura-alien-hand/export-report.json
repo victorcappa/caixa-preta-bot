@@ -1,0 +1,137 @@
+{
+  "file": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-5-revisao-02/video-01-abertura-alien-hand/a-caixa-preta-intro-game-5-dos-1080p.mp4",
+  "route": "/intro-game-5",
+  "probe": false,
+  "durationSeconds": 50.04619999980927,
+  "syncSeconds": 0.12,
+  "leadSeconds": 0,
+  "transitions": [
+    {
+      "index": 0,
+      "seconds": 0
+    },
+    {
+      "index": 1,
+      "seconds": 11.414
+    },
+    {
+      "index": 2,
+      "seconds": 24.19079999923706
+    },
+    {
+      "index": 3,
+      "seconds": 32.96179999923706
+    },
+    {
+      "index": 4,
+      "seconds": 43.60419999980927
+    }
+  ],
+  "endPhases": [
+    {
+      "phase": "ready",
+      "seconds": 43.60419999980927
+    },
+    {
+      "phase": "pressed",
+      "seconds": 46.60739999961853
+    },
+    {
+      "phase": "fading",
+      "seconds": 46.80689999961853
+    },
+    {
+      "phase": "blackout",
+      "seconds": 48.008
+    }
+  ],
+  "outroPhases": [],
+  "sha256": "cced82808e17067c33fc18caaf5ca780dd1b752e1b32fe48539953efbcd2f774",
+  "media": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "25/1"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "48000",
+        "channels": 2,
+        "r_frame_rate": "0/0"
+      },
+      {
+        "codec_name": "bin_data",
+        "codec_type": "data",
+        "r_frame_rate": "0/0"
+      }
+    ],
+    "chapters": [
+      {
+        "id": 0,
+        "time_base": "1/48000",
+        "start": 0,
+        "start_time": "0.000000",
+        "end": 547872,
+        "end_time": "11.414000",
+        "tags": {
+          "title": "A VOZ PERMANECE"
+        }
+      },
+      {
+        "id": 1,
+        "time_base": "1/48000",
+        "start": 547872,
+        "start_time": "11.414000",
+        "end": 1161168,
+        "end_time": "24.191000",
+        "tags": {
+          "title": "HABITANTES"
+        }
+      },
+      {
+        "id": 2,
+        "time_base": "1/48000",
+        "start": 1161168,
+        "start_time": "24.191000",
+        "end": 1582176,
+        "end_time": "32.962000",
+        "tags": {
+          "title": "O PILOTO"
+        }
+      },
+      {
+        "id": 3,
+        "time_base": "1/48000",
+        "start": 1582176,
+        "start_time": "32.962000",
+        "end": 2092992,
+        "end_time": "43.604000",
+        "tags": {
+          "title": "A GEÓGRAFA"
+        }
+      },
+      {
+        "id": 4,
+        "time_base": "1/48000",
+        "start": 2092992,
+        "start_time": "43.604000",
+        "end": 2402208,
+        "end_time": "50.046000",
+        "tags": {
+          "title": "LEVEL 01 — START"
+        }
+      }
+    ],
+    "format": {
+      "duration": "50.046208",
+      "size": "5899714"
+    }
+  }
+}

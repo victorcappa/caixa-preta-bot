@@ -1,0 +1,49 @@
+{
+  "route": "/intro-game-5/demo",
+  "probe": false,
+  "seconds": 37.662400000572205,
+  "transitions": [
+    {
+      "index": 0,
+      "seconds": 0
+    },
+    {
+      "index": 1,
+      "seconds": 10.096300000190736
+    }
+  ],
+  "endPhases": [],
+  "outroPhases": [
+    {
+      "phase": "text",
+      "seconds": 10.096300000190736
+    },
+    {
+      "phase": "waiting",
+      "seconds": 19.942699999809264
+    },
+    {
+      "phase": "fading",
+      "seconds": 24.943900000572203
+    },
+    {
+      "phase": "cursor",
+      "seconds": 26.1425
+    },
+    {
+      "phase": "typing",
+      "seconds": 27.143300000190735
+    },
+    {
+      "phase": "holding",
+      "seconds": 27.621699999809266
+    },
+    {
+      "phase": "done",
+      "seconds": 37.622699999809264
+    }
+  ],
+  "rawVideo": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-5-revisao-02/video-03-demo-continua/capture/page@316c9e5afb0277fa6166196e093c8a12.webm",
+  "errors": [],
+  "writes": []
+}

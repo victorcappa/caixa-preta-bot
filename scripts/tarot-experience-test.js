@@ -25,7 +25,13 @@ try{
   checks.push("30-word readings: oversized/incomplete/invalid JSON gets exactly one correction; second failure is surfaced; provider failures and card-removal cancellation never trigger a correction");
   const x=create(),a=card(0),b=card(13);
   x.c.control("select",{card:a,cards:[a,b],source:"camera",owner:"camera"});
-  const pending=x.c.begin({requestId:"double"});x.c.finish(pending,narrative([a,b]),[...a.elements,...b.elements]);
+  const pending=x.c.begin({requestId:"double"});
+  pending.webSources=[{title:"Fonte consultada",url:"https://example.org/reference",privateNote:"never public"},{title:"Inválida",url:"javascript:alert(1)"}];
+  x.c.finish(pending,narrative([a,b]),[...a.elements,...b.elements]);
+  const publicSources=[{title:"Fonte consultada",url:"https://example.org/reference"}];
+  assert.deepEqual(x.state.response.webSources,publicSources);
+  assert.deepEqual(publicTarotSnapshot(x.state).response.webSources,publicSources);
+  assert.deepEqual(x.messages.at(-1).tarot.webSources,publicSources);
   assert.equal(x.state.currentCards.length,2);assert.equal(x.state.response.text.split("\n\n").length,3);
   const second=x.state.response.segments[1];assert.equal(x.state.response.text.slice(second.start,second.start+second.text.length),second.text);
   assert.deepEqual(visibleElementIds(x.state.response.segments,1),[a.elements[0].id]);
@@ -62,9 +68,10 @@ try{
   const oldMessage={...x.messages.find((m)=>m.tarot),tarot:{...x.messages.find((m)=>m.tarot).tarot}};delete oldMessage.tarot.narrativeVersion;
   assert.throws(()=>x.c.control("restore-presentation",{message:oldMessage}),/TAROT_NARRATIVE_OUTDATED/);
   assert.equal(restoredTarotState({...x.state,response:{text:"quem aqui pede para.",origin:"generated",status:"interrupted"}}).response,null,"recovery cannot resume a previously clipped reading");
-  assert.equal(restoredTarotState(x.state).response.text,x.state.response.text,"current complete-sentence format survives recovery without automatic speech");
+  assert.equal(restoredTarotState(x.state).response,null,"server recovery starts a fresh round instead of retaining the previous reading");
   x.c.control("restore-presentation",{message:x.messages.find((m)=>m.tarot)});
-  assert.equal(restoredTarotState(x.state).response.id,x.state.response.id,"a safe cached reading keeps its format version through recovery too");
+  assert.deepEqual(x.state.response.webSources,publicSources,"cached readings retain their clickable sources");
+  assert.equal(restoredTarotState(x.state).response,null,"cached presentation also clears when the server recovers");
   assert(!("readCards" in publicTarotSnapshot(x.state)));x.c.cancel();
   checks.push("joint reading; three concise paragraphs; complete sentences/questions at the word target, no fabricated full stops or labels; offsets; old clipped readings cannot replay; progressive IDs; immediate loss interruption; exact-cursor resume only for the full pair");
 

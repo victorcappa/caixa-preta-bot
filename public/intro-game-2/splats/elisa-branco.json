@@ -1,0 +1,11 @@
+{
+  "source": "artifacts/intro-game-2-splats/elisa-branco-black.ply",
+  "source_gaussians": 40000,
+  "gaussians": 36061,
+  "bytes": 1153952,
+  "sha256": "badf39b38dd2ed8a116d251e04578424783fbd0ed4fcb6b2961a61d3a370d3d3",
+  "representation": "trained anisotropic 3D Gaussian Splatting",
+  "browser_sh_degree": 0,
+  "original_ply_sh_degree": 3,
+  "cleanup": "six-view alpha support, maximum sigma .065, opacity > .018"
+}

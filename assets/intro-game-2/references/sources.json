@@ -1,0 +1,26 @@
+[
+  {
+    "name": "Elisa",
+    "file": "assets/intro-game-2/references/elisa-branco.png",
+    "sha256": "7762b6a8fa2e2c6ea85cd35e87000c8b1b0dea7203471fb782b81331dc9f3741",
+    "bytes": 130460
+  },
+  {
+    "name": "Elisa",
+    "file": "assets/intro-game-2/references/elisa-vermelho.png",
+    "sha256": "d2e1d5334375f3a053cd6b62a6c99f9612564c0dbfe5ae41c233f6040a23ec00",
+    "bytes": 129272
+  },
+  {
+    "name": "Geógrafa",
+    "file": "assets/intro-game-2/references/geografa.png",
+    "sha256": "5de7b94f11291bf8ce6da976dafb5d6c3f824eafbcb9a21bd1548c962d2992ff",
+    "bytes": 111665
+  },
+  {
+    "name": "Piloto",
+    "file": "assets/intro-game-2/references/piloto.png",
+    "sha256": "209509eb1aff080bd93ad97567ea42afd2122e67605ddc5b27ef46ae47a07871",
+    "bytes": 240525
+  }
+]

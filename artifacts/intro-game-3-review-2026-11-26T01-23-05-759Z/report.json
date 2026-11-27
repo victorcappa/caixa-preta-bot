@@ -1,0 +1,128 @@
+{
+  "ok": true,
+  "route": "/intro-game-3",
+  "scenes": 24,
+  "chapters": 8,
+  "errors": [],
+  "writes": [],
+  "failures": [],
+  "frames": [
+    {
+      "index": 3,
+      "header": {
+        "left": 1305.609375,
+        "right": 1824,
+        "center": 1564.8046875,
+        "bottom": 202.953125
+      },
+      "footer": {
+        "left": 1305.609375,
+        "right": 1824,
+        "center": 1564.8046875,
+        "bottom": 895.546875
+      },
+      "model": {
+        "left": 1305.609375,
+        "right": 1556.796875,
+        "center": 1431.203125,
+        "bottom": 481.953125
+      }
+    },
+    {
+      "index": 8,
+      "header": {
+        "left": 1305.609375,
+        "right": 1824,
+        "center": 1564.8046875,
+        "bottom": 202.953125
+      },
+      "footer": {
+        "left": 1305.609375,
+        "right": 1824,
+        "center": 1564.8046875,
+        "bottom": 895.546875
+      },
+      "model": {
+        "left": 1305.609375,
+        "right": 1556.796875,
+        "center": 1431.203125,
+        "bottom": 481.953125
+      }
+    },
+    {
+      "index": 10,
+      "header": {
+        "left": 1305.609375,
+        "right": 1824,
+        "center": 1564.8046875,
+        "bottom": 264.265625
+      },
+      "footer": {
+        "left": 1305.609375,
+        "right": 1824,
+        "center": 1564.8046875,
+        "bottom": 968.65625
+      },
+      "model": {
+        "left": 1305.609375,
+        "right": 1824,
+        "center": 1564.8046875,
+        "bottom": 876.265625
+      }
+    },
+    {
+      "index": 17,
+      "header": {
+        "left": 1305.609375,
+        "right": 1824,
+        "center": 1564.8046875,
+        "bottom": 264.265625
+      },
+      "footer": {
+        "left": 1305.609375,
+        "right": 1824,
+        "center": 1564.8046875,
+        "bottom": 968.65625
+      },
+      "model": {
+        "left": 1305.609375,
+        "right": 1824,
+        "center": 1564.8046875,
+        "bottom": 876.265625
+      }
+    },
+    {
+      "index": 18,
+      "header": {
+        "left": 1305.609375,
+        "right": 1824,
+        "center": 1564.8046875,
+        "bottom": 264.265625
+      },
+      "footer": {
+        "left": 1305.609375,
+        "right": 1824,
+        "center": 1564.8046875,
+        "bottom": 968.65625
+      },
+      "model": {
+        "left": 1305.609375,
+        "right": 1824,
+        "center": 1564.8046875,
+        "bottom": 876.265625
+      }
+    }
+  ],
+  "checks": [
+    "document cuts and revised text",
+    "user decisions",
+    "24-scene timeline",
+    "eight chapter destinations",
+    "original GLB and three splats",
+    "Ghost Hand graphic",
+    "bracket alignment",
+    "mobile panels",
+    "Edison and Tea playback",
+    "no show writes"
+  ]
+}

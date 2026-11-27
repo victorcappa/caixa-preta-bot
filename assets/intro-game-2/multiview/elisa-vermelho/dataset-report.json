@@ -1,0 +1,10 @@
+{
+  "source": "AI-generated views based on supplied photographs",
+  "reconstruction": "local Metal 3D Gaussian Splatting; approximate prescribed cameras",
+  "sheet_sha256": "6a32174d0b31fcd94d1caa0cd9369d643a9682c5d0507a84004226712dd8f48d",
+  "views": 8,
+  "resolution": 512,
+  "seed_points": 30000,
+  "cameras_are_estimated": true,
+  "independent_validation_views": false
+}

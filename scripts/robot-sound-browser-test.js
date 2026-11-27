@@ -1,9 +1,10 @@
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
+const BASE_URL = process.env.CAIXA_PRETA_URL || "http://localhost:3000";
 
 async function openRobotSoundPanel(page) {
   const panel = page.getByLabel("Robot Sound Engine");
-  if (await panel.count() === 0) await page.goto("http://localhost:3000/sound-control", { waitUntil: "domcontentloaded" });
+  if (await panel.count() === 0) await page.goto(`${BASE_URL}/sound-control`, { waitUntil: "domcontentloaded" });
   if (!(await panel.isVisible())) {
     const diagnostics = page.getByText("DIAGNÓSTICOS, MEMÓRIA E CONTROLES AVANÇADOS", { exact: true });
     if (await diagnostics.isVisible()) await diagnostics.click();
@@ -29,9 +30,9 @@ async function main() {
   });
 
   try {
-    await page.goto("http://localhost:3000/operator", { waitUntil: "domcontentloaded" });
+    await page.goto(`${BASE_URL}/operator`, { waitUntil: "domcontentloaded" });
     const projection = await context.newPage();
-    await projection.goto("http://localhost:3000", { waitUntil: "domcontentloaded" });
+    await projection.goto(BASE_URL, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => !document.querySelector('[aria-label="Modelo GPT"]')?.disabled);
     const typography = page.getByLabel("Tipografia e digitação do bot");
     await typography.getByLabel("Fonte do texto projetado do bot").selectOption("modern-dos-9x16");
@@ -115,7 +116,7 @@ async function main() {
       return (await response.json()).robotSound.enabled === true;
     });
 
-    await page.request.post("http://localhost:3000/api/operator", { data: { command: "/reset" } });
+    await page.request.post(`${BASE_URL}/api/operator`, { data: { command: "/reset" } });
     await waitForAsyncCondition(page, async () => {
       const response = await fetch("/api/state");
       return (await response.json()).sceneZero.unlock.status === "STANDBY";
@@ -162,18 +163,18 @@ async function main() {
     console.log("Expected autoplay policy warnings:", consoleProblems.filter((line) => line.includes("The AudioContext was not allowed to start")).length);
     assert.deepEqual(relevantResponses, []);
 
-    await page.goto("http://localhost:3000/operator", { waitUntil: "domcontentloaded" });
+    await page.goto(`${BASE_URL}/operator`, { waitUntil: "domcontentloaded" });
     const standaloneSoundPanel = await openRobotSoundPanel(page);
     await standaloneSoundPanel.getByRole("button", { name: "TEST DIGITAÇÃO" }).click();
     await page.waitForFunction(() => window.__caixaPretaRobotSoundEngine?.context?.state === "running");
 
     const projectionPage = await context.newPage();
-    await projectionPage.goto("http://localhost:3000", { waitUntil: "domcontentloaded" });
+    await projectionPage.goto(BASE_URL, { waitUntil: "domcontentloaded" });
     await projectionPage.getByLabel("Cursor da Caixa Preta", { exact: true }).waitFor({ timeout: 10000 });
     await projectionPage.waitForFunction(() => window.__caixaPretaRobotSoundEngine?.lastRelaySinkAt > 0);
 
     const secondOperatorPage = await context.newPage();
-    await secondOperatorPage.goto("http://localhost:3000/operator", { waitUntil: "domcontentloaded" });
+    await secondOperatorPage.goto(`${BASE_URL}/operator`, { waitUntil: "domcontentloaded" });
     const secondOperatorSoundPanel = await openRobotSoundPanel(secondOperatorPage);
     await secondOperatorSoundPanel.getByRole("button", { name: "TEST DIGITAÇÃO" }).click();
     await secondOperatorPage.waitForFunction(() => window.__caixaPretaRobotSoundEngine?.context?.state === "running");
@@ -263,7 +264,7 @@ async function main() {
     await page.waitForFunction(() => window.__relayedBotTypingCount > 0, null, { timeout: 5000 });
     await projectionPage.close();
 
-    await page.goto("http://localhost:3000/sound-control", { waitUntil: "domcontentloaded" });
+    await page.goto(`${BASE_URL}/sound-control`, { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "SOUND CONTROL" }).waitFor();
     assert.equal(
       await page.getByRole("link", { name: "Sound Control", exact: true }).getAttribute("aria-current"),
@@ -286,7 +287,7 @@ async function main() {
     assert.notEqual(system95TypingBlip.pitch, system95TypingBlip.toPitch);
 
     await page.setViewportSize({ width: 1280, height: 720 });
-    await page.goto("http://localhost:3000/cena-0-controller", { waitUntil: "domcontentloaded" });
+    await page.goto(`${BASE_URL}/cena-0-controller`, { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "BOOT", exact: true }).waitFor();
     const scrollResult = await page.evaluate(() => {
       const controller = document.querySelector("main");

@@ -1,0 +1,29 @@
+{
+  "error": "locator.waitFor: Timeout 60000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-scene-type=\"pilot\"][data-model-state=\"ready\"]') to be visible\u001b[22m\n",
+  "errors": [
+    "Intro visual: pilot hP: fetch for \"http://127.0.0.1:3338/references/island/models/piloto.glb\" responded with 404: Not Found\n    at http://127.0.0.1:3338/_next/static/chunks/d79682dd.6ced68ffb7cf7302.js:1:273811",
+    "Intro visual: pilot hP: fetch for \"http://127.0.0.1:3338/references/island/models/piloto.glb\" responded with 404: Not Found\n    at http://127.0.0.1:3338/_next/static/chunks/d79682dd.6ced68ffb7cf7302.js:1:273811"
+  ],
+  "failures": [
+    "http://127.0.0.1:3338/references/island/models/piloto.glb",
+    "http://127.0.0.1:3338/references/island/models/piloto.glb"
+  ],
+  "models": [
+    {
+      "type": "pilot",
+      "state": "error"
+    },
+    {
+      "type": "geographer",
+      "state": "ready"
+    },
+    {
+      "type": "elisa-white",
+      "state": "ready"
+    },
+    {
+      "type": "elisa-red",
+      "state": "ready"
+    }
+  ]
+}

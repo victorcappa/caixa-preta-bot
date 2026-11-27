@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { assignSceneOneSampleShortcuts } from "../lib/sceneOneSampleShortcuts.js";
 
-const BASE_URL = "http://localhost:3000";
+const BASE_URL = process.env.CAIXA_PRETA_URL || "http://localhost:3000";
 const CONTROLLER_ID = "queda-aviao-sampler";
 
 assert.deepEqual(

@@ -79,6 +79,7 @@ export default function ControllerGlobalVolume() {
     const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
     if (!direction) return;
     event.preventDefault();
+    event.stopPropagation();
     const rect = controlRef.current.getBoundingClientRect();
     const step = event.shiftKey ? 40 : 10;
     setPosition(clampPosition({ left: rect.left + direction[0] * step, top: rect.top + direction[1] * step }, controlRef.current));
@@ -94,11 +95,12 @@ export default function ControllerGlobalVolume() {
   useEffect(() => {
     const stored = readStoredGlobalVolume(null);
     fetch("/api/global-volume", { cache: "no-store" })
-      .then((response) => response.json())
+      .then((response) => {
+        if (!response.ok) throw new Error("VOLUME UNAVAILABLE");
+        return response.json();
+      })
       .then((data) => {
-        const initial = stored ?? data.globalVolume ?? 1;
-        apply(initial);
-        if (stored !== null && stored !== data.globalVolume) void postGlobalVolume(stored);
+        apply(data.globalVolume ?? stored ?? 1);
       })
       .catch(() => {
         apply(stored ?? 1);

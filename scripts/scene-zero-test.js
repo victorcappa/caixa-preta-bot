@@ -332,7 +332,15 @@ async function main() {
   ]);
   assert.equal(suitcaseGame.sceneZeroSuitcaseBriefingSteps(1)[0].text, suitcaseGame.SCENE_ZERO_SECOND_SUITCASE_INSTRUCTION);
   assert.equal(suitcaseGame.sceneZeroSuitcaseBriefingSteps(3)[0].text, "Abra a segunda mala e pegue o disco.");
-  assert.match(suitcaseGame.SCENE_ZERO_FIRST_SUITCASE_INSTRUCTION, /Só comece quando o timer começar e o apito soar\./);
+  assert.equal(suitcaseGame.SCENE_ZERO_FIRST_SUITCASE_INSTRUCTION, "Prepare-se para estourar as bexigas até encontrar a chave.");
+  assert.equal(suitcaseGame.SCENE_ZERO_SECOND_SUITCASE_INSTRUCTION, "Antes de sortear a segunda mala, você vai resolver o enigma com o jogo da forca.");
+  assert.equal(hangmanWords.SCENE_ZERO_HANGMAN_INSTRUCTION, "ESCOLHA UMA LETRA E DIGA EM VOZ ALTA. O OPERADOR VAI REGISTRAR SUA ESCOLHA.");
+  for (const instruction of [
+    suitcaseGame.SCENE_ZERO_SUITCASE_GAME_EXPLANATION,
+    suitcaseGame.SCENE_ZERO_FIRST_SUITCASE_INSTRUCTION,
+    suitcaseGame.SCENE_ZERO_SECOND_SUITCASE_INSTRUCTION,
+    hangmanWords.SCENE_ZERO_HANGMAN_INSTRUCTION
+  ]) assert.doesNotMatch(instruction, /\b(?:timer|apito)\b/iu, "as malas devem preservar a explicação da largada somente na abertura");
   assert.match(sceneZeroRouteSource, /SUITCASE_INSTRUCTION_READING_HOLD_MS = 2000/, "no automático, cada fala da mala deve manter dois segundos de leitura depois do typewriter");
   assert.match(showStateSource, /action === "suitcase-content-instruction-ready"[\s\S]*status: "ready"/, "a fala intermediária da mala deve ter espera manual explícita");
   assert.match(sceneZeroControllerSource, /suitcaseInstructionWaiting[\s\S]*"suitcase-content-instruction-continue"/, "a seta direita deve liberar a próxima fala da mala");
@@ -385,7 +393,8 @@ async function main() {
   assert.equal(suitcaseGame.SCENE_ZERO_FIRST_CHALLENGE.id, "bexigas-chave");
   assert.equal(suitcaseGame.sceneZeroGincanaDuration(suitcaseGame.SCENE_ZERO_FIRST_CHALLENGE), 15);
   assert.equal(suitcaseGame.buildGincanaPresentation(suitcaseGame.SCENE_ZERO_FIRST_CHALLENGE), physicalChallenges.SCENE_ZERO_PHYSICAL_CHALLENGES[0].presentation);
-  assert.match(suitcaseGame.buildGincanaPresentation(suitcaseGame.SCENE_ZERO_FIRST_CHALLENGE), /espere o timer começar e o apito soar\./);
+  assert.equal(suitcaseGame.buildGincanaPresentation(suitcaseGame.SCENE_ZERO_FIRST_CHALLENGE), "Você terá apenas 15 segundos.");
+  assert.doesNotMatch(suitcaseGame.buildGincanaPresentation(suitcaseGame.SCENE_ZERO_FIRST_CHALLENGE), /\b(?:timer|apito)\b/iu, "a apresentação das bexigas informa somente a duração, sem repetir a largada");
   assert.doesNotMatch(suitcaseGame.buildGincanaPresentation(suitcaseGame.SCENE_ZERO_FIRST_CHALLENGE), /MORTOS/);
   assert.equal(suitcaseGame.sceneZeroSuitcaseChallenge(1), null);
   assert.equal(suitcaseGame.sceneZeroSuitcaseChallenge(2, [], () => 0).id, "bexigas-chave");

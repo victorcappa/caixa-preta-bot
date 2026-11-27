@@ -1,0 +1,76 @@
+{
+  "file": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-5-final/video-02-acromatopsia/a-caixa-preta-intro-game-5-acromatopsia-dos-1080p.mp4",
+  "route": "/intro-game-5/acromatopsia",
+  "probe": false,
+  "durationSeconds": 6.498699999809265,
+  "syncSeconds": 0.12,
+  "leadSeconds": 0,
+  "transitions": [
+    {
+      "index": 0,
+      "seconds": 0
+    }
+  ],
+  "endPhases": [
+    {
+      "phase": "ready",
+      "seconds": 0.004600000381469726
+    },
+    {
+      "phase": "pressed",
+      "seconds": 3.0549000005722045
+    },
+    {
+      "phase": "fading",
+      "seconds": 3.2549000005722046
+    },
+    {
+      "phase": "blackout",
+      "seconds": 4.455
+    }
+  ],
+  "sha256": "a3e880a6889883c1a00e92098a21f7a8f6bcb10e65bc6165e70ba7c54197fd38",
+  "media": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "25/1"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "48000",
+        "channels": 2,
+        "r_frame_rate": "0/0"
+      },
+      {
+        "codec_name": "bin_data",
+        "codec_type": "data",
+        "r_frame_rate": "0/0"
+      }
+    ],
+    "chapters": [
+      {
+        "id": 0,
+        "time_base": "1/48000",
+        "start": 0,
+        "start_time": "0.000000",
+        "end": 311952,
+        "end_time": "6.499000",
+        "tags": {
+          "title": "LEVEL 02 — START"
+        }
+      }
+    ],
+    "format": {
+      "duration": "6.499000",
+      "size": "580164"
+    }
+  }
+}

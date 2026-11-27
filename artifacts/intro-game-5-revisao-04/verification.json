@@ -1,0 +1,48 @@
+{
+  "file": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-5-revisao-04/video-03-demo-tea-for-two/a-caixa-preta-intro-game-5-demo-dos-1080p.mp4",
+  "durationSeconds": 26.248,
+  "fullDecodePassed": true,
+  "audioWindows": [
+    {
+      "segment": "demo-after-typing",
+      "rmsDb": -240.0
+    },
+    {
+      "segment": "tea-after-typing",
+      "rmsDb": -240.0
+    }
+  ],
+  "outroPhases": [
+    {
+      "phase": "text",
+      "seconds": 10.161
+    },
+    {
+      "phase": "waiting",
+      "seconds": 20.00870000076294
+    },
+    {
+      "phase": "fading",
+      "seconds": 25.009400000572203
+    },
+    {
+      "phase": "done",
+      "seconds": 26.207800000190733
+    }
+  ],
+  "lastFrameRGB": [
+    0,
+    0,
+    0
+  ],
+  "unchangedVideos": [
+    {
+      "file": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-5-revisao-03/video-01-abertura-alien-hand/a-caixa-preta-intro-game-5-dos-1080p.mp4",
+      "sha256": "bd33b391657a91659359c5632ee51918fc83054feac65a026eee3a1198f0c5ce"
+    },
+    {
+      "file": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-5-revisao-02/video-02-acromatopsia/a-caixa-preta-intro-game-5-acromatopsia-dos-1080p.mp4",
+      "sha256": "f40e0b95475ae14ad6efc4c31e9492403af72a1e3975583ff29c1cefd127645b"
+    }
+  ]
+}

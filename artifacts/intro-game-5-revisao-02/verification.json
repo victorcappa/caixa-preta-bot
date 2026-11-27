@@ -1,0 +1,45 @@
+[
+  {
+    "file": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-5-revisao-02/video-01-abertura-alien-hand/a-caixa-preta-intro-game-5-dos-1080p.mp4",
+    "durationSeconds": 50.046208,
+    "bytes": 5899714,
+    "sha256": "cced82808e17067c33fc18caaf5ca780dd1b752e1b32fe48539953efbcd2f774",
+    "fullDecodePassed": true,
+    "lastFrameRGB": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "file": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-5-revisao-02/video-02-acromatopsia/a-caixa-preta-intro-game-5-acromatopsia-dos-1080p.mp4",
+    "durationSeconds": 6.5,
+    "bytes": 651726,
+    "sha256": "f40e0b95475ae14ad6efc4c31e9492403af72a1e3975583ff29c1cefd127645b",
+    "fullDecodePassed": true,
+    "lastFrameRGB": [
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "file": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-5-revisao-02/video-03-demo-continua/a-caixa-preta-intro-game-5-demo-dos-1080p.mp4",
+    "durationSeconds": 37.68,
+    "bytes": 2829822,
+    "sha256": "82686b6e9b0b2960063b70222f2bc2e4fee40da18c389e13b82b6a493f386bbb",
+    "fullDecodePassed": true,
+    "textHoldSeconds": 5.001200000762939,
+    "continuaHoldSeconds": 10.000999999999998,
+    "audioWindows": [
+      {
+        "segment": "five-second-wait",
+        "rmsDb": -240.0
+      },
+      {
+        "segment": "continua-hold",
+        "rmsDb": -240.0
+      }
+    ]
+  }
+]

@@ -17,8 +17,8 @@ assert.equal(archive.coverage.pages, 34);
 assert.equal(archive.coverage.continuationPages, 12);
 assert.equal(archive.coverage.dissertationPages, 182);
 assert.deepEqual(archive.coverage.scenes, Array.from({ length: 16 }, (_, index) => index));
-assert.deepEqual(archive.coverage.referenceSections.map(section => section.id), Array.from({ length: 59 }, (_, i) => `CP-${String(i + 1).padStart(2, "0")}`));
-assert.equal(archive.coverage.bibliography.length, 63);
+assert.deepEqual(archive.coverage.referenceSections.map(section => section.id), Array.from({ length: 61 }, (_, i) => `CP-${String(i + 1).padStart(2, "0")}`));
+assert.equal(archive.coverage.bibliography.length, 71);
 const normalized = value => value.replace(/\s+/g, "");
 const continuation = JSON.parse(fs.readFileSync("knowledge/sources/proximas-etapas-da-peca.json", "utf8"));
 for (const page of [...transcript.pages.map(page => ({ ...page, source: transcript.source })), ...continuation.pages.map(page => ({ ...page, source: continuation.source }))]) {
@@ -59,6 +59,20 @@ for (const [query, expected] of [
   assert.match(context.repertoire, expected, query);
   checks.push(`Tema: ${query}`);
 }
+for (const [query, id] of [
+  ["ciberataques ransomware Norad Gibraltar França", "CP-60"],
+  ["kit de emergência governos 72 horas Reino Unido Países Baixos Noruega", "CP-61"]
+]) {
+  const context = await retrieveShowMemory({ query });
+  const selected = context.selected.filter(chunk => chunk.sectionId === id);
+  assert(selected.length, `${id}: o assunto mencionado deve recuperar a referência compartilhada`);
+  assert(selected.every(chunk => chunk.checkedAt === "2026-11-13" && chunk.cutoff === "2026-11-13" && chunk.sources.length > 0));
+  assert.match(context.repertoire, /verificado em 2026-11-13/);
+  assert(context.repertoire.length <= 24000 && context.selected.length <= 24);
+  checks.push(`${id}: recuperação temática com fonte, data e orçamento preservados`);
+}
+const greeting = await retrieveShowMemory({ query: "oi" });
+assert.equal(greeting.repertoire, "", "sem termos relevantes, os novos recortes não são injetados como uma fala obrigatória");
 const current = await getShowKnowledgeContext({ query: "Qual a ordem atual das malas?" });
 assert(current.includes("Mala 2 → Mala 1 → Mala 3"));
 assert(current.includes("versões antigas"));
@@ -101,5 +115,5 @@ try {
   await assert.rejects(showMemoryArchive(), /ENOENT/);
 } finally { process.chdir(repository); }
 const output = path.join(fixture, "coverage.json");
-fs.writeFileSync(output, JSON.stringify({ ...archive.coverage, retrievalChecks: checks, referencesTested: 59, validation: "local retrieval; no model calls" }, null, 2));
-console.log(`SHOW MEMORY PASS: 34 + 12 páginas da peça + 182 páginas da dissertação, 16 cenas, 59 seções, 63 fontes no dossiê, ${archive.coverage.chunks} trechos; temas, processo, privacidade e cache/hash.\nRelatório: ${output}`);
+fs.writeFileSync(output, JSON.stringify({ ...archive.coverage, retrievalChecks: checks, referencesTested: 61, validation: "local retrieval; no model calls" }, null, 2));
+console.log(`SHOW MEMORY PASS: 34 + 12 páginas da peça + 182 páginas da dissertação, 16 cenas, 61 seções, 71 fontes no dossiê, ${archive.coverage.chunks} trechos; temas, processo, privacidade e cache/hash.\nRelatório: ${output}`);

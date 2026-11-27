@@ -11,20 +11,21 @@ import { prepareOperatorAudit } from "./operator-public-audit-utils.js";
 const auditRoot = await prepareOperatorAudit();
 assert.notEqual(path.resolve(auditRoot), process.cwd());
 await fs.writeFile(path.join(auditRoot, "data/training-examples.json"), "[]");
-const base = "http://127.0.0.1:3331", output = await fs.mkdtemp("/private/tmp/live-training-typing-");
+const port = process.env.CAIXA_PRETA_AUDIT_PORT || "3331";
+const base = `http://127.0.0.1:${port}`, output = await fs.mkdtemp("/private/tmp/live-training-typing-");
 const fixture = path.join(output, "provider.json");
 await fs.writeFile(fixture, JSON.stringify({ chunks: ["Abc, def.\n\nGhi!"], delay: 10 }));
 let occupied = false;
 try { await fetch(base, { signal: AbortSignal.timeout(500) }); occupied = true; } catch {}
 assert(!occupied, "Audit port 3331 occupied; no existing process will be stopped");
 const server = spawn(process.execPath, ["--import", fileURLToPath(new URL("./operator-public-mock.js", import.meta.url)),
-  "node_modules/next/dist/bin/next", "start", "--port", "3331", "--hostname", "127.0.0.1"], {
+  "node_modules/next/dist/bin/next", "start", "--port", port, "--hostname", "127.0.0.1"], {
   cwd: auditRoot,
   env: { ...process.env, OPENAI_API_KEY: "audit-only", OPENAI_BASE_URL: "https://api.openai.com/v1",
     CAIXA_PRETA_SHOW_RUNTIME_DIR: path.join(output, "runtime"), CAIXA_PRETA_OPERATOR_MOCK: fixture },
   stdio: ["ignore", "pipe", "pipe"]
 });
-let log = "", browser, display, control, sessionId;
+let log = "", browser, mirror, control, sessionId;
 const checks = [], errors = [], measurements = {};
 server.stdout.on("data", chunk => { log += chunk; }); server.stderr.on("data", chunk => { log += chunk; });
 const state = async () => (await fetch(base + "/api/state")).json();
@@ -42,10 +43,10 @@ async function poll(check, label, timeout = 20000) {
   throw new Error("Timeout: " + label);
 }
 const reply = (page, id) => page.locator(`[data-message-id="${id}"] p[data-typing]`);
-const samples = id => display.evaluate(id => window.__liveTypingSamples.filter(sample => sample.id === id), id);
+const samples = id => mirror.evaluate(id => window.__liveTypingSamples.filter(sample => sample.id === id), id);
 async function completed(id, text) {
-  await poll(async () => await reply(display, id).textContent() === text && await reply(display, id).getAttribute("data-typing") === "false", "public typing completed");
-  await poll(async () => await reply(control, id).textContent() === text, "private typing completed");
+  await poll(async () => await reply(mirror, id).textContent() === text && await reply(mirror, id).getAttribute("data-typing") === "false", "second controller typing completed");
+  await poll(async () => await reply(control, id).textContent() === text, "first controller typing completed");
   const timeline = await samples(id);
   for (let index = 1; index < timeline.length; index++) {
     assert(text.startsWith(timeline[index].text));
@@ -82,9 +83,9 @@ try {
       }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["data-typing"] });
     });
   });
-  display = await context.newPage(); control = await context.newPage();
-  for (const page of [display, control]) page.on("pageerror", error => errors.push(error.message));
-  await display.goto(base + "/treino-ao-vivo?projectionWindow=live-typing-test");
+  mirror = await context.newPage(); control = await context.newPage();
+  for (const page of [mirror, control]) page.on("pageerror", error => errors.push(error.message));
+  await mirror.goto(base + "/treino-ao-vivo/controle");
   await control.goto(base + "/treino-ao-vivo/controle");
   await control.getByRole("textbox", { name: "Mensagem", exact: true }).waitFor();
   const text = "Abc, def.\n\nGhi!", firstId = "bot-light-pacing";
@@ -100,7 +101,7 @@ try {
   assert(measurements.beforeBlankLineMs < 160 && measurements.betweenNewlinesMs < 160, "Period and newlines must not stack extra holds");
   assert(measurements.paragraphMs >= 580 && measurements.paragraphMs < 900, JSON.stringify(measurements));
   assert.equal((await state()).robotSound.typingPauseMs, 0);
-  checks.push("Live training adds light punctuation and one paragraph hold at zero global pause while keeping the configured character speed in public/private views");
+  checks.push("Live training adds light punctuation and one paragraph hold at zero global pause while keeping the configured character speed in two controller windows");
 
   await fs.writeFile(fixture, JSON.stringify({ chunks: ["A.", "\n", "\nB"], delay: 250 }));
   const secondId = "bot-split-boundary";
@@ -108,15 +109,15 @@ try {
   await poll(async () => (await samples(secondId)).some(sample => sample.text === "A."), "renderer catches first stream chunk");
   assert.notEqual((await state()).liveTraining.status, "idle");
   await sending;
-  assert.equal(await reply(display, secondId).getAttribute("data-typing"), "true", "Buffered paragraph must continue typing after provider completion");
+  assert.equal(await reply(mirror, secondId).getAttribute("data-typing"), "true", "Buffered paragraph must continue typing after provider completion");
   const second = await completed(secondId, "A.\n\nB");
   measurements.splitParagraphMs = gap(second, 4);
   assert(measurements.splitParagraphMs >= 580 && measurements.splitParagraphMs < 900, JSON.stringify(measurements));
   checks.push("A period and blank line arriving in separate caught-up stream chunks retain one paragraph pause, with monotonic buffered typing after transport completion");
 
-  await display.reload();
-  await poll(async () => await reply(display, secondId).count() > 0, "completed history restored");
-  assert.equal(await reply(display, secondId).textContent(), "A.\n\nB");
+  await mirror.reload();
+  await poll(async () => await reply(mirror, secondId).count() > 0, "completed history restored");
+  assert.equal(await reply(mirror, secondId).textContent(), "A.\n\nB");
   const restored = await samples(secondId);
   assert(restored.length > 0);
   assert(restored.every(sample => sample.text === "A.\n\nB" && sample.typing === "false"), "Completed history must restore immediately without replay");
@@ -128,7 +129,7 @@ try {
   console.log(JSON.stringify(report, null, 2));
 } catch (error) {
   await fs.writeFile(path.join(output, "server.log"), log);
-  await display?.screenshot({ path: path.join(output, "failure.png"), fullPage: true }).catch(() => {});
+  await mirror?.screenshot({ path: path.join(output, "failure.png"), fullPage: true }).catch(() => {});
   throw new Error(`${error.message}\nEvidence: ${output}`, { cause: error });
 } finally {
   await browser?.close(); server.kill("SIGTERM");

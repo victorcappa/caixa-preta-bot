@@ -77,7 +77,10 @@ try{
   for(const page of [projection,operator,main])page.on("pageerror",(e)=>errors.push(e.message));
   await main.goto(base+"/");await main.getByLabel("Cursor da Caixa Preta",{exact:true}).waitFor();
   await projection.goto(base+"/treinamento");await projection.getByRole("heading",{name:"TARÔ / TREINAMENTO",exact:true}).waitFor();
-  assert(!/caixa\s+preta/i.test(await projection.locator("body").innerText()));assert.equal(await projection.getByRole("button",{name:"INTERPRETAR",exact:true}).count(),1);assert.equal(await projection.locator("textarea,input").count(),0);
+  assert(!/caixa\s+preta/i.test(await projection.locator("body").innerText()));assert.equal(await projection.getByRole("button",{name:"INTERPRETAR",exact:true}).count(),1);
+  // The shared public Operator has its own editable conversation/sliders.
+  // Tarot opens its question input only after INTERPRETAR is selected.
+  assert.equal(await projection.locator("main[data-response-id]").locator("textarea,input").count(),0);
   await operator.goto(base+"/operator");assert.equal(await operator.getByRole("button",{name:"PREPARAR BARALHO",exact:true}).count(),0);
   await operator.getByRole("link",{name:/TREINAMENTO · ABRIR/}).click();
   await operator.waitForURL(base+"/treinamento/controle");await operator.getByRole("heading",{name:"TARÔ / TREINAMENTO",exact:true}).waitFor();
@@ -243,7 +246,7 @@ try{
   await projection.getByLabel("QUAL É A SUA PERGUNTA?",{exact:true}).fill(publicQuestion);
   await projection.getByRole("button",{name:"ENVIAR PERGUNTA",exact:true}).click();
   await projection.getByText("AGUARDANDO A CARTA",{exact:true}).waitFor();
-  assert.equal(await projection.locator("input").count(),0);
+  assert.equal(await projection.locator("main[data-response-id] input").count(),0);
   await projection.getByText(publicQuestion,{exact:true}).waitFor();
   assert.equal(await calls(),callsBeforeQuestion,"submitting question waits for detection");
   await projection.screenshot({path:path.join(output,"interpretar-aguardando-carta.png")});
@@ -257,7 +260,7 @@ try{
   await poll(async()=>(await state()).tarot.currentCard?.id===19&&(await state()).tarot.response?.status==="complete","next card reads normally without input",30000);
   const freeRequest=JSON.parse(JSON.parse(await fs.readFile(`${fixture}.request.json`,"utf8")).input.at(-1).content);
   assert.notEqual(freeRequest.question,publicQuestion);assert.match(freeRequest.question,/Desenvolva uma reflexão/);
-  assert.equal(await projection.locator("input").count(),0);
+  assert.equal(await projection.locator("main[data-response-id] input").count(),0);
   await projection.screenshot({path:path.join(output,"interpretar-retorno-normal.png")});
   await projection.evaluate(()=>window.__tarotUseCard(13));
   await poll(async()=>{const t=(await state()).tarot;return t.currentCard?.id===13&&t.response?.status==="complete";},"return to question card uses generic reading");

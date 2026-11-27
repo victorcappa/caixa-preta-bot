@@ -4,29 +4,35 @@ import { loadReferenceImages, tarotCommand } from "@/lib/tarot/client";
 import { readingCards,readingSignature } from "@/lib/tarot/floor";
 import { createRecognitionGate } from "@/lib/tarot/recognition";
 
-export default function useTarotCamera({ sessionId, tarot, videoRef }) {
+export default function useTarotCamera({ sessionId, tarot, videoRef, enabled = true }) {
   const [tracking,setTracking]=useState(null),[floorFrame,setFloorFrame]=useState(null);
   const [owner, setOwner] = useState(false);
   const [status, setStatus] = useState("AGUARDANDO CÂMERA");
+  const [issue, setIssue] = useState("");
+  const retryRef = useRef(null);
   const latest = useRef(tarot); latest.current = tarot;
   const ownerId = useRef(null);
   const selection = useRef({ id: null, hits: 0, locked: false, captureSequence: 0, submittedId: null, submittedAt: 0 });
   const catalog = useRef([]);
+  const readingMode = tarot?.readingMode || "training";
 
   useEffect(() => {
-    if (!sessionId) { setTracking(null); setOwner(false); setStatus("CÂMERA EM ESPERA"); return; }
+    if (!sessionId || !enabled) { setTracking(null); setOwner(false); setIssue(""); setStatus("CÂMERA EM ESPERA"); return; }
     ownerId.current ||= crypto.randomUUID();
     selection.current = { id: null, hits: 0, locked: false, captureSequence: 0, submittedId: null, submittedAt: 0 };
     const videoElement = videoRef.current;
     const id = ownerId.current;
     let closed = false, stream = null, worker = null, processing = false, catalogReady = false;
     let leaseUntil = 0, lastTrackAt = 0, lastFrameAt = 0, processingMs = 90, processingPeakMs = 90, startedDevice = null, lastMetricsAt = 0;
-    let starting = false, catalogVersion = "", preparing = false, heartbeatBusy = false, descriptorCount = 0;
+    let starting = false, catalogVersion = "", preparing = false, heartbeatBusy = false, descriptorCount = 0, deviceError = "", visionFailed = false;
     let frameHandle, animationHandle, heartbeatTimer, catalogTimer, lossTimer;
-    const gate = createRecognitionGate();let lossReported="";
+    const gate = createRecognitionGate({requireLossForReturn:readingMode==="final"});let lossReported="";
     const canvas = document.createElement("canvas"), context = canvas.getContext("2d", { willReadFrequently: true });
-    const post = (action, data) => tarotCommand(sessionId, action, { ...data, owner: id });
-    function clearStream() { stream?.getTracks().forEach((t) => t.stop()); stream = null; setTracking(null); }
+    const post = (action, data) => tarotCommand(sessionId, action, { ...data, owner: id, readingMode });
+    function clearStream() {
+      if (videoRef.current?.srcObject === stream && stream) videoRef.current.srcObject = null;
+      stream?.getTracks().forEach((t) => t.stop()); stream = null; setTracking(null);
+    }
     async function startDevice(deviceId) {
       if (starting || (stream?.getVideoTracks().some((track) => track.readyState === "live") && deviceId === startedDevice)) return;
       starting = true; clearStream(); setStatus("ABRINDO CÂMERA");
@@ -44,11 +50,15 @@ export default function useTarotCamera({ sessionId, tarot, videoRef }) {
           cancelAnimationFrame(animationHandle);animationHandle=requestAnimationFrame(frame);
         }
         const devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput").map(({ deviceId, label }) => ({ deviceId, label }));
-        setStatus("CÂMERA AO VIVO");
-        await post("camera-status", { status: "live", devices, metrics: { descriptors: descriptorCount } });
+        deviceError = ""; setIssue(""); setStatus(visionFailed ? "VÍDEO AO VIVO · VISÃO INDISPONÍVEL" : "CÂMERA AO VIVO");
+        await post("camera-status", { status: "live", devices, ...(visionFailed ? { error: "TAROT_WORKER_FAILED" } : {}), metrics: { descriptors: descriptorCount } });
       } catch (error) {
-        clearStream(); setStatus("CÂMERA INDISPONÍVEL");
-        void post("camera-status", { status: "error", error: error.name || error.message }).catch(() => {});
+        if (closed) return;
+        deviceError = error.name || error.message;
+        const blocked = ["NotAllowedError", "SecurityError"].includes(deviceError);
+        clearStream(); setIssue(blocked ? "permission" : "device");
+        setStatus(blocked ? "CÂMERA BLOQUEADA NESTE NAVEGADOR" : "CÂMERA INDISPONÍVEL");
+        void post("camera-status", { status: "error", error: deviceError }).catch(() => {});
       } finally { starting = false; }
     }
     async function claim() {
@@ -59,11 +69,18 @@ export default function useTarotCamera({ sessionId, tarot, videoRef }) {
         if (closed) return;
         leaseUntil = Date.now() + 12000; setOwner(true);
         if (claim.camera.enabled) await startDevice(claim.camera.deviceId);
-        else { clearStream(); setStatus("CÂMERA EM ESPERA"); }
+        else { clearStream(); deviceError = ""; setIssue(""); setStatus("CÂMERA EM ESPERA"); }
       } catch (error) {
-        leaseUntil = 0; clearStream(); setOwner(false); setStatus(error.message?.includes("RESTART") ? "SISTEMA AGUARDA REINÍCIO" : "CÂMERA EM OUTRA TELA");
+        if (closed) return;
+        leaseUntil = 0; clearStream(); setOwner(false);
+        const code = error.message;
+        if (code === "TAROT_CAMERA_OWNED") { setIssue("owned"); setStatus("CÂMERA EM OUTRA TELA"); }
+        else if (code?.includes("RESTART")) { setIssue("restart"); setStatus("SISTEMA AGUARDA REINÍCIO"); }
+        else if (code === "TAROT_SESSION_CHANGED") { setIssue("connection"); setStatus("ATUALIZANDO SESSÃO"); }
+        else { setIssue("connection"); setStatus("RECONECTANDO CÂMERA"); }
       } finally { heartbeatBusy = false; }
     }
+    retryRef.current = claim;
     async function loadCatalog() {
       if (preparing || closed || !worker) return;
       preparing = true;
@@ -83,6 +100,7 @@ export default function useTarotCamera({ sessionId, tarot, videoRef }) {
       const current=latest.current;
       if(!current?.active||!["camera","manual-camera"].includes(current.currentCard?.source)||current.response?.origin==="stage"||!["idle","interpreting"].includes(current.floor?.phase||"idle"))return;
       if(readingCards(current).every((c)=>visibleIds.includes(c.id))){lossReported="";return;}
+      if(current.readingMode==="final"&&current.generation==="pending")return;
       const signature=readingSignature(readingCards(current)),key=signature+":"+(current.response?.id||current.generation);
       if(lossReported===key)return;lossReported=key;
       void post("tracking-lost",{signature,responseId:current.response?.id}).catch(()=>{});
@@ -112,6 +130,9 @@ export default function useTarotCamera({ sessionId, tarot, videoRef }) {
       if(same&&current.response?.interruptedBy==="tracking-lost"){
         gate.consumeReturn();gate.submitted(key,Date.now());void post("tracking-resumed",{signature:key}).catch(()=>{});return;
       }
+      if(same&&current.readingMode==="final"&&(current.generation==="pending"||current.response?.status==="presenting")){
+        gate.consumeReturn();return;
+      }
       if(!current.camera.automatic&&!force)return;
       if(!force&&same&&!repeat&&!unstarted&&phase!=="await-reveal"){gate.consumeReturn();return;}
       selection.current.locked=true;
@@ -125,14 +146,15 @@ export default function useTarotCamera({ sessionId, tarot, videoRef }) {
     }
     worker = new Worker("/tarot-tracker.worker.js");
     worker.onerror = () => {
-      setTracking(null); setStatus("VÍDEO AO VIVO · VISÃO INDISPONÍVEL");
+      visionFailed = true; setTracking(null); if (deviceError) return;
+      setStatus("VÍDEO AO VIVO · VISÃO INDISPONÍVEL");
       void post("camera-status", { status: "live", error: "TAROT_WORKER_FAILED" }).catch(() => {});
     };
     worker.onmessage = ({ data }) => {
       if (closed) return;
       if (data.type === "ready") void loadCatalog();
       if (data.type === "catalog-ready") { catalogReady = true; processing = false; descriptorCount = data.count; }
-      if (data.type === "catalog-ready") void post("camera-status", { status: stream ? "live" : "waiting", metrics: { descriptors: data.count } }).catch(() => {});
+      if (data.type === "catalog-ready") void post("camera-status", { status: deviceError ? "error" : stream ? "live" : "waiting", ...(deviceError ? { error: deviceError } : {}), metrics: { descriptors: data.count } }).catch(() => {});
       if (data.type === "frame-done") processing = false;
       if (data.type === "tracking") {
         lastTrackAt = Date.now(); processingMs = data.processingMs;
@@ -186,19 +208,21 @@ export default function useTarotCamera({ sessionId, tarot, videoRef }) {
     animationHandle = requestAnimationFrame(frame);
     return () => {
       closed = true; clearInterval(heartbeatTimer); clearInterval(catalogTimer); clearInterval(lossTimer);
+      if (retryRef.current === claim) retryRef.current = null;
       if (frameHandle) videoElement?.cancelVideoFrameCallback?.(frameHandle);
       cancelAnimationFrame(animationHandle); clearStream(); worker?.terminate(); setOwner(false);
       void post("release-camera", {}).catch(() => {});
     };
-  }, [sessionId, videoRef]);
+  }, [sessionId, videoRef, enabled, readingMode]);
 
   useEffect(() => {
     if (tarot?.camera?.enabled !== false) return;
     const video = videoRef.current;
     video?.srcObject?.getTracks().forEach((track) => track.stop());
     if (video) video.srcObject = null;
-    setTracking(null); setStatus("CÂMERA EM ESPERA");
+    setTracking(null); setIssue(""); setStatus("CÂMERA EM ESPERA");
   }, [tarot?.camera?.enabled, videoRef]);
 
-  return { tracking,floorFrame,owner, ownerId: ownerId.current, status, catalog: catalog.current };
+  return { tracking,floorFrame,owner, ownerId: ownerId.current, status, issue,
+    canRetry: ["permission", "device", "connection"].includes(issue), retry: () => retryRef.current?.(), catalog: catalog.current };
 }

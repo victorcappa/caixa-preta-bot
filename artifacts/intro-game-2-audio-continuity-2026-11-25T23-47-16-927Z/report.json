@@ -1,0 +1,34 @@
+{
+  "ok": true,
+  "markers": [
+    {
+      "name": "UI blocked for 1.2 seconds",
+      "seconds": 0.7036000003814697
+    },
+    {
+      "name": "Archive start delayed by 800ms",
+      "seconds": 3.17710000038147
+    },
+    {
+      "name": "Return from archive to score",
+      "seconds": 5.798700000762939
+    },
+    {
+      "name": "Tea start delayed by 700ms",
+      "seconds": 6.779300000190735
+    }
+  ],
+  "loopSources": 1,
+  "delayedStarts": 2,
+  "longestSilenceSeconds": 0,
+  "minimum20msRmsDb": -49.29696738631389,
+  "checks": [
+    "real recorded audio",
+    "persistent loop",
+    "1.2s blocked UI",
+    "delayed archive and Tea starts",
+    "crossfades",
+    "pause/resume",
+    "no show writes"
+  ]
+}

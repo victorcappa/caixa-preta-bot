@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "file": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-2-dos-2026-11-26T00-17-25-620Z/a-caixa-preta-intro-game-2-dos-1080p.mp4",
+  "completeDecode": true,
+  "frames": 8439,
+  "errors": [],
+  "transitions": 29,
+  "audioTransitions": [
+    {
+      "scene": 6,
+      "minimum20msRmsDb": -50.330025361330044,
+      "longestQuietGapSeconds": 0
+    },
+    {
+      "scene": 10,
+      "minimum20msRmsDb": -32.486031343906205,
+      "longestQuietGapSeconds": 0
+    },
+    {
+      "scene": 28,
+      "minimum20msRmsDb": -40.62770035147754,
+      "longestQuietGapSeconds": 0
+    }
+  ],
+  "frameAlignmentReport": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-2-model-size-review/frame-alignment.json",
+  "sha256": "5b225ce9f6bac47ffd587845f31b99048c8c92e7a0f0d4ff85d3ad1fcff76533"
+}

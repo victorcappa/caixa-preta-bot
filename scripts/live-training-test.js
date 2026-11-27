@@ -34,7 +34,11 @@ try {
   const first = control.begin({ requestId: "first", text: "Como Morel se relaciona com a memória e a peça?" });
   assert.equal(control.begin({ requestId: "busy", text: "outra" }).busy, true);
   control.append(first, "Morel devolve uma memória sem corpo.");
-  control.finish(first);
+  const sources = [{ title: "Fonte consultada", url: "https://example.org/reference", privateNote: "never public" },
+    { title: "Duplicada", url: "https://example.org/reference" }, { title: "Inválida", url: "javascript:alert(1)" }];
+  const publicSources = [{ title: "Fonte consultada", url: "https://example.org/reference" }];
+  control.finish(first, { sources });
+  assert.deepEqual(channel.messages.at(-1).sources, publicSources);
   assert.equal(control.begin({ requestId: "first", text: "duplicada" }).duplicate, true);
   assert.equal(control.rate(first.messageId, "perfect").ok, true);
   assert.equal(control.rate(first.messageId, "almost").ok, true);
@@ -46,11 +50,12 @@ try {
   assert(!training.includes("PREFER: Morel"), "uma avaliação ruim sem correção não pode recomendar a mesma resposta");
   const alternativeJob = control.begin({ requestId: "alternatives", parentId: first.messageId });
   assert.equal(alternativeJob.parentId, first.messageId);
-  control.finish(alternativeJob, { alternatives: ["Uma imagem que insiste.", "Um corpo que falta.", "Uma cópia que responde."] });
+  control.finish(alternativeJob, { alternatives: ["Uma imagem que insiste.", "Um corpo que falta.", "Uma cópia que responde."], sources });
   assert.equal(channel.messages.filter(message => message.kind === "alternative").length, 3);
   assert.equal(control.begin({ requestId: "alternatives", parentId: first.messageId }).duplicate, true);
   const projected = liveTrainingSnapshot(channel);
   assert.equal(projected.messages.length, 5);
+  for (const message of projected.messages.filter(message => message.role === "assistant")) assert.deepEqual(message.sources, publicSources);
   assert(!JSON.stringify(projected).includes('"rating"'));
   assert(!JSON.stringify(projected).includes("completedRequests"));
   const context = await liveTrainingContext({ liveTraining: channel, memories: [{ content: "O corpo holográfico atravessa esta conversa." }],
@@ -59,6 +64,13 @@ try {
   assert(context.sources.includes("assets/tarot/CAIXA_PRETA_REFERENCIAS_TARO.md"), "o acervo extenso de referências deve estar disponível por recuperação");
   assert(context.knowledge.includes("Morel"));
   assert(!JSON.stringify(context).includes("CONTROLLER_PRIVATE_SENTINEL"));
+  for (const [question, id] of [["ciberataques ransomware Norad Gibraltar França", "CP-60"], ["kit de emergência governos 72 horas Reino Unido Países Baixos Noruega", "CP-61"]]) {
+    const topical = await liveTrainingContext({ liveTraining: { messages: [{ id: "topic", role: "user", status: "complete", content: question }] }, memories: [], conversation: [] });
+    assert(topical.repertoire.includes(`[${id}]`), `${id}: o treino recupera o recorte quando o assunto é mencionado`);
+    assert.match(topical.repertoire, /verificado em 2026-11-13/);
+    assert(topical.sources.includes("assets/tarot/CAIXA_PRETA_REFERENCIAS_TARO.md"));
+    assert(topical.repertoire.length <= 24000, "novas referências respeitam o orçamento existente do treino");
+  }
   const cancelled = control.begin({ requestId: "cancelled", text: "parar" });
   control.cancel();
   assert.equal(cancelled.controller.signal.aborted, true);
@@ -70,6 +82,7 @@ try {
   assert.equal(control.finish(cancelled, { error: "falha antiga" }), false, "a tentativa cancelada não pode encerrar a nova geração");
   assert.equal(channel.messages.filter(message => message.id === "cancelled").length, 1);
   const recovered = restoredLiveTrainingState(channel);
+  assert.deepEqual(recovered.messages[1].sources, publicSources);
   assert.equal(recovered.status, "idle");
   assert.equal(recovered.messages.at(-1).status, "cancelled");
   control.cancel();

@@ -1,5 +1,5 @@
-import LiveTraining from "@/components/LiveTraining";
+import { redirect } from "next/navigation";
 
 export default function LiveTrainingPage() {
-  return <LiveTraining />;
+  redirect("/treino-ao-vivo/controle");
 }

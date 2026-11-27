@@ -1,0 +1,5 @@
+.sources { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; min-width: 0; max-height: 6em; overflow-y: auto; margin-top: 12px; font: 14px/1.4 var(--font-mono, "Courier New", monospace); color: var(--muted, #8abb9b); }
+.sources > span { font-size: 11px; letter-spacing: .1em; }
+.sources a { color: inherit; text-decoration: underline; text-underline-offset: 3px; max-width: 100%; overflow-wrap: anywhere; }
+.sources a:hover, .sources a:focus-visible { color: var(--ink, #c6ffd9); }
+.sources a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

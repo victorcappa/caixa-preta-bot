@@ -1,0 +1,81 @@
+{
+  "file": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-5-revisao-03/video-01-abertura-alien-hand/a-caixa-preta-intro-game-5-dos-1080p.mp4",
+  "durationSeconds": 59.28,
+  "fullDecodePassed": true,
+  "lastFrameRGB": [
+    0,
+    0,
+    0
+  ],
+  "audio": [
+    {
+      "segment": "voice-after-typing",
+      "seconds": 9,
+      "rmsDb": -240.0
+    },
+    {
+      "segment": "attention-1",
+      "seconds": 11.45410000038147,
+      "rmsDb": -37.17
+    },
+    {
+      "segment": "attention-2",
+      "seconds": 12.45410000038147,
+      "rmsDb": -37.15
+    },
+    {
+      "segment": "loaded-territory",
+      "seconds": 20.474900000572205,
+      "rmsDb": -240.0
+    },
+    {
+      "segment": "characters-score",
+      "seconds": 30.37610000038147,
+      "rmsDb": -27.95
+    }
+  ],
+  "terminalPhases": [
+    {
+      "phase": "attention",
+      "seconds": 11.41410000038147
+    },
+    {
+      "phase": "cursor",
+      "seconds": 14.01660000038147
+    },
+    {
+      "phase": "typing",
+      "seconds": 15.015700000762939
+    },
+    {
+      "phase": "holding",
+      "seconds": 17.45610000038147
+    },
+    {
+      "phase": "loading",
+      "seconds": 17.976300000190736
+    },
+    {
+      "phase": "loaded",
+      "seconds": 20.374900000572204
+    },
+    {
+      "phase": "clearing",
+      "seconds": 20.974800000190736
+    },
+    {
+      "phase": "done",
+      "seconds": 21.375300000190734
+    }
+  ],
+  "unchangedVideos": [
+    {
+      "file": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-5-revisao-02/video-02-acromatopsia/a-caixa-preta-intro-game-5-acromatopsia-dos-1080p.mp4",
+      "sha256": "f40e0b95475ae14ad6efc4c31e9492403af72a1e3975583ff29c1cefd127645b"
+    },
+    {
+      "file": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-5-revisao-02/video-03-demo-continua/a-caixa-preta-intro-game-5-demo-dos-1080p.mp4",
+      "sha256": "82686b6e9b0b2960063b70222f2bc2e4fee40da18c389e13b82b6a493f386bbb"
+    }
+  ]
+}

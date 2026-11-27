@@ -8,6 +8,8 @@ import { getSceneZeroHangmanWord } from "../data/scene-zero-hangman-words.js";
 
 const base = process.env.CAIXA_PRETA_URL || "http://localhost:3000";
 const output = process.env.CAIXA_PRETA_AUDIT_OUTPUT || "artifacts/bot-audit-2026-10-14";
+const excludedPrefixes = (process.env.CAIXA_PRETA_AUDIT_EXCLUDE_PATHS || "").split(",").map(value => value.trim()).filter(Boolean);
+const excluded = pathname => excludedPrefixes.some(prefix => pathname === prefix || pathname.startsWith(prefix + "/"));
 await fs.mkdir(output, { recursive: true });
 const browser = await chromium.launch({ headless: true });
 const publicContext = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
@@ -125,7 +127,7 @@ try {
 
   // Subsequent scenes are independently operated surfaces, not an automatic script.
   for (const screen of projectionScreens) {
-    if (screen.id === "baralho-morbido") continue;
+    if (excluded(screen.path)) continue;
     const response = await projection.goto(`${base}${screen.path}`, { waitUntil: "domcontentloaded" });
     await projection.waitForTimeout(150);
     const visiblePrivate = await projection.getByRole("textbox", { name: /anotações|instrução avulsa/i }).count();
@@ -134,7 +136,7 @@ try {
     assert.equal(response.ok(), true);
   }
   for (const surface of controllerSurfaces) {
-    if (surface.id === "baralho-morbido") continue;
+    if (excluded(surface.path)) continue;
     const response = await operator.goto(`${base}${surface.path}`, { waitUntil: "domcontentloaded" });
     evidence.routes.push({ path: surface.path, httpStatus: response.status() });
     assert.equal(response.ok(), true);
@@ -142,7 +144,6 @@ try {
   const cueStore = JSON.parse(await fs.readFile("data/controller-cues.json", "utf8"));
   const paths = new Set(Object.values(cueStore.controllers).flatMap((config) => config.cues.map((cue) => cue.assetPath).filter(Boolean)));
   for (const file of paths) {
-    if (/\.(?:mp4|mov|m4v|webm)$/i.test(file)) continue;
     const response = await request.get(`${base}/api/game-assets?file=${encodeURIComponent(file)}`, { headers: { Range: "bytes=0-1023" } });
     evidence.assets.push({ file, status: response.status(), bytes: (await response.body()).length });
     assert([200, 206].includes(response.status()), file);
@@ -151,7 +152,8 @@ try {
   assert.deepEqual(evidence.errors, []);
   assert.deepEqual(evidence.networkErrors, []);
   evidence.status = "PASS";
-  console.log("Full Scene Zero flow and scoped surfaces passed; Baralho/videos excluded; physical theater acceptance remains separate");
+  evidence.excludedPrefixes = excludedPrefixes;
+  console.log("Full Scene Zero flow, scoped surfaces and media byte ranges passed; physical theater acceptance remains separate");
 } catch (error) {
   evidence.status = "FAIL";
   evidence.failure = error.message;

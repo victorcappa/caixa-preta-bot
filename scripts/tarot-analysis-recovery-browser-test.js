@@ -12,8 +12,9 @@ const auditRoot=await prepareOperatorAudit(),base="http://127.0.0.1:3324";
 assert.notEqual(path.resolve(auditRoot),process.cwd());
 const output=await fs.mkdtemp("/private/tmp/tarot-recovery-");
 const fixture=path.join(output,"model.json");
+const webSources=[{title:"Fonte de pesquisa de teste",url:"https://example.org/research"}];
 const configure=(config)=>fs.writeFile(fixture,JSON.stringify({compact:true,delay:100,...config}));
-await configure({overlong:true,repairSucceeds:true});
+await configure({overlong:true,repairSucceeds:true,webSources});
 await fs.writeFile(`${fixture}.calls.jsonl`,"");
 let occupied=false;try{await fetch(base,{signal:AbortSignal.timeout(500)});occupied=true;}catch{}
 assert(!occupied,"Audit port occupied; no process will be stopped");
@@ -31,6 +32,7 @@ try{
   await post("/api/operator-public",{action:"patch",personality:{verbosity:0}});
   await post("/api/robot-sound",{settings:{typingIntervalMs:5,typingPauseMs:0,messageGapMs:0}});
   await post("/api/tarot",{action:"config",config:{floorEnabled:false,maxWords:60,revealSpeed:4,sentencePauseMs:0,paragraphPauseMs:0}});
+  await post("/api/tarot",{action:"instruction",text:"Pesquise na internet sobre o tema da memória para esta resposta."});
   browser=await chromium.launch({headless:true});
   const context=await browser.newContext({viewport:{width:1920,height:1080},permissions:["camera"]});
   await context.addInitScript(()=>{
@@ -54,7 +56,19 @@ try{
   await page.locator("aside article[data-element-id]").first().waitFor();
   const request=JSON.parse(await fs.readFile(`${fixture}.request.json`,"utf8"));
   assert(request.input.some(message=>message.content.includes("CORREÇÃO OBRIGATÓRIA:")));
+  assert.equal(request.tools,undefined,"the correction reuses research without another search");
+  assert.deepEqual(JSON.parse(request.input.at(-1).content).previousWebResearch.sources,webSources);
+  const firstCalls=(await fs.readFile(`${fixture}.calls.jsonl`,"utf8")).trim().split("\n").map(line=>JSON.parse(line));
+  assert.deepEqual(firstCalls[0].tools,["web_search"]);assert.equal(firstCalls[1].tools,undefined);
+  assert.deepEqual(current.response.webSources,webSources);
+  const source=page.getByRole("navigation",{name:"Fontes da pesquisa"}).getByRole("link");
+  await source.waitFor();assert.equal(await source.getAttribute("href"),webSources[0].url);
+  assert.equal(await page.locator('[data-public-module="tarot-speech"] [data-research-sources]').count(),1);
+  assert.equal(await page.locator('[data-public-module="tarot-speech"] [aria-live="off"]').innerText(),current.response.text);
+  await page.screenshot({path:path.join(output,"repaired-research-sources.png")});
   assert(!JSON.stringify(request).includes("input_image"));
+  await post("/api/tarot",{action:"instruction",text:""});
+  checks.push("native hosted search sources survive one correction without a second search; public clickable sources stay outside the three-paragraph word budget and typed speech");
   checks.push("Sacerdotisa recognized by real local tracker; oversized output corrected once; zero verbosity retains 60-word configured budget; reading and anchored elements appear");
   await configure({overlong:true});await page.evaluate(()=>window.__useCard(0));
   await poll(async()=>(await state()).tarot.generation==="failed","two invalid outputs fail visibly");

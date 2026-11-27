@@ -1,0 +1,96 @@
+{
+  "route": "/intro-game-4",
+  "probe": false,
+  "seconds": 193.3054000005722,
+  "transitions": [
+    {
+      "index": 0,
+      "seconds": 0
+    },
+    {
+      "index": 1,
+      "seconds": 8.97470000076294
+    },
+    {
+      "index": 2,
+      "seconds": 23.42070000076294
+    },
+    {
+      "index": 3,
+      "seconds": 40.506300000190734
+    },
+    {
+      "index": 4,
+      "seconds": 50.196400000572204
+    },
+    {
+      "index": 5,
+      "seconds": 58.61460000038147
+    },
+    {
+      "index": 6,
+      "seconds": 68.46770000076295
+    },
+    {
+      "index": 7,
+      "seconds": 80.35410000038146
+    },
+    {
+      "index": 8,
+      "seconds": 90.40280000019074
+    },
+    {
+      "index": 9,
+      "seconds": 105.98520000076294
+    },
+    {
+      "index": 10,
+      "seconds": 115.31710000038147
+    },
+    {
+      "index": 11,
+      "seconds": 130.69160000038147
+    },
+    {
+      "index": 12,
+      "seconds": 139.57720000076293
+    },
+    {
+      "index": 13,
+      "seconds": 147.34530000019075
+    },
+    {
+      "index": 14,
+      "seconds": 157.43510000038148
+    },
+    {
+      "index": 15,
+      "seconds": 178.72510000038147
+    },
+    {
+      "index": 16,
+      "seconds": 188.46060000038148
+    }
+  ],
+  "endPhases": [
+    {
+      "phase": "ready",
+      "seconds": 188.46060000038148
+    },
+    {
+      "phase": "pressed",
+      "seconds": 189.86760000038146
+    },
+    {
+      "phase": "fading",
+      "seconds": 190.0659000005722
+    },
+    {
+      "phase": "blackout",
+      "seconds": 191.26620000076295
+    }
+  ],
+  "rawVideo": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-4-dos-2026-11-26T15-05-45-527Z/capture/page@b4fd06faea0ba75b6df7fbb349e3b685.webm",
+  "errors": [],
+  "writes": []
+}

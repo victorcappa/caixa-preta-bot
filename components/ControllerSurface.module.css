@@ -9,6 +9,11 @@
   color: var(--green);
 }
 
+.audioReceiver {
+  /* Keep the mounted audio receiver outside the two-row navigation grid. */
+  position: fixed;
+}
+
 .tabs {
   min-width: 0;
   flex: 0 0 auto;

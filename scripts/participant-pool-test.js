@@ -110,7 +110,7 @@ try {
     state: savedState
   });
   showState.startNewPresentation();
-  assert.equal(showState.snapshot().participants.selectionScope, "all");
+  assert.equal(showState.snapshot().participants.selectionScope, "audience-only", "new presentations preserve the operator's selection preference");
   assert.equal(showState.snapshot().participants.counts.team, 0);
   assert.equal(showState.restoreFromRecovery(envelope).ok, true);
   assert.equal(showState.snapshot().participants.selectionScope, "audience-only");

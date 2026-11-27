@@ -1,0 +1,59 @@
+{
+  "file": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-probe-2026-11-25T19-54-52-458Z/a-caixa-preta-intro-game-1080p.mp4",
+  "probe": true,
+  "durationSeconds": 12.76889999961853,
+  "syncSeconds": 5.4,
+  "transitions": [
+    {
+      "index": 0,
+      "seconds": 0
+    },
+    {
+      "index": 6,
+      "seconds": 2.53939999961853
+    },
+    {
+      "index": 26,
+      "seconds": 5.557300000190735
+    },
+    {
+      "index": 27,
+      "seconds": 5.56539999961853
+    },
+    {
+      "index": 28,
+      "seconds": 5.571599999427796
+    }
+  ],
+  "sha256": "4c7ae28a445a962da0de41875fed6eac595cfdca19245510733c724738bc2514",
+  "media": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "25/1"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "48000",
+        "channels": 2,
+        "r_frame_rate": "0/0"
+      },
+      {
+        "codec_name": "bin_data",
+        "codec_type": "data",
+        "r_frame_rate": "0/0"
+      }
+    ],
+    "format": {
+      "duration": "12.769000",
+      "size": "2508550"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "route": "/intro-game-5/acromatopsia",
+  "probe": false,
+  "seconds": 6.498699999809265,
+  "transitions": [
+    {
+      "index": 0,
+      "seconds": 0
+    }
+  ],
+  "endPhases": [
+    {
+      "phase": "ready",
+      "seconds": 0.004600000381469726
+    },
+    {
+      "phase": "pressed",
+      "seconds": 3.0549000005722045
+    },
+    {
+      "phase": "fading",
+      "seconds": 3.2549000005722046
+    },
+    {
+      "phase": "blackout",
+      "seconds": 4.455
+    }
+  ],
+  "rawVideo": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-5-final/video-02-acromatopsia/capture/page@b99d4d034934ba5f0a7d2b52c1c08030.webm",
+  "errors": [],
+  "writes": []
+}

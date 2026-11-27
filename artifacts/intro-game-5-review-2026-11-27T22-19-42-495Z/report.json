@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "routes": [
+    "/intro-game-5",
+    "/intro-game-5/acromatopsia",
+    "/intro-game-5/demo"
+  ],
+  "checks": [
+    "A VOZ PERMANECE first; two canonical attention phrases and typed territory/bar afterward; typing/loading pause; score gain zero until CARREGANDO PERSONAGENS; enlarged cards and centered START/pilot bracket; no Edison playback",
+    "independent level 02, original 3D eye icon, no prelude or splash, START to black",
+    "demo with levels 03/04 locked; no Tea for Two music; five-second text hold, fade, centered cursor, typed continua, ten-second blinking hold"
+  ],
+  "errors": [],
+  "writes": [],
+  "failures": []
+}

@@ -1,0 +1,29 @@
+{
+  "file": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-2-dos-2026-11-25T23-48-11-737Z/a-caixa-preta-intro-game-2-dos-audio-corrigido-1080p.mp4",
+  "silencesAtLeast80msBelowMinus65Db": 1,
+  "gaps": [
+    [
+      101.60000000000001,
+      101.7,
+      0.1
+    ]
+  ],
+  "transitions": [
+    {
+      "scene": 6,
+      "time": 82.117,
+      "minimum20msRmsDb": -49.20840835571289
+    },
+    {
+      "scene": 10,
+      "time": 124.5395999994278,
+      "minimum20msRmsDb": -32.70664978027344
+    },
+    {
+      "scene": 28,
+      "time": 322.41580000019076,
+      "minimum20msRmsDb": -42.2358512878418
+    }
+  ],
+  "excludes": "initial title and final fade"
+}

@@ -10,7 +10,7 @@ export async function GET(request) {
   const snapshot = showState.snapshot();
 
   if (new URL(request.url).searchParams.get("revision") === "1") {
-    return Response.json({ revision: snapshot.revision });
+    return Response.json({ revision: snapshot.revision, bootId: snapshot.reliability.bootId });
   }
 
   return Response.json({

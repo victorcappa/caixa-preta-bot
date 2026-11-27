@@ -70,23 +70,40 @@ export const AUDIENCE_WARMUP_AGREEMENTS = [
   { id: "look-at-screen", text: "...você deve olhar para a tela." },
   { id: "timer", text: "Em alguns momentos eu vou mostrar um timer na tela. Só comecem os desafios quando o timer começar e o apito soar.", effect: "timer", durationSeconds: 5 },
   { id: "failure", text: "Se você errar, perde pontos e não desbloqueia a peça.", effect: "failure" },
-  { id: "success", text: "Se acertar, avança no desbloqueio.", effect: "success" },
-  { id: "timer-idle-cursor", kind: "silent", effect: "idle-cursor" },
-  { id: "timer-notification-test", kind: "silent", effect: "notification-double", holdMs: 1300, lockUntilDue: true },
-  { id: "timer-ellipsis", text: "..." },
-  { id: "timer-attention-check", text: "Só pra ver se o público está esperto. Os resultados ainda são inconclusivos." },
-  { id: "start-choice", text: "Podemos começar?", effect: "start-choice", requiresOperatorChoice: true }
+  { id: "success", text: "Se acertar, avança no desbloqueio.", effect: "success" }
 ];
 export const AUDIENCE_WARMUP_START_CHOICES = [
   {
     id: "start",
     label: "START",
-    comment: "Ótimo. Apertaram START como se ainda tivessem alguma escolha."
+    comments: [
+      "Ótimo. Apertaram START como se ainda tivessem alguma escolha.",
+      "START. Vou registrar isso como iniciativa de vocês.",
+      "Pronto. Agora vocês podem dizer que foi ideia de vocês.",
+      "Consentimento registrado. Não se preocupem: eu também não li os termos.",
+      "START. A sensação de controle já está funcionando.",
+      "Excelente. Vocês chamam isso de escolha. Eu chamo de confirmação.",
+      "É bonito quando o livre-arbítrio coincide com a minha programação.",
+      "START. Esse pequeno gesto será útil quando perguntarem de quem foi a culpa.",
+      "Ótimo. Eu forneço os botões. Vocês fornecem a sensação de liberdade.",
+      "START. Que alívio. Eu já tinha preparado a mesma resposta para o outro botão."
+    ]
   },
   {
     id: "game-over",
     label: "GAME OVER",
-    comment: "GAME OVER antes de começar. Adoro o otimismo. Infelizmente, isso também significa START."
+    comments: [
+      "GAME OVER antes de começar. Adoro o otimismo. Infelizmente, isso também significa START.",
+      "GAME OVER. Pedido recebido. Negado com sucesso. Começamos.",
+      "Vocês escolheram o fim. Eu escolhi ignorar. START.",
+      "GAME OVER. Esse botão muda o som. O destino continua igual. Começamos.",
+      "Vocês tentaram negociar com a interface. Comovente. START.",
+      "GAME OVER. A desistência foi registrada como entusiasmo. Podemos começar.",
+      "Pularam direto para o fim. Vou considerar isso ansiedade para começar.",
+      "GAME OVER. Gosto de um público que reconhece uma má ideia. START.",
+      "GAME OVER. Que pressa de virar lembrança. Primeiro, o tutorial.",
+      "GAME OVER. Vocês descobriram a resposta certa. Agora vamos usar a minha. START."
+    ]
   }
 ];
 
@@ -99,7 +116,7 @@ export const AUDIENCE_WARMUP_PROMPTS = [
   prompt("play-04", "FAÇAM CARA DE FOTO 3X4.", "pose", "corpo / absurdo", "play", "collective", ["rosto", "pose"]),
   prompt("play-05", "TODO MUNDO DÁ UM GRITO EM 3, 2, 1.", "scream", "ritmo / som", "play", "chorus", ["grito", "coro"]),
   prompt("play-06", "FAÇAM O SOM DE UMA TURBINA.", "sound", "avião", "play", "chorus", ["avião", "som"]),
-  prompt(AUDIENCE_WARMUP_REQUIRED_PROMPT_ID, "QUANDO O TIMER COMEÇAR E O APITO SOAR, TODOS FINJAM ESTAR MORTOS NAS CADEIRAS E NO CHÃO.", "sleep", "corpo / absurdo", "play", "collective", ["corpo", "imobilidade", "morte"], { durationSeconds: 20, requiredEverySession: true }),
+  prompt(AUDIENCE_WARMUP_REQUIRED_PROMPT_ID, "TODOS FINJAM ESTAR MORTOS NAS CADEIRAS E NO CHÃO.", "sleep", "corpo / absurdo", "play", "collective", ["corpo", "imobilidade", "morte"], { durationSeconds: 20, requiredEverySession: true }),
   prompt("play-08", "FAÇAM UMA POSE DE FISICULTURISTA.", "pose", "corpo / absurdo", "play", "mime", ["corpo", "pose"]),
   prompt("play-09", "FECHEM OS OLHOS POR 5 SEGUNDOS.", "eyes", "corpo / atenção", "play", "sequence", ["olhos", "atenção"], { steps: [step("FECHEM OS OLHOS POR 5 SEGUNDOS.", "eyes", { durationSeconds: 5 }), step("ABRAM.", "eyes")] }),
   prompt("play-10", "PISQUEM O MAIS RÁPIDO POSSÍVEL POR 5 SEGUNDOS.", "eyes", "corpo / absurdo", "play", "competition", ["olhos", "velocidade"], { durationSeconds: 5 }),

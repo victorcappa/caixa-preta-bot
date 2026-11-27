@@ -1,0 +1,38 @@
+{
+  "route": "/intro-game-5/demo",
+  "probe": false,
+  "seconds": 26.247800000190736,
+  "transitions": [
+    {
+      "index": 0,
+      "seconds": 0
+    },
+    {
+      "index": 1,
+      "seconds": 10.161
+    }
+  ],
+  "endPhases": [],
+  "outroPhases": [
+    {
+      "phase": "text",
+      "seconds": 10.161
+    },
+    {
+      "phase": "waiting",
+      "seconds": 20.00870000076294
+    },
+    {
+      "phase": "fading",
+      "seconds": 25.009400000572203
+    },
+    {
+      "phase": "done",
+      "seconds": 26.207800000190733
+    }
+  ],
+  "terminalPhases": [],
+  "rawVideo": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-5-revisao-04/video-03-demo-tea-for-two/capture/page@5e217328d78c507a1f37c238778cedbc.webm",
+  "errors": [],
+  "writes": []
+}

@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "routes": [
+    "/intro-game-5",
+    "/intro-game-5/acromatopsia",
+    "/intro-game-5/demo"
+  ],
+  "checks": [
+    "edited opening, territory boot without splash, new text, typed tables and pause, level 01 3D icon, START to black, no Edison playback",
+    "independent level 02, original 3D eye icon, no prelude or splash, START to black",
+    "separate demo card with only levels 03/04 locked, Tea for Two loop and live SVG signal without phonograph"
+  ],
+  "errors": [],
+  "writes": [],
+  "failures": []
+}

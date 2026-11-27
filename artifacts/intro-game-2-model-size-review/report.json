@@ -1,0 +1,121 @@
+[
+  {
+    "file": "cast-desktop",
+    "width": 1920,
+    "height": 1080,
+    "models": [
+      {
+        "type": "pilot",
+        "width": 251.1875,
+        "height": 255,
+        "bottom": 481.953125
+      },
+      {
+        "type": "geographer",
+        "width": 251.203125,
+        "height": 255,
+        "bottom": 481.953125
+      },
+      {
+        "type": "elisa-white",
+        "width": 251.1875,
+        "height": 255,
+        "bottom": 813.75
+      },
+      {
+        "type": "elisa-red",
+        "width": 251.203125,
+        "height": 255,
+        "bottom": 813.75
+      }
+    ]
+  },
+  {
+    "file": "pilot-desktop",
+    "width": 1920,
+    "height": 1080,
+    "models": [
+      {
+        "type": "pilot",
+        "width": 518.390625,
+        "height": 594,
+        "bottom": 876.265625
+      }
+    ]
+  },
+  {
+    "file": "geographer-desktop",
+    "width": 1920,
+    "height": 1080,
+    "models": [
+      {
+        "type": "geographer",
+        "width": 518.390625,
+        "height": 594,
+        "bottom": 927.375
+      }
+    ]
+  },
+  {
+    "file": "cast-mobile",
+    "width": 390,
+    "height": 667,
+    "models": [
+      {
+        "type": "pilot",
+        "width": 64.25,
+        "height": 80.03125,
+        "bottom": 129.0625
+      },
+      {
+        "type": "geographer",
+        "width": 64.25,
+        "height": 80.03125,
+        "bottom": 129.0625
+      },
+      {
+        "type": "elisa-white",
+        "width": 64.25,
+        "height": 80.03125,
+        "bottom": 237.84375
+      },
+      {
+        "type": "elisa-red",
+        "width": 64.25,
+        "height": 80.03125,
+        "bottom": 237.84375
+      }
+    ]
+  },
+  {
+    "file": "cast-landscape",
+    "width": 844,
+    "height": 390,
+    "models": [
+      {
+        "type": "pilot",
+        "width": 109.9375,
+        "height": 90,
+        "bottom": 160.890625
+      },
+      {
+        "type": "geographer",
+        "width": 109.9375,
+        "height": 90,
+        "bottom": 160.890625
+      },
+      {
+        "type": "elisa-white",
+        "width": 109.9375,
+        "height": 90,
+        "bottom": 278.640625
+      },
+      {
+        "type": "elisa-red",
+        "width": 109.9375,
+        "height": 90,
+        "bottom": 278.640625
+      }
+    ]
+  }
+]

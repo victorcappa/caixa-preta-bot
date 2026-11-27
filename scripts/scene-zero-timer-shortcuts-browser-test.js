@@ -146,13 +146,18 @@ try {
   for (const [name, previousState, action] of returnCases) {
     for (const key of ["ArrowLeft", "Shift+ArrowLeft"]) {
       await publish(previousState);
-      await sent(key, action, action === "unlock-rewind-boot" ? "/api/audience-warmup" : "/api/scene-zero");
-      if (name === "suitcases") assert.equal(actions.at(-1).stage, "participant", `${key} must return from suitcases to participant`);
+      await sent(key, action === "unlock-rewind-boot" ? action : "navigate", action === "unlock-rewind-boot" ? "/api/audience-warmup" : "/api/scene-zero");
+      if (action !== "unlock-rewind-boot") assert.equal(actions.at(-1).target,
+        action === "return-to-boot" ? "boot" : action === "return-to-warmup" ? "warmup"
+          : action === "set-stage" ? "participant" : "sound-check");
+      if (name === "suitcases") assert.equal(actions.at(-1).target, "participant", `${key} must return from suitcases to participant`);
     }
   }
   await publish(warmupTimer);
-  await sent("ArrowLeft", "return-to-sound-check", "/api/scene-zero");
-  await sent("Shift+ArrowLeft", "return-to-sound-check", "/api/scene-zero");
+  await sent("ArrowLeft", "navigate", "/api/scene-zero");
+  assert.equal(actions.at(-1).target, "sound-check");
+  await sent("Shift+ArrowLeft", "navigate", "/api/scene-zero");
+  assert.equal(actions.at(-1).target, "sound-check");
   const standby = fixture();
   standby.sceneZero.unlock.status = "STANDBY";
   await publish(standby);

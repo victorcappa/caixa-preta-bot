@@ -1,0 +1,74 @@
+{
+  "completeDecode": true,
+  "decodedFrames": 8411,
+  "expectedFrames": 8411,
+  "shots": [
+    {
+      "beat": 1,
+      "seconds": 24,
+      "file": "verification/frame-00.png"
+    },
+    {
+      "beat": 3,
+      "seconds": 53,
+      "file": "verification/frame-01.png"
+    },
+    {
+      "beat": 10,
+      "seconds": 130,
+      "file": "verification/frame-02.png"
+    },
+    {
+      "beat": 16,
+      "seconds": 196,
+      "file": "verification/frame-03.png"
+    },
+    {
+      "beat": 19,
+      "seconds": 229.3,
+      "file": "verification/frame-04.png"
+    },
+    {
+      "beat": 19,
+      "seconds": 234,
+      "file": "verification/frame-05.png"
+    },
+    {
+      "beat": 20,
+      "seconds": 253,
+      "file": "verification/frame-06.png"
+    },
+    {
+      "beat": 28,
+      "seconds": 330,
+      "file": "verification/frame-07.png"
+    }
+  ],
+  "audio": [
+    {
+      "name": "score",
+      "seconds": 10,
+      "meanDb": -35.8,
+      "maxDb": -23.6
+    },
+    {
+      "name": "archive",
+      "seconds": 83,
+      "meanDb": -17.2,
+      "maxDb": -7.6
+    },
+    {
+      "name": "matter",
+      "seconds": 229,
+      "meanDb": -33.1,
+      "maxDb": -19.5
+    },
+    {
+      "name": "tea",
+      "seconds": 325,
+      "meanDb": -25.3,
+      "maxDb": -14
+    }
+  ],
+  "sha256": "bdf5e758c1a4549e92a09c2300613b8e7da138f69a5bd18bb478460ef67396c6"
+}

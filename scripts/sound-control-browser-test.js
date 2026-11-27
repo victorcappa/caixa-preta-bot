@@ -1,5 +1,6 @@
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
+const BASE_URL = process.env.CAIXA_PRETA_URL || "http://localhost:3000";
 
 async function setRange(locator, value) {
   await locator.evaluate((input, nextValue) => {
@@ -24,7 +25,7 @@ async function main() {
   page.on("pageerror", (error) => consoleProblems.push(`pageerror: ${error.message}`));
 
   try {
-    await page.goto("http://localhost:3000/sound-control", { waitUntil: "domcontentloaded" });
+    await page.goto(`${BASE_URL}/sound-control`, { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "SOUND CONTROL" }).waitFor();
     await page.getByText("CONNECTED", { exact: true }).waitFor({ timeout: 10000 });
     assert.equal(

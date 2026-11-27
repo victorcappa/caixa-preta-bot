@@ -1,0 +1,81 @@
+[
+  {
+    "file": "artifacts/intro-game-5-final/video-01-abertura-alien-hand/a-caixa-preta-intro-game-5-dos-1080p.mp4",
+    "durationSeconds": 58.84,
+    "bytes": 5470468,
+    "lastFrameRGB": [
+      0,
+      0,
+      0
+    ],
+    "audio": [
+      {
+        "segment": "start",
+        "seconds": 0.5,
+        "rmsDb": -90.97
+      },
+      {
+        "segment": "start_cue",
+        "seconds": 55.38569999980926,
+        "rmsDb": -42.39
+      },
+      {
+        "segment": "blackout",
+        "seconds": 58.24,
+        "rmsDb": -240.0
+      }
+    ],
+    "fullDecodePassed": true
+  },
+  {
+    "file": "artifacts/intro-game-5-final/video-02-acromatopsia/a-caixa-preta-intro-game-5-acromatopsia-dos-1080p.mp4",
+    "durationSeconds": 6.499,
+    "bytes": 580164,
+    "lastFrameRGB": [
+      0,
+      0,
+      0
+    ],
+    "audio": [
+      {
+        "segment": "start",
+        "seconds": 0.5,
+        "rmsDb": -240.0
+      },
+      {
+        "segment": "start_cue",
+        "seconds": 3.0549000005722045,
+        "rmsDb": -42.42
+      },
+      {
+        "segment": "blackout",
+        "seconds": 5.899,
+        "rmsDb": -240.0
+      }
+    ],
+    "fullDecodePassed": true
+  },
+  {
+    "file": "artifacts/intro-game-5-final/video-03-demo-tea-for-two/a-caixa-preta-intro-game-5-demo-dos-1080p.mp4",
+    "durationSeconds": 37.12,
+    "bytes": 4241625,
+    "lastFrameRGB": [
+      0,
+      1,
+      1
+    ],
+    "audio": [
+      {
+        "segment": "start",
+        "seconds": 0.5,
+        "rmsDb": -27.06
+      },
+      {
+        "segment": "tea",
+        "seconds": 13.108199999809266,
+        "rmsDb": -22.92
+      }
+    ],
+    "fullDecodePassed": true
+  }
+]

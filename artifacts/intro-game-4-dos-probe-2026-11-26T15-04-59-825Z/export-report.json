@@ -1,0 +1,79 @@
+{
+  "file": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-4-dos-probe-2026-11-26T15-04-59-825Z/a-caixa-preta-intro-game-4-dos-1080p.mp4",
+  "route": "/intro-game-4",
+  "probe": true,
+  "durationSeconds": 17.500900000572205,
+  "syncSeconds": 1.48,
+  "leadSeconds": 1,
+  "transitions": [
+    {
+      "index": 0,
+      "seconds": 0
+    },
+    {
+      "index": 10,
+      "seconds": 2.5432000007629396
+    },
+    {
+      "index": 5,
+      "seconds": 5.943400000572205
+    },
+    {
+      "index": 13,
+      "seconds": 8.972200000762939
+    },
+    {
+      "index": 16,
+      "seconds": 11.659400000572205
+    }
+  ],
+  "endPhases": [
+    {
+      "phase": "ready",
+      "seconds": 11.659400000572205
+    },
+    {
+      "phase": "pressed",
+      "seconds": 13.06360000038147
+    },
+    {
+      "phase": "fading",
+      "seconds": 13.26310000038147
+    },
+    {
+      "phase": "blackout",
+      "seconds": 14.463400000572205
+    }
+  ],
+  "sha256": "26a475ffbbccd606dc0cee2de1f033ebfba43a21a55408a6474efc576894e58d",
+  "media": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "25/1"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "48000",
+        "channels": 2,
+        "r_frame_rate": "0/0"
+      },
+      {
+        "codec_name": "bin_data",
+        "codec_type": "data",
+        "r_frame_rate": "0/0"
+      }
+    ],
+    "format": {
+      "duration": "17.520000",
+      "size": "1666594"
+    }
+  }
+}

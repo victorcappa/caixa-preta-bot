@@ -43,20 +43,21 @@ export async function POST(request) {
   const job = showState.liveTraining.begin({ requestId, text, parentId: body.action === "alternatives" ? body.messageId : null });
   if (job.busy || job.error) return Response.json({ error: job.error || "Aguarde a resposta atual." }, { status: 409 });
   if (job.duplicate) return Response.json({ liveTraining: showState.privateSnapshot().liveTraining });
-  let buffer = "", timer;
+  let buffer = "", timer, sources = [];
+  const onSources = value => { sources = value; };
   const flush = () => { clearTimeout(timer); timer = null; if (buffer) showState.liveTraining.append(job, buffer); buffer = ""; };
   try {
     const current = showState.privateSnapshot();
     if (job.parentId) {
-      const alternatives = await generateLiveTrainingAlternatives({ state: current, parentId: job.parentId, signal: job.controller.signal });
-      showState.liveTraining.finish(job, { alternatives });
+      const alternatives = await generateLiveTrainingAlternatives({ state: current, parentId: job.parentId, signal: job.controller.signal, onSources });
+      showState.liveTraining.finish(job, { alternatives, sources });
     } else {
-      await streamLiveTrainingReply({ state: current, signal: job.controller.signal, onDelta: delta => {
+      await streamLiveTrainingReply({ state: current, signal: job.controller.signal, onSources, onDelta: delta => {
         buffer += delta;
         if (!timer) timer = setTimeout(flush, 50);
       } });
       flush();
-      showState.liveTraining.finish(job);
+      showState.liveTraining.finish(job, { sources });
     }
     return Response.json({ liveTraining: showState.privateSnapshot().liveTraining });
   } catch {

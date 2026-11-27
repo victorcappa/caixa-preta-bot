@@ -1,0 +1,49 @@
+{
+  "route": "/intro-game-5",
+  "probe": false,
+  "seconds": 50.04619999980927,
+  "transitions": [
+    {
+      "index": 0,
+      "seconds": 0
+    },
+    {
+      "index": 1,
+      "seconds": 11.414
+    },
+    {
+      "index": 2,
+      "seconds": 24.19079999923706
+    },
+    {
+      "index": 3,
+      "seconds": 32.96179999923706
+    },
+    {
+      "index": 4,
+      "seconds": 43.60419999980927
+    }
+  ],
+  "endPhases": [
+    {
+      "phase": "ready",
+      "seconds": 43.60419999980927
+    },
+    {
+      "phase": "pressed",
+      "seconds": 46.60739999961853
+    },
+    {
+      "phase": "fading",
+      "seconds": 46.80689999961853
+    },
+    {
+      "phase": "blackout",
+      "seconds": 48.008
+    }
+  ],
+  "outroPhases": [],
+  "rawVideo": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-5-revisao-02/video-01-abertura-alien-hand/capture/page@6b3d8ff406f6942804cf4bbd23ac57b4.webm",
+  "errors": [],
+  "writes": []
+}

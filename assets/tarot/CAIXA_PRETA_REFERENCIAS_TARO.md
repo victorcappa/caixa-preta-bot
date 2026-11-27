@@ -1,12 +1,13 @@
 ---
 titulo: "CAIXA PRETA — Arquivo de referências para o Tarô"
 subtitulo: "Memória, corpo, automação, queda, imagem, política, desigualdade, plataformas, repetição e alucinação"
-versao: "2.2 — 2026-10-16 (contexto político, financeiro e algorítmico pesquisado)"
+versao: "2.3 — 2026-11-13 (ciberataques e preparação civil sob demanda)"
 idioma: "pt-BR"
-uso: "Base de conhecimento e recuperação contextual (RAG) do chatbot em /treinamento"
+uso: "Base de conhecimento e recuperação contextual (RAG) do Tarô e do treino ao vivo"
 data_de_corte_para_noticias: "2026-10-15"
-pesquisa_complementar_verificada_em: "2026-10-16"
-escopo_da_revisao: "CP-48 a CP-59 e fontes E49 a E63; os recortes anteriores conservam sua data original."
+pesquisa_complementar_verificada_em: "2026-11-13"
+revisao_politica_verificada_em: "2026-10-16"
+escopo_da_revisao: "CP-60 a CP-61 e fontes E64 a E71; os recortes anteriores conservam sua data original."
 atualizacao_obrigatoria: "Revalidar fatos eleitorais, legislação e notícias antes de cada apresentação; os acontecimentos de 2026 podem mudar rapidamente."
 fontes_internas:
   - "Texto caixa preta.pdf — 34 páginas; rascunho parcial visualizado em 10/08/2026"
@@ -1029,6 +1030,38 @@ Esta parte acrescenta repertório aos núcleos anteriores. Cada bloco distingue 
 
 ---
 
+## [CP-60] Ciberataques e pandemia cibernética: infraestrutura, dados e efeitos fora da tela
+
+**Status:** PESQUISA DATADA; repertório sob demanda no Tarô e treino ao vivo. Usar brevemente quando a pergunta ou a conversa trouxer o assunto, sem iniciar boletim espontâneo.
+**Verificação:** 2026-11-13
+**Tags:** `ciberataques`, `pandemia cibernética`, `ataques cibernéticos`, `cyberattack`, `hackers`, `segurança digital`, `sabotagem`, `infraestrutura`, `internet`, `dados`, `apagão`, `dependência`
+**Conexões:** CP-20, CP-21, CP-54, CP-61.
+
+**França — fato em outubro, atribuição em novembro.** Em 10/11/2026, o governo francês atribuiu ao Irã ataques de 11–12/10 contra controles de refrigeração de mais de 700 estabelecimentos, com danos materiais, incêndios e perda de alimentos. É uma atribuição oficial francesa; a data do comunicado não é a data do ataque. [E64]
+
+**Norad, Noruega — descoberto em 30/10/2026.** O comunicado de 03/11, atualizado em 06/11, confirmou comprometimento de informações de candidaturas de pelo menos três organizações. Nomes e e-mails de 20.614 usuários podem ter sido acessados; isso não confirma vazamento de todos esses registros. O portal foi fechado e a autoria permanecia desconhecida naquela atualização. [E65]
+
+**Gibraltar — comunicado de 09/11/2026.** O governo relatou acesso não autorizado ao ambiente de nuvem, iniciado semanas antes, e suspensão de alguns serviços em 06/11 para investigação e proteção. O alcance de eventual acesso ou extração de dados ainda era investigado. Não apresentar essa suspensão preventiva como prova de destruição de bases nem de vazamento confirmado. [E66]
+
+**Associação e limite.** Um sistema digital pode afetar comida, serviços e confiança fora da tela; essa ponte é interpretação, não prova de uma campanha mundial coordenada. Recuperar um caso pertinente, com sua data e incerteza, sem detalhes de execução de ataques. Antes de dizer “agora”, “hoje” ou “nas últimas semanas”, revalidar: este é um recorte de outubro–novembro de 2026.
+
+## [CP-61] Kits de sobrevivência e emergência: 72 horas, uma semana e redes de cuidado
+
+**Status:** PESQUISA DATADA; referência breve sob demanda no Tarô e treino ao vivo. Preparação civil é recomendação preventiva, não previsão de catástrofe.
+**Verificação:** 2026-11-13
+**Tags:** `kit de sobrevivência`, `kit de emergência`, `governos`, `preparação civil`, `72 horas`, `três dias`, `uma semana`, `apagão`, `água`, `comida`, `energia`, `internet`, `cuidado`
+**Conexões:** CP-60, CP-21, CP-24.
+
+**Reino Unido — campanha de 22/10/2026.** Be Ready iniciou uma campanha de três anos, orientando preparação para três dias de interrupções de serviços como água, energia, telefone e internet. Exemplos: pequena reserva de água e alimentos duráveis e apoio a quem precisa de assistência. O comunicado menciona clima severo e atualiza conselhos anteriores; não anuncia desastre iminente. [E67]
+
+**Países Baixos — nova fase em 12/10/2026.** Denk vooruit reforçou preparação para 72 horas sem eletricidade, água e internet: kit, plano e conversa com familiares/vizinhos. Cita água, comida, medicamentos, alimentação de bebês/animais, powerbank e rádio; a nova etapa também pergunta quem cuida das crianças e de pessoas dependentes de elevador. [E68]
+
+**Noruega — campanha de 26/10 a 01/11/2026.** A semana de preparação tratou de falhas de telefonia móvel e internet. A recomendação doméstica de autonomia por uma semana não nasceu nesse período: foi ampliada de três dias para uma semana em maio de 2024. O material oficial relaciona preparação, suprimentos e ajuda mútua à prioridade dos serviços de emergência para quem não consegue se manter sem apoio. [E69] [E70] [E71]
+
+**Uso breve e limite.** Quando o assunto surgir, distinguir os prazos de cada país e combinar preparação material com cuidado coletivo. Não tratar “governos pediram kits” como ordem mundial uniforme nem como evidência de guerra, colapso ou ciberataque iminente; não afirmar que os ataques de CP-60 causaram essas campanhas. As datas são históricas e exigem nova consulta para afirmações sobre a situação atual.
+
+---
+
 # PARTE VI — REGRAS PARA A INTERPRETAÇÃO DO BOT
 
 ## [RAG-01] Recuperação com procedência
@@ -1237,8 +1270,19 @@ Fontes organizadas por confiabilidade e proximidade com os núcleos. Links consu
 - **[E62]** Ministério Público de Goiás — *MP/Gaeco denuncia 16 pessoas por fraudes em resultados de 13 partidas de futebol; 8 delas são do Campeonato Brasileiro da Série A* (denúncia sobre jogos de 2022 e 2023; conteúdo público indexado consultado): https://www.mpgo.mp.br/portal/noticia/mp-gaeco-denuncia-16-pessoas-por-fraudes-em-resultados-de-13-partidas-de-futebol-8-delas-sao-do-campeonato-brasileiro-da-serie-a
 - **[E63]** UNCTAD — *Technology and Innovation Report 2025: Inclusive Artificial Intelligence for Development* (resumo público indexado consultado; PDF integral não obtido nesta consulta): https://unctad.org/system/files/official-document/tir2025_en.pdf
 
+**Ciberataques e preparação civil — consulta em 13/11/2026**
+
+- **[E64]** Ministério da Europa e dos Assuntos Estrangeiros da França — *Declaration of attribution to Iran of cyber attacks against France*, 10/11/2026 (atribuição governamental; ataques de 11–12/10): https://www.diplomatie.gouv.fr/en/presse-et-ressources/decouvrir-et-informer/actualites/declaration-d-attribution-a-l-iran-de-cyberattaques-visant-la-france
+- **[E65]** Norad — *Norad targeted by cyberattack*, 03/11/2026, atualizado 06/11/2026 (descoberta em 30/10; distingue dados comprometidos de acesso possível): https://www.norad.no/en/news/news/2026/norad-targeted-by-cyberattack/
+- **[E66]** Governo de Gibraltar — *Government confirms cyber security incident contained following extensive security measures — 865/2026*, 09/11/2026 (investigação do ambiente de nuvem; suspensão de serviços em 06/11): https://www.gibraltar.gov.gi/press-releases/government-confirms-cyber-security-incident-contained-following-extensive-security-measures-8652026-12551
+- **[E67]** Cabinet Office / GOV.UK — *Households encouraged to take small, simple steps to stay prepared in an emergency*, 22/10/2026 (campanha Be Ready; três dias): https://www.gov.uk/government/news/households-encouraged-to-take-small-simple-steps-to-stay-prepared-in-an-emergency
+- **[E68]** Rijksoverheid — *Nieuwe Denk vooruit campagne om extra aandacht te vragen om voor te bereiden op noodsituatie*, 12/10/2026 (72 horas, kit, plano e rede de apoio): https://www.rijksoverheid.nl/actueel/nieuws/2026/10/12/nieuwe-denk-vooruit-campagne-om-extra-aandacht-te-vragen-om-voor-te-bereiden-op-noodsituatie
+- **[E69]** DSB, Noruega — *Egenberedskapsuka*, atualizado 15/10/2026 (semana 44, a partir de 26/10; tema telefonia móvel/internet): https://www.dsb.no/egenberedskapsuka/
+- **[E70]** DSB, Noruega — *Self-preparedness* (histórico: recomendação de uma semana desde maio de 2024; consultado em 13/11/2026): https://www.dsb.no/en/egenberedskapsuka/Self-preparedness/
+- **[E71]** DSB, Noruega — *How to contribute to Norway’s emergency preparedness* (orientação de uma semana e prioridade às pessoas que precisam de apoio; consultado em 13/11/2026): https://www.dsb.no/en/Safe-everyday-life/Self-preparedness/How-to-contribute-to-Norway_78s-emergency-preparedness2/
+
 # ATUALIZAÇÃO NECESSÁRIA ANTES DE USAR COMO FONTE CANÔNICA
 
 O roteiro consultado é um **rascunho parcial de agosto de 2026**. Sua CENA 8, a CENA 9 e o futuro ato 2 são descritos como desenvolvimento, testes ou ideias. O roteiro de operação também registra uma configuração de jogos e efeitos de ensaio, que pode ter sido alterada no repositório desde então. **Não tenho acesso direto à versão atual do repositório nesta edição.** Antes da importação definitiva, o sistema deve comparar os nomes de cenas, o elenco, o texto final, a posição do prólogo de Tarô e o final holográfico com o roteiro atual, preservando as diferenças e as fontes.
 
-**Proposta de indexação:** dividir pelos cabeçalhos `[CP-01]` até `[CP-59]` (CP-26 a CP-47: interpretações editoriais dos arcanos; CP-48 a CP-59: complemento político pesquisado em 16/10/2026) e `[RAG-01]` até `[RAG-07]`; salvar cada segmento com campos `id`, `titulo`, `status`, `tags`, `fonte_interna`, `fontes_externas`, `arcanos`, `texto`, `versao`, `verificacao`. Tratar perguntas e associações como material criativo, não como citações. Recuperar poucos segmentos pertinentes por interação para manter baixo custo de tokens.
+**Proposta de indexação:** dividir pelos cabeçalhos `[CP-01]` até `[CP-61]` (CP-26 a CP-47: interpretações editoriais dos arcanos; CP-48 a CP-59: complemento político pesquisado em 16/10/2026; CP-60 a CP-61: ciberataques e preparação civil consultados em 13/11/2026) e `[RAG-01]` até `[RAG-07]`; salvar cada segmento com campos `id`, `titulo`, `status`, `tags`, `fonte_interna`, `fontes_externas`, `arcanos`, `texto`, `versao`, `verificacao`. Tratar perguntas e associações como material criativo, não como citações. Recuperar poucos segmentos pertinentes por interação para manter baixo custo de tokens.

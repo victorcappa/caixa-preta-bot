@@ -1,0 +1,106 @@
+{
+  "route": "/intro-game-3",
+  "probe": false,
+  "seconds": 280.75219999980925,
+  "transitions": [
+    {
+      "index": 0,
+      "seconds": 0
+    },
+    {
+      "index": 1,
+      "seconds": 8.966800000190736
+    },
+    {
+      "index": 2,
+      "seconds": 23.33389999961853
+    },
+    {
+      "index": 3,
+      "seconds": 40.41819999980927
+    },
+    {
+      "index": 4,
+      "seconds": 50.85580000019073
+    },
+    {
+      "index": 5,
+      "seconds": 59.3125
+    },
+    {
+      "index": 6,
+      "seconds": 69.16519999980926
+    },
+    {
+      "index": 7,
+      "seconds": 81.04930000019074
+    },
+    {
+      "index": 8,
+      "seconds": 91.09369999980926
+    },
+    {
+      "index": 9,
+      "seconds": 104.3985
+    },
+    {
+      "index": 10,
+      "seconds": 113.74810000038147
+    },
+    {
+      "index": 11,
+      "seconds": 125.75869999980927
+    },
+    {
+      "index": 12,
+      "seconds": 138.60430000019073
+    },
+    {
+      "index": 13,
+      "seconds": 147.48930000019072
+    },
+    {
+      "index": 14,
+      "seconds": 155.26019999980926
+    },
+    {
+      "index": 15,
+      "seconds": 170.62810000038147
+    },
+    {
+      "index": 16,
+      "seconds": 188.27569999980926
+    },
+    {
+      "index": 17,
+      "seconds": 198.28160000038147
+    },
+    {
+      "index": 18,
+      "seconds": 208.0115
+    },
+    {
+      "index": 19,
+      "seconds": 229.29810000038148
+    },
+    {
+      "index": 20,
+      "seconds": 239.02469999980926
+    },
+    {
+      "index": 21,
+      "seconds": 246.55019999980925
+    },
+    {
+      "index": 22,
+      "seconds": 256.8371000003815
+    },
+    {
+      "index": 23,
+      "seconds": 264.7638999996185
+    }
+  ],
+  "rawVideo": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-3-dos-2026-11-26T01-24-58-638Z/capture/page@4b3b4496abca7f0c30a704ae1a98b237.webm",
+  "errors": [],
+  "writes": []
+}

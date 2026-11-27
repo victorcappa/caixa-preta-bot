@@ -1,0 +1,28 @@
+{
+  "file": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-2-dos-2026-11-25T23-48-11-737Z/a-caixa-preta-intro-game-2-dos-audio-corrigido-1080p.mp4",
+  "originalCapture": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-2-dos-2026-11-25T23-48-11-737Z/a-caixa-preta-intro-game-2-dos-1080p.mp4",
+  "sha256": "dd9b7ff6d779af5c81d5777b40549470195bbaa96ae81ba32af936d37acefac3",
+  "repair": {
+    "captureDropout": [
+      101.6,
+      101.7
+    ],
+    "replacement": [
+      101.56,
+      101.74
+    ],
+    "source": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/assets/audios/thomas-edson.mp3",
+    "sourceRange": [
+      19.381,
+      19.561
+    ],
+    "sourceGain": 0.354,
+    "crossfadeSeconds": 0.02,
+    "alignmentCorrelationBefore": 0.9947,
+    "alignmentCorrelationAfter": 0.9962
+  },
+  "videoCopied": true,
+  "superseded": true,
+  "reason": "Comparison confirmed a quiet passage in the original recording. Deliver the unchanged capture with corrected transitions.",
+  "deliverable": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-2-dos-2026-11-25T23-48-11-737Z/a-caixa-preta-intro-game-2-dos-1080p.mp4"
+}

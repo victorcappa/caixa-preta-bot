@@ -5,18 +5,19 @@ import { currentSession, sameOrigin } from "@/lib/tarot/http";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export async function GET() {
-  if (showState.tarotController?.version !== 9) return Response.json({ error: "Reinicie o servidor local para carregar esta versão do treinamento; a sessão atual foi preservada." }, { status: 503 });
+  if (showState.tarotController?.version !== 13) return Response.json({ error: "Reinicie o servidor local para carregar esta versão do treinamento; a sessão atual foi preservada." }, { status: 503 });
   const state = showState.privateSnapshot();
   return Response.json({ tarot: state.tarot, sessionId: state.reliability.sessionId,
     history: state.conversation.filter((m) => m.source?.startsWith("tarot-")).slice(-50) }, { headers: { "Cache-Control": "no-store" } });
 }
 export async function POST(request) {
-  if (showState.tarotController?.version !== 9) return Response.json({ error: "TAROT_RUNTIME_RESTART_REQUIRED" }, { status: 503 });
+  if (showState.tarotController?.version !== 13) return Response.json({ error: "TAROT_RUNTIME_RESTART_REQUIRED" }, { status: 503 });
   if (!sameOrigin(request)) return Response.json({ error: "ORIGIN_NOT_ALLOWED" }, { status: 403 });
   const body = await request.json().catch(() => null);
   if (!currentSession(body)) return Response.json({ error: "TAROT_SESSION_CHANGED" }, { status: 409 });
   const { action, ...data } = body;
   try {
+    if (data.readingMode && !["start","release-camera","final-settings","final-coverage-reset"].includes(action) && data.readingMode !== (showState.privateSnapshot().tarot.readingMode||"training")) throw new Error("TAROT_READING_MODE_CHANGED");
     if (action === "ask" || action === "analyze") {
       if (action === "analyze" && data.cardId !== undefined && data.cardId !== showState.privateSnapshot().tarot.currentCard?.id) throw new Error("TAROT_CARD_CHANGED");
       const question = action === "ask" && typeof data.question === "string" ? data.question.trim().slice(0, 4000) : "";
@@ -44,7 +45,7 @@ export async function POST(request) {
     if (action === "end") {
       const result = showState.controlTarot("end");
       for (const window of Object.values(showState.snapshot().projection.windows || {})) {
-        if (window.connected && window.currentPath?.split("?")[0] === "/treinamento") showState.navigateProjectionWindow({ id: window.id, path: "/" });
+        if (window.connected && ["/treinamento","/taro-final"].includes(window.currentPath?.split("?")[0])) showState.navigateProjectionWindow({ id: window.id, path: "/" });
       }
       return Response.json(result);
     }

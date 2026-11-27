@@ -1,0 +1,48 @@
+{
+  "route": "/intro-game-4",
+  "probe": true,
+  "seconds": 16.500900000572205,
+  "transitions": [
+    {
+      "index": 0,
+      "seconds": 0
+    },
+    {
+      "index": 10,
+      "seconds": 2.5432000007629396
+    },
+    {
+      "index": 5,
+      "seconds": 5.943400000572205
+    },
+    {
+      "index": 13,
+      "seconds": 8.972200000762939
+    },
+    {
+      "index": 16,
+      "seconds": 11.659400000572205
+    }
+  ],
+  "endPhases": [
+    {
+      "phase": "ready",
+      "seconds": 11.659400000572205
+    },
+    {
+      "phase": "pressed",
+      "seconds": 13.06360000038147
+    },
+    {
+      "phase": "fading",
+      "seconds": 13.26310000038147
+    },
+    {
+      "phase": "blackout",
+      "seconds": 14.463400000572205
+    }
+  ],
+  "rawVideo": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-4-dos-probe-2026-11-26T15-04-59-825Z/capture/page@956ab72fd89ec91b1b5be1d3d67f87fe.webm",
+  "errors": [],
+  "writes": []
+}

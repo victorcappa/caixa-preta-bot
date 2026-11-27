@@ -1,0 +1,977 @@
+{
+  "source": "https://docs.google.com/document/d/12cPfZNErr-A-4IUwUgtXLuOPYzoiF59UsciKlGRVEfQ",
+  "documentId": "12cPfZNErr-A-4IUwUgtXLuOPYzoiF59UsciKlGRVEfQ",
+  "revisionId": "AHj4eMTkOkg1HgCGt-i7-fXKRCU5inmi-BrX0ozn2hFCEAs1BwAztGj1ZefJu6sfRpyc3pz0rO1WSWZCZcCyi63PAsnR3WDtUzxY-4BnQ4o",
+  "paragraphs": [
+    {
+      "tab": "Tab 1",
+      "start": 1,
+      "end": 40,
+      "runs": [
+        {
+          "text": "A Caixa Preta — Cinemática de abertura\n",
+          "strike": true
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 40,
+      "end": 76,
+      "runs": [
+        {
+          "text": "BLACK BOX — WORLD 01 - DEMO VERSION\n",
+          "strike": true
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 76,
+      "end": 77,
+      "runs": [
+        {
+          "text": "\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 77,
+      "end": 85,
+      "runs": [
+        {
+          "text": "A ILHA \n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 85,
+      "end": 165,
+      "runs": [
+        {
+          "text": "Em 1940, o escritor argentino Adolfo Bioy Casares publicou A invenção de Morel.\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 165,
+      "end": 330,
+      "runs": [
+        {
+          "text": "Na novela, um cientista de nome Morel, desenvolve uma máquina capaz de registrar e reproduzir a existência sensível dos corpos, numa espécie de holografia integral.\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 330,
+      "end": 526,
+      "runs": [
+        {
+          "text": "Morel registr",
+          "strike": false
+        },
+        {
+          "text": "a em imagens",
+          "strike": false,
+          "highlight": {
+            "green": 1
+          }
+        },
+        {
+          "text": " os últimos dias de um grupo de pessoas numa ilha. Sem saber, elas trocarão suas vidas pela eternidade, já que o processo de gravação implica a morte dos corpos físicos. \n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 526,
+      "end": 680,
+      "runs": [
+        {
+          "text": "A sobreposição entre o mundo físico e o mundo registrado pela máquina produz estranhos fenômenos. Por vezes, é possível ver dois sóis e duas luas no céu.\n",
+          "strike": true,
+          "highlight": {
+            "red": 1,
+            "green": 1
+          }
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 680,
+      "end": 818,
+      "runs": [
+        {
+          "text": "Os mortos continuam a conversar, dançar e ouvir música, repetindo indefinidamente os mesmos acontecimentos, sem saber que estão mortos. ",
+          "strike": true,
+          "highlight": {
+            "red": 1,
+            "green": 1
+          }
+        },
+        {
+          "text": " \n",
+          "strike": true
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 818,
+      "end": 878,
+      "runs": [
+        {
+          "text": "[",
+          "strike": true,
+          "highlight": {
+            "green": 1,
+            "blue": 1
+          }
+        },
+        {
+          "text": "Os mortos repetem seus gestos sem saber que estão mortos.]\n",
+          "strike": false,
+          "highlight": {
+            "green": 1,
+            "blue": 1
+          }
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 878,
+      "end": 949,
+      "runs": [
+        {
+          "text": "A ilha em que você está prestes a entrar é inspirada na ilha de Morel.\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 949,
+      "end": 974,
+      "runs": [
+        {
+          "text": "CARREGANDO TERRITÓRIO...\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 974,
+      "end": 988,
+      "runs": [
+        {
+          "text": "AUDIO ARCHIVE\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 988,
+      "end": 1088,
+      "runs": [
+        {
+          "text": "1878 O que vocês estão ouvindo é uma das mais antigas gravações fonográficas de que se tem notícia.\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 1088,
+      "end": 1217,
+      "runs": [
+        {
+          "text": "Em 1878, Thomas Edison publicou um artigo sobre o futuro do fonógrafo, no qual imaginava as possíveis aplicações de seu invento.\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 1217,
+      "end": 1315,
+      "runs": [
+        {
+          "text": "Entre elas, a possibilidade do fonógrafo preservar as vozes e as últimas palavras dos moribundos.\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 1315,
+      "end": 1433,
+      "runs": [
+        {
+          "text": "Uma vez registrada, a voz poderia sobreviver ao corpo que a produziu e ser reproduzida um número indefinido de vezes.\n",
+          "strike": true,
+          "highlight": {
+            "red": 1,
+            "green": 1
+          }
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 1433,
+      "end": 1455,
+      "runs": [
+        {
+          "text": "WORLD 01 — CHARACTERS\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 1455,
+      "end": 1540,
+      "runs": [
+        {
+          "text": "Na nossa ilha, assim como na ilha de Morel, coexistem corpos materiais e imateriais.\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 1540,
+      "end": 1593,
+      "runs": [
+        {
+          "text": "Nem todos os habitantes sabem a que mundo pertencem.\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 1593,
+      "end": 1619,
+      "runs": [
+        {
+          "text": "CARREGANDO PERSONAGENS...\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 1619,
+      "end": 1632,
+      "runs": [
+        {
+          "text": "CHARACTER 01\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 1632,
+      "end": 1641,
+      "runs": [
+        {
+          "text": "O PILOTO\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 1641,
+      "end": 1676,
+      "runs": [
+        {
+          "text": "Condição | Consciência da condição\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 1676,
+      "end": 1693,
+      "runs": [
+        {
+          "text": "Morto | Negativa\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 1693,
+      "end": 1719,
+      "runs": [
+        {
+          "text": "Memória | Estado corporal\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 1719,
+      "end": 1741,
+      "runs": [
+        {
+          "text": "Corrompida | Instável\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 1741,
+      "end": 1851,
+      "runs": [
+        {
+          "text": "Após sofrer um acidente aéreo, o Piloto encontra-se numa ilha. Não sabe como chegou ali. Não sabe que morreu.\n",
+          "strike": true,
+          "highlight": {
+            "red": 1,
+            "green": 1
+          }
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 1851,
+      "end": 1996,
+      "runs": [
+        {
+          "text": "Seu sistema de memória apresenta falhas que se manifestam através de sucessivos distúrbios da percepção corporal, denominados bugs",
+          "strike": false
+        },
+        {
+          "text": " sinestésicos",
+          "strike": false,
+          "highlight": {
+            "red": 0.2901961,
+            "green": 0.5254902,
+            "blue": 0.9098039
+          }
+        },
+        {
+          "text": ".\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 1996,
+      "end": 2092,
+      "runs": [
+        {
+          "text": "A cada novo bug, o Piloto deverá reconfigurar sua relação com o próprio corpo. MISSÃO PRINCIPAL\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2092,
+      "end": 2153,
+      "runs": [
+        {
+          "text": "Descobrir o que aconteceu. ",
+          "strike": false
+        },
+        {
+          "text": "E se libertar do corpo material. \n",
+          "strike": false,
+          "highlight": {
+            "green": 1,
+            "blue": 1
+          }
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2153,
+      "end": 2177,
+      "runs": [
+        {
+          "text": "PILOT — LEVEL SELECTION\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2177,
+      "end": 2190,
+      "runs": [
+        {
+          "text": "DEMO VERSION\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2190,
+      "end": 2220,
+      "runs": [
+        {
+          "text": "01 / UNLOCKED | 02 / UNLOCKED\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2220,
+      "end": 2260,
+      "runs": [
+        {
+          "text": "ALIEN HAND ou GHOST HAND ",
+          "strike": false,
+          "highlight": {
+            "green": 1
+          }
+        },
+        {
+          "text": "| CHROMATOPSIA\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2260,
+      "end": 2286,
+      "runs": [
+        {
+          "text": "03 / LOCKED | 04 / LOCKED\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2286,
+      "end": 2322,
+      "runs": [
+        {
+          "text": "NEURAL OVERLOAD | DEMATERIALIZATION\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2322,
+      "end": 2465,
+      "runs": [
+        {
+          "text": "LEVEL 01 — Síndrome da mão alienígena. Uma parte do corpo deixa de ser reconhecida como própria. Transformação: perda da integridade corporal.\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2465,
+      "end": 2638,
+      "runs": [
+        {
+          "text": "LEVEL 02 — Alteração da percepção cromática As cores do mundo deixam de corresponder às informações armazenadas na memória. Transformação: perda da estabilidade perceptiva.\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2638,
+      "end": 2694,
+      "runs": [
+        {
+          "text": "Os níveis 03 e 04 não estão disponíveis na versão demo.\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2694,
+      "end": 2718,
+      "runs": [
+        {
+          "text": "2 OF 4 LEVELS AVAILABLE\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2718,
+      "end": 2738,
+      "runs": [
+        {
+          "text": "PILOT — BODY STATUS\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2738,
+      "end": 2749,
+      "runs": [
+        {
+          "text": "MATTER BAR\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2749,
+      "end": 2763,
+      "runs": [
+        {
+          "text": "LEVEL 01 100%\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2763,
+      "end": 2776,
+      "runs": [
+        {
+          "text": "LEVEL 02 70%\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2776,
+      "end": 2789,
+      "runs": [
+        {
+          "text": "LEVEL 03 35%\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2789,
+      "end": 2801,
+      "runs": [
+        {
+          "text": "LEVEL 04 0%\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2801,
+      "end": 2814,
+      "runs": [
+        {
+          "text": "CHARACTER 02\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2814,
+      "end": 2825,
+      "runs": [
+        {
+          "text": "A GEÓGRAFA\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2825,
+      "end": 2846,
+      "runs": [
+        {
+          "text": "Formação | Ocupações\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2846,
+      "end": 2877,
+      "runs": [
+        {
+          "text": "Geografia | Gamer / Dominatrix\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2877,
+      "end": 2913,
+      "runs": [
+        {
+          "text": "Habilidade especial | Especialidade\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2913,
+      "end": 2948,
+      "runs": [
+        {
+          "text": "Mediunidade | Corpos e territórios\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 2948,
+      "end": 3162,
+      "runs": [
+        {
+          "text": "Descendente da pajelança marajoara e formada em Geografia, ela possui um profundo conhecimento do território. Diante da desvalorização da pesquisa científica no Brasil, desenvolveu outras atividades profissionais.\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 3162,
+      "end": 3255,
+      "runs": [
+        {
+          "text": "Hoje, interage com corpos em diferentes regimes de existência:",
+          "strike": false,
+          "highlight": {
+            "green": 1,
+            "blue": 1
+          }
+        },
+        {
+          "text": " é gamer, dominatrix e médium.\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 3255,
+      "end": 3370,
+      "runs": [
+        {
+          "text": "Suas três atividades têm algo em comum: a capacidade de interagir com corpos em diferentes regimes de existência. ",
+          "strike": true,
+          "highlight": {
+            "red": 1,
+            "green": 1
+          }
+        },
+        {
+          "text": "\n",
+          "strike": false,
+          "highlight": {
+            "red": 1,
+            "green": 1
+          }
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 3370,
+      "end": 3551,
+      "runs": [
+        {
+          "text": "Através do console, manipula corpos digitais. Através das práticas de dominação, interage com corpos físicos. Através da mediunidade, estabelece comunicação com corpos imateriais. \n",
+          "strike": true,
+          "highlight": {
+            "red": 1,
+            "green": 1
+          }
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 3551,
+      "end": 3552,
+      "runs": [
+        {
+          "text": "\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 3552,
+      "end": 3573,
+      "runs": [
+        {
+          "text": "HABILIDADE PRINCIPAL\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 3573,
+      "end": 3629,
+      "runs": [
+        {
+          "text": "Operar entre diferentes regimes de existência corporal.\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 3629,
+      "end": 3650,
+      "runs": [
+        {
+          "text": "BLACK BOX — WORLD 01\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 3650,
+      "end": 3677,
+      "runs": [
+        {
+          "text": "Tea for Two AUDIO LOOP — ∞\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 3677,
+      "end": 3779,
+      "runs": [
+        {
+          "text": "Na ilha de Morel, assim como na nossa, um fonógrafo toca indefinidamente a mesma música: Tea for Two.\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 3779,
+      "end": 3842,
+      "runs": [
+        {
+          "text": "Sua repetição dá notícias de uma estranha forma de eternidade.\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 3842,
+      "end": 3906,
+      "runs": [
+        {
+          "text": "GAME START Começa a tocar Tea for Two. Entrada das personagens.\n",
+          "strike": false
+        }
+      ]
+    },
+    {
+      "tab": "Tab 1",
+      "start": 3906,
+      "end": 3907,
+      "runs": [
+        {
+          "text": "\n",
+          "strike": false
+        }
+      ]
+    }
+  ],
+  "comments": [
+    {
+      "id": "doco.sKguTyDcnexC2uAuCbqYXA",
+      "content": "Vc nao acha qye tem que ter alguma menção a acidente? Eu entendi que esse era o plano mais basal que as p3ssoas estão se sentindo falta.. achdente, ilha, ao menos..talvez o nao sabe que morreu só pode ficar em suspenso",
+      "quoted": "Ap&#243;s sofrer um acidente a&#233;reo, o Piloto encontra-se numa ilha. N&#227;o sabe como chegou ali. N&#227;o sabe que morreu.",
+      "resolved": false,
+      "createdTime": "2026-11-25T23:06:15.225Z",
+      "replies": []
+    },
+    {
+      "id": "doco.d4i9YsJa5zSli_B31Y8Grw",
+      "content": "Essa frase ta estranha pq repete mortos e mortos",
+      "quoted": "Os mortos repetem seus gestos sem saber que est&#227;o mortos.]",
+      "resolved": false,
+      "createdTime": "2026-11-25T23:04:34.309Z",
+      "replies": []
+    },
+    {
+      "id": "doco.H5nvarvEvvCQrShgq8TU1A",
+      "content": "acho que já está dito de alguma forma nas entrelinhas",
+      "quoted": "Atrav&#233;s do console, manipula corpos digitais. Atrav&#233;s das pr&#225;ticas de domina&#231;&#227;o, interage com corpos f&#237;sicos. Atrav&#233;s da mediunidade, estabelece comunica&#231;&#227;o com corpos imateriais.",
+      "resolved": false,
+      "createdTime": "2026-11-25T22:56:40.438Z",
+      "replies": []
+    },
+    {
+      "id": "doco.W_ibz7rS_VttUg6rsmdbpg",
+      "content": "puxei pra cá",
+      "quoted": "Hoje, interage com corpos em diferentes regimes de exist&#234;ncia:",
+      "resolved": false,
+      "createdTime": "2026-11-25T22:55:45.793Z",
+      "replies": []
+    },
+    {
+      "id": "doco.paMNjbkUG863J8eUg1TZ6Q",
+      "content": "troquei indígena por \"pajelança marajoara\"; acho que fica melhor situado",
+      "quoted": "a pajelan&#231;a marajoara",
+      "resolved": false,
+      "createdTime": "2026-11-25T22:54:17.480Z",
+      "replies": []
+    },
+    {
+      "id": "doco.6nDe2tGND0MsW8wnmOWd5w",
+      "content": "conferir se será utillizado esse termo ou outro",
+      "quoted": "LEVEL 01 — S&#237;ndrome da m&#227;o alien&#237;gena. Uma parte do corpo deixa de ser reconhecida como pr&#243;pria. Transforma&#231;&#227;o: perda da integridade corporal.",
+      "resolved": false,
+      "createdTime": "2026-11-25T22:52:46.189Z",
+      "replies": []
+    },
+    {
+      "id": "doco.GqPBiFauyQi1w7gBkCbSww",
+      "content": "Janaaaa. aqui eu acho que ele tem dois  bugs no mesmo (mão fantasma e mão alienigena), mas a gente pode compilar os dois em um só pra ficar mais clean. na síndrome da mão fantasma, a mão não existe fisicamente, mas o cérebro continua enviando ou interpretando sinais sensoriais e de dor como se ela estivesse lá (é o exemplo que a isa usa). na síndrome da mão alienígena, a mão existe fisicamente, mas realiza movimentos involuntários e aparentemente intencionais sem o controle consciente da pessoa; eu fico achando que aaqui pode ser uma mistura dos dois conceitos",
+      "quoted": "ALIEN HAND",
+      "resolved": false,
+      "createdTime": "2026-11-25T22:51:23.598Z",
+      "replies": [
+        "o alien dá uma sensação de estranhamento, alteridade; ,as a ideia de fantasma é legal tb (algo inexistente e morto que tá ali em alguma presença)"
+      ]
+    },
+    {
+      "id": "doco.L-z9xN1w0VaBzNUf3mdiDg",
+      "content": "adicionei",
+      "quoted": "se libertar do corpo material.",
+      "resolved": false,
+      "createdTime": "2026-11-25T22:48:00.522Z",
+      "replies": []
+    },
+    {
+      "id": "doco.G4J6MDkpBqJMZJa9SVbCVA",
+      "content": "aqui troquei \"cinestésicos\" por \"sinestésicos\"",
+      "quoted": "sinest&#233;sicos",
+      "resolved": false,
+      "createdTime": "2026-11-25T22:47:48.237Z",
+      "replies": []
+    },
+    {
+      "id": "doco.wmxvLP-oJa9O-rmm-4qvqA",
+      "content": "acho que fica redundante com as falas do piloto que duvidam se como ele chegou ali; já está dado a coisa da ilha como gravação e o fato dele estar  morto",
+      "quoted": "Ap&#243;s sofrer um acidente a&#233;reo, o Piloto encontra-se numa ilha. N&#227;o sabe como chegou ali. N&#227;o sabe que morreu.",
+      "resolved": false,
+      "createdTime": "2026-11-25T22:46:49.650Z",
+      "replies": []
+    },
+    {
+      "id": "doco.k6Ot6Sq0kQ18ScP_dVsfVw",
+      "content": "sugestão de corte",
+      "quoted": "A sobreposi&#231;&#227;o entre o mundo f&#237;sico e o mundo registrado pela m&#225;quina produz estranhos fen&#244;menos. Por vezes, &#233; poss&#237;vel ver dois s&#243;is e duas luas no c&#233;u.\nOs mortos continuam a conversar, dan&#231;ar e ouvir m&#250;sica, repetindo indefinidamente os mesmos acontecimentos, sem saber que est&#227;o mortos.",
+      "resolved": false,
+      "createdTime": "2026-11-25T22:44:40.937Z",
+      "replies": []
+    },
+    {
+      "id": "doco.ZafRlzuTqYDaOKkE86N9ZA",
+      "content": "sugestão de corte",
+      "quoted": "Uma vez registrada, a voz poderia sobreviver ao corpo que a produziu e ser reproduzida um n&#250;mero indefinido de vezes.",
+      "resolved": false,
+      "createdTime": "2026-11-25T22:44:26.373Z",
+      "replies": []
+    },
+    {
+      "id": "doco.0xyVWD7zMAQsaZ91mYYLWg",
+      "content": "retomei a palavra \"fonógrafo\" na frase",
+      "quoted": "do fon&#243;grafo",
+      "resolved": false,
+      "createdTime": "2026-11-25T22:43:58.362Z",
+      "replies": []
+    },
+    {
+      "id": "doco.59FbPdHCiyv48zg5Qf6jug",
+      "content": "inseri, acho que é uma novela",
+      "quoted": "Na novela",
+      "resolved": false,
+      "createdTime": "2026-11-25T22:42:27.465Z",
+      "replies": []
+    },
+    {
+      "id": "doco.s3S6V9NojcKs-JRRc-ik0g",
+      "content": "resumi a frase anterior nesse trecho aqui;",
+      "quoted": "[Os mortos repetem seus gestos sem saber que est&#227;o mortos.]",
+      "resolved": false,
+      "createdTime": "2026-11-25T22:42:07.849Z",
+      "replies": []
+    },
+    {
+      "id": "doco.uZfE4_nqv2Aek9-6O0xhrw",
+      "content": "isso aqui acho desnecessário e didático; como o texto da isa vai mencionar os dois sóis como hipótese de uma réplica acho bom o suficiente",
+      "quoted": "A sobreposi&#231;&#227;o entre o mundo f&#237;sico e o mundo registrado pela m&#225;quina produz estranhos fen&#244;menos. Por vezes, &#233; poss&#237;vel ver dois s&#243;is e duas luas no c&#233;u.",
+      "resolved": false,
+      "createdTime": "2026-11-25T22:38:52.490Z",
+      "replies": []
+    },
+    {
+      "id": "doco.blyclv8tchu765UUUFXt2Q",
+      "content": "inseri pra dar a dimensão que o registro é um registro de imagem",
+      "quoted": "em imagens",
+      "resolved": false,
+      "createdTime": "2026-11-25T22:38:04.470Z",
+      "replies": []
+    }
+  ],
+  "userDecisions": {
+    "pilot": "Acidente e ilha, sem a frase de revelação da morte, conforme o comentário mais recente.",
+    "level01": "GHOST HAND"
+  },
+  "interpretation": {
+    "strikethrough": "Cortes aplicados na versão 3.",
+    "deadRepetition": "Eles repetem seus gestos sem saber que estão mortos.",
+    "level01Description": "Mão ausente ainda percebida como parte do corpo, conforme comentário sobre mão fantasma."
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "file": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-2-dos-2026-11-25T23-48-11-737Z/a-caixa-preta-intro-game-2-dos-1080p.mp4",
+  "sha256": "511a641ad56de78baef1e8d568034b12c75d6933850a6401d981ece662b85dca",
+  "ok": true,
+  "transitionSilencesAtLeast80msBelowMinus65Db": 0,
+  "transitions": [
+    {
+      "scene": 6,
+      "time": 82.117,
+      "minimum20msRmsDb": -49.20840835571289
+    },
+    {
+      "scene": 10,
+      "time": 124.5395999994278,
+      "minimum20msRmsDb": -32.518798828125
+    },
+    {
+      "scene": 28,
+      "time": 322.41580000019076,
+      "minimum20msRmsDb": -40.65375518798828
+    }
+  ],
+  "quietOriginalRecording": {
+    "videoRange": [
+      101.6,
+      101.7
+    ],
+    "source": "assets/audios/thomas-edson.mp3",
+    "sourceRange": [
+      19.421,
+      19.521
+    ],
+    "playbackGain": 0.3575,
+    "alignmentCorrelationBefore": 0.9947,
+    "alignmentCorrelationAfter": 0.9962,
+    "note": "Quiet passage in the original recording; original MP4 audio preserved."
+  },
+  "fullDecode": {
+    "completeDecode": true,
+    "frames": 8460,
+    "sha256": "511a641ad56de78baef1e8d568034b12c75d6933850a6401d981ece662b85dca"
+  }
+}

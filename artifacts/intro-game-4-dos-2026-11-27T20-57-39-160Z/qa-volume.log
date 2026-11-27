@@ -1,0 +1,91 @@
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'artifacts/intro-game-4-dos-2026-11-27T20-57-39-160Z/a-caixa-preta-intro-game-4-dos-1080p.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    title           : A Ilha - Intro 04
+    encoder         : Lavf63.1.102
+  Duration: 00:03:23.37, start: 0.000000, bitrate: 920 kb/s
+  Chapters:
+    Chapter #0:0: start 0.000000, end 0.000000
+      Metadata:
+        title           : A ILHA
+    Chapter #0:1: start 0.000000, end 70.470000
+      Metadata:
+        title           : A ILHA
+    Chapter #0:2: start 70.470000, end 102.234000
+      Metadata:
+        title           : ARCHIVES
+    Chapter #0:3: start 102.234000, end 125.444000
+      Metadata:
+        title           : HABITANTES
+    Chapter #0:4: start 125.444000, end 157.461000
+      Metadata:
+        title           : O PILOTO
+    Chapter #0:5: start 157.461000, end 167.505000
+      Metadata:
+        title           : SELEÇÃO DE NÍVEL
+    Chapter #0:6: start 167.505000, end 198.524000
+      Metadata:
+        title           : A GEÓGRAFA
+    Chapter #0:7: start 198.524000, end 203.374000
+      Metadata:
+        title           : LEVEL 01 — START
+  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(tv, bt470bg/unknown/unknown, progressive), 1920x1080 [SAR 1:1 DAR 16:9], 734 kb/s, 25 fps, 25 tbr, 12800 tbn (default)
+    Metadata:
+      handler_name    : VideoHandler
+      encoder         : Lavc63.1.102 libx264
+  Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 178 kb/s (default)
+    Metadata:
+      handler_name    : SoundHandler
+  Stream #0:2[0x3](eng): Data: bin_data (text / 0x74786574), 0 kb/s
+    Metadata:
+      handler_name    : SubtitleHandler
+[Parsed_volumedetect_0 @ 0xac6c0c6c0] n_samples: 0
+Stream mapping:
+  Stream #0:1 -> #0:0 (aac (native) -> pcm_s16le (native))
+Press [q] to stop, [?] for help
+Output #0, null, to 'pipe:':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    title           : A Ilha - Intro 04
+    encoder         : Lavf63.1.102
+  Chapters:
+    Chapter #0:0: start 0.000000, end 0.000000
+      Metadata:
+        title           : A ILHA
+    Chapter #0:1: start 0.000000, end 70.470000
+      Metadata:
+        title           : A ILHA
+    Chapter #0:2: start 70.470000, end 102.234000
+      Metadata:
+        title           : ARCHIVES
+    Chapter #0:3: start 102.234000, end 125.444000
+      Metadata:
+        title           : HABITANTES
+    Chapter #0:4: start 125.444000, end 157.461000
+      Metadata:
+        title           : O PILOTO
+    Chapter #0:5: start 157.461000, end 167.505000
+      Metadata:
+        title           : SELEÇÃO DE NÍVEL
+    Chapter #0:6: start 167.505000, end 198.524000
+      Metadata:
+        title           : A GEÓGRAFA
+    Chapter #0:7: start 198.524000, end 203.374000
+      Metadata:
+        title           : LEVEL 01 — START
+  Stream #0:0(und): Audio: pcm_s16le, 48000 Hz, stereo, s16, 1536 kb/s (default)
+    Metadata:
+      encoder         : Lavc63.1.102 pcm_s16le
+      handler_name    : SoundHandler
+size=N/A time=00:03:09.28 bitrate=N/A speed= 375x elapsed=0:00:00.50    
+[Parsed_volumedetect_0 @ 0xac6c0ccc0] n_samples: 19524048
+[Parsed_volumedetect_0 @ 0xac6c0ccc0] mean_volume: -25.5 dB
+[Parsed_volumedetect_0 @ 0xac6c0ccc0] max_volume: -7.5 dB
+[Parsed_volumedetect_0 @ 0xac6c0ccc0] histogram_7db: 200
+[Parsed_volumedetect_0 @ 0xac6c0ccc0] histogram_8db: 40189
+[out#0/null @ 0xac6c0c3c0] video:0KiB audio:38133KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown
+size=N/A time=00:03:23.37 bitrate=N/A speed= 361x elapsed=0:00:00.56    

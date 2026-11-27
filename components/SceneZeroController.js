@@ -6,10 +6,10 @@ import InstagramBrowserPanel from "./InstagramBrowserPanel";
 import AudienceWarmupController from "./AudienceWarmupController";
 import { setSharedInstagramPanelVisible } from "@/lib/instagram/panelClient";
 import { robotSoundEngine } from "@/lib/robot-sound/RobotSoundEngine";
-import { robotMicrophoneSensitivity } from "@/lib/robot-sound/state";
-import { startAudienceMicrophoneMeter } from "@/lib/audienceMicrophoneMeter";
+import { timerRemainingSeconds } from "@/lib/timerStartCue";
+import { useControllerMicrophone } from "@/lib/useControllerMicrophone";
 import { SCENE_ZERO_GLITCH_LEVELS, SCENE_ZERO_PERSONALITY_DIRECTIONS, SCENE_ZERO_STAGES, sceneZeroStageLabel } from "@/lib/scene-zero/state";
-import { isSceneZeroFinalSuitcaseInstructionReady, nextSceneZeroSuitcase } from "@/lib/scene-zero/suitcaseGame";
+import { isSceneZeroFinalSuitcaseInstructionReady, isSceneZeroHangmanConcluded, nextSceneZeroSuitcase } from "@/lib/scene-zero/suitcaseGame";
 import { SCENE_ZERO_HANGMAN_WORDS, isSceneZeroHangmanWordEligible } from "@/data/scene-zero-hangman-words";
 import { PLAY_UNLOCK_CONFIG } from "@/data/scene-zero-unlock";
 import { audienceWarmupResponseOptions } from "@/data/audience-warmup-reactions";
@@ -42,39 +42,20 @@ const COLLECTION_RESULTS = [
 ];
 
 const SCENE_ZERO_INDEX = [
-  ["scene-zero-boot", "BOOT"],
-  ["scene-zero-sound-check", "ESCUTA DE DECIBÉIS"],
-  ["scene-zero-unlock", "ESQUENTAR PÚBLICO"],
-  ["scene-zero-participant", "ESCOLHER PARTICIPANTE"],
-  ["scene-zero-suitcases", "JOGO DAS MALAS"],
+  ["scene-zero-boot", "BOOT", "boot"],
+  ["scene-zero-sound-check", "ESCUTA DE DECIBÉIS", "sound-check"],
+  ["scene-zero-unlock", "ESQUENTAR PÚBLICO", "warmup"],
+  ["scene-zero-participant", "ESCOLHER PARTICIPANTE", "participant"],
+  ["scene-zero-suitcases", "JOGO DAS MALAS", "suitcases"],
+  ...PRIMARY_STAGES
+    .filter(([stage]) => !["participant", "suitcases"].includes(stage))
+    .map(([stage, label]) => [`scene-zero-stage-${stage}`, label, stage]),
   ["scene-zero-extras", "OUTROS"]
 ];
 
 function remainingTimer(timer, now, fallback = 15) {
-  if (timer?.status === "running" && timer.endsAt) {
-    return Math.max(0, Math.ceil((Date.parse(timer.endsAt) - now) / 1000));
-  }
-  return timer?.remainingSeconds ?? fallback;
-}
-
-const CONTROLLER_MICROPHONE_SESSION_KEY = "__caixaPretaControllerMicrophone";
-
-function controllerMicrophoneSession() {
-  if (typeof window === "undefined") return null;
-  if (!window[CONTROLLER_MICROPHONE_SESSION_KEY]) {
-    window[CONTROLLER_MICROPHONE_SESSION_KEY] = {
-      analyser: null,
-      context: null,
-      request: null,
-      source: null,
-      stream: null
-    };
-  }
-  return window[CONTROLLER_MICROPHONE_SESSION_KEY];
-}
-
-function hasLiveAudioTrack(stream) {
-  return Boolean(stream?.getAudioTracks().some((track) => track.readyState === "live"));
+  if (fallback === null && timer?.remainingSeconds == null && timer?.durationSeconds == null && !timer?.endsAt) return null;
+  return timerRemainingSeconds(timer, now, fallback);
 }
 
 function suitcaseAdvanceToken(game = {}) {
@@ -136,178 +117,73 @@ export default function SceneZeroController() {
     const flush = () => void guidanceQueue.flush(); window.addEventListener("pagehide", flush);
     return () => { window.removeEventListener("pagehide", flush); flush(); };
   }, [guidanceQueue]);
-  const [microphonePermission, setMicrophonePermission] = useState("requesting");
+  const { status: microphonePermission, activate: activateMicrophone, reconnect: reconnectMicrophone } = useControllerMicrophone();
   const [now, setNow] = useState(Date.now());
   const teaAudioRef = useRef(null);
-  const microphoneRequestRef = useRef(null);
-  const microphoneStreamRef = useRef(null);
-  const microphoneContextRef = useRef(null);
-  const microphoneSourceRef = useRef(null);
-  const microphoneAnalyserRef = useRef(null);
-  const soundCheckLevelRequestRef = useRef(null);
-  const controllerActionPendingRef = useRef(false);
+  const hangmanGuessInputRef = useRef(null);
+  const controllerActionPendingRef = useRef(null);
+  const realtimeUpdateRef = useRef(0);
   const suitcaseAdvanceLockRef = useRef("");
   const currentSuitcaseAdvanceToken = suitcaseAdvanceToken(snapshot.sceneZero?.suitcaseGame);
 
-  const prepareMicrophone = useCallback(async () => {
-    const session = controllerMicrophoneSession();
-    if (!session) return false;
-
-    function attachSession() {
-      microphoneStreamRef.current = session.stream;
-      microphoneContextRef.current = session.context;
-      microphoneSourceRef.current = session.source;
-      microphoneAnalyserRef.current = session.analyser;
-    }
-
-    if (hasLiveAudioTrack(session.stream) && session.analyser) {
-      attachSession();
-      setMicrophonePermission(session.context?.state === "running" ? "ready" : "suspended");
-      return true;
-    }
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setMicrophonePermission(window.isSecureContext ? "unavailable" : "insecure");
-      return false;
-    }
-
-    setMicrophonePermission("requesting");
-    if (!session.request) {
-      session.request = (async () => {
-        let stream = hasLiveAudioTrack(session.stream) ? session.stream : null;
-        let context = null;
-        try {
-          if (!stream) {
-            stream = await navigator.mediaDevices.getUserMedia({
-              // Preserve the browser's original microphone processing so output
-              // from the bot is treated as echo instead of audience input.
-              audio: true,
-              video: false
-            });
-          }
-          const AudioContext = window.AudioContext || window.webkitAudioContext;
-          if (!AudioContext) throw new Error("AUDIO_CONTEXT_UNAVAILABLE");
-          context = new AudioContext();
-          const source = context.createMediaStreamSource(stream);
-          const analyser = context.createAnalyser();
-          analyser.fftSize = 1024;
-          analyser.smoothingTimeConstant = 0.82;
-          source.connect(analyser);
-          session.stream = stream;
-          session.context = context;
-          session.source = source;
-          session.analyser = analyser;
-          return true;
-        } catch (error) {
-          stream?.getTracks().forEach((track) => track.stop());
-          context?.close().catch(() => {});
-          session.stream = null;
-          session.context = null;
-          session.source = null;
-          session.analyser = null;
-          throw error;
-        } finally {
-          session.request = null;
-        }
-      })();
-    }
-
-    microphoneRequestRef.current = session.request;
-    try {
-      await session.request;
-      attachSession();
-      setMicrophonePermission(session.context?.state === "running" ? "ready" : "suspended");
-      return true;
-    } catch (error) {
-      setMicrophonePermission(error?.name === "NotAllowedError" ? "blocked" : "unavailable");
-      return false;
-    } finally {
-      microphoneRequestRef.current = null;
-    }
-  }, []);
-
-  const activateMicrophone = useCallback(async () => {
-    const prepared = await prepareMicrophone();
-    if (!prepared) return false;
-    const context = microphoneContextRef.current;
-    if (!context) return false;
-    try {
-      if (context.state !== "running") await context.resume();
-    } catch {
-      setMicrophonePermission("unavailable");
-      return false;
-    }
-    const active = context.state === "running";
-    setMicrophonePermission(active ? "ready" : "suspended");
-    return active;
-  }, [prepareMicrophone]);
-
-  const warmupAction = useCallback(async (action, payload = {}) => {
-    if (pending || controllerActionPendingRef.current) return null;
-    controllerActionPendingRef.current = true;
+  const requestAction = useCallback(async (endpoint, action, payload = {}, preempt = false) => {
+    if (!preempt && (pending || controllerActionPendingRef.current)) return null;
+    controllerActionPendingRef.current?.abort();
+    const request = new AbortController();
+    const realtimeVersion = realtimeUpdateRef.current;
+    controllerActionPendingRef.current = request;
+    if (["navigate", "suitcase-manual-draw"].includes(action)) suitcaseAdvanceLockRef.current = "";
+    const deadline = setTimeout(() => request.abort(), 20000);
     setPending(action);
+    setNotice(`PROCESSANDO ${action.toUpperCase()}...`);
     try {
-      const response = await fetch("/api/audience-warmup", {
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: request.signal,
         body: JSON.stringify({ action, ...payload })
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "ERRO NO AQUECIMENTO");
-      if (data.audienceWarmup || data.unlock) {
-        setSnapshot((current) => ({
+      if (controllerActionPendingRef.current !== request) return null;
+      if (!response.ok) throw new Error(data.error || "ERRO CENA 0");
+      if (data.sceneZero || data.audienceWarmup || data.unlock) {
+        setSnapshot((current) => realtimeVersion !== realtimeUpdateRef.current ? current : ({
           ...current,
+          ...(data.sceneZero ? { sceneZero: data.sceneZero } : {}),
           ...(data.audienceWarmup ? { audienceWarmup: data.audienceWarmup } : {}),
           ...(data.unlock ? { sceneZero: { ...current.sceneZero, unlock: data.unlock } } : {})
         }));
       }
       setNotice(data.message || action.toUpperCase());
+      if (endpoint === "/api/scene-zero") setDetail("");
       return data;
     } catch (error) {
-      setNotice(error.message);
+      if (controllerActionPendingRef.current !== request) return null;
+      setNotice(request.signal.aborted ? "AÇÃO DEMOROU · TENTE NOVAMENTE OU ESCOLHA OUTRA ETAPA NO ÍNDICE" : error.message);
       return null;
     } finally {
-      controllerActionPendingRef.current = false;
-      setPending("");
+      clearTimeout(deadline);
+      if (controllerActionPendingRef.current === request) {
+        controllerActionPendingRef.current = null;
+        setPending("");
+      }
     }
   }, [pending]);
 
-  const sceneAction = useCallback(async (action, payload = {}) => {
-    if (pending || controllerActionPendingRef.current) return null;
-    controllerActionPendingRef.current = true;
-    setPending(action);
-    setNotice(`PROCESSANDO ${action.toUpperCase()}...`);
-    try {
-      const response = await fetch("/api/scene-zero", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, detail, ...payload })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "ERRO CENA 0");
-      if (data.sceneZero || data.audienceWarmup) {
-        setSnapshot((current) => ({
-          ...current,
-          ...(data.sceneZero ? { sceneZero: data.sceneZero } : {}),
-          ...(data.audienceWarmup ? { audienceWarmup: data.audienceWarmup } : {})
-        }));
-      }
-      setNotice(data.message || action.toUpperCase());
-      setDetail("");
-      return data;
-    } catch (error) {
-      setNotice(error.message);
-      return null;
-    } finally {
-      controllerActionPendingRef.current = false;
-      setPending("");
-    }
-  }, [detail, pending]);
+  const warmupAction = useCallback((action, payload = {}) => requestAction("/api/audience-warmup", action, payload), [requestAction]);
+  const sceneAction = useCallback((action, payload = {}) => requestAction("/api/scene-zero", action, { detail, ...payload },
+    ["navigate", "suitcase-manual-draw", "suitcase-predraw-continue"].includes(action)), [detail, requestAction]);
+
+  useEffect(() => () => {
+    controllerActionPendingRef.current?.abort();
+    controllerActionPendingRef.current = null;
+  }, []);
 
   const runSuitcaseAdvance = useCallback((action, payload = {}) => {
     if (suitcaseAdvanceLockRef.current === currentSuitcaseAdvanceToken) return Promise.resolve(null);
     suitcaseAdvanceLockRef.current = currentSuitcaseAdvanceToken;
     return sceneAction(action, payload).then((result) => {
-      if (!result) suitcaseAdvanceLockRef.current = "";
+      if (!result && suitcaseAdvanceLockRef.current === currentSuitcaseAdvanceToken) suitcaseAdvanceLockRef.current = "";
       return result;
     });
   }, [currentSuitcaseAdvanceToken, sceneAction]);
@@ -328,6 +204,7 @@ export default function SceneZeroController() {
       .catch(() => setNotice("VÍDEOS DE GLITCH INDISPONÍVEIS"));
     return subscribePublicRealtime((payload) => {
       if (payload.event?.type === "operator-public") return;
+      realtimeUpdateRef.current += 1;
       setSnapshot(payload.state || {});
     }, (connection) => { if (connection === "disconnected") setNotice("SSE DESCONECTADO"); });
   }, []);
@@ -349,151 +226,16 @@ export default function SceneZeroController() {
     if (snapshot.robotSound) robotSoundEngine.setSettings(snapshot.robotSound);
   }, [snapshot.robotSound]);
 
-  useEffect(() => {
-    prepareMicrophone();
-  }, [prepareMicrophone]);
-
-  useEffect(() => {
-    function resumeMicrophoneFromOperatorGesture() {
-      const context = microphoneContextRef.current;
-      if (!context || context.state === "running") return;
-      context.resume()
-        .then(() => setMicrophonePermission(context.state === "running" ? "ready" : "suspended"))
-        .catch(() => setMicrophonePermission("unavailable"));
-    }
-    window.addEventListener("pointerdown", resumeMicrophoneFromOperatorGesture, true);
-    window.addEventListener("keydown", resumeMicrophoneFromOperatorGesture, true);
-    return () => {
-      window.removeEventListener("pointerdown", resumeMicrophoneFromOperatorGesture, true);
-      window.removeEventListener("keydown", resumeMicrophoneFromOperatorGesture, true);
-    };
-  }, []);
-
-  useEffect(() => {
-    function releaseMicrophone() {
-      const session = controllerMicrophoneSession();
-      session?.stream?.getTracks().forEach((track) => track.stop());
-      session?.context?.close().catch(() => {});
-      if (session) {
-        session.stream = null;
-        session.context = null;
-        session.source = null;
-        session.analyser = null;
-        session.request = null;
-      }
-      microphoneStreamRef.current = null;
-      microphoneContextRef.current = null;
-      microphoneSourceRef.current = null;
-      microphoneAnalyserRef.current = null;
-    }
-    window.addEventListener("pagehide", releaseMicrophone);
-    return () => window.removeEventListener("pagehide", releaseMicrophone);
-  }, []);
-
   const activeSoundCheckPhase = snapshot.sceneZero?.unlock?.soundCheck?.phase;
-  const activeSoundCheckSequence = snapshot.sceneZero?.unlock?.soundCheck?.sequence;
-  const microphoneSensitivity = robotMicrophoneSensitivity(snapshot.robotSound);
-
-  useEffect(() => {
-    if (activeSoundCheckPhase !== "listening") return undefined;
-
-    let cancelled = false;
-    let stopMeter = () => {};
-    let smoothedLevel = 0;
-    let heldMs = 0;
-    let lastPublishAt = 0;
-    let completionSent = false;
-
-    function publishLevel(level, holdProgress, status = "listening") {
-      if (soundCheckLevelRequestRef.current) return;
-      const request = fetch("/api/audience-warmup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "unlock-sound-check-level",
-          automatic: true,
-          level: Math.round(level * 100),
-          holdProgress: Math.round(holdProgress * 100),
-          microphoneStatus: status
-        })
-      }).catch(() => null).finally(() => {
-        if (soundCheckLevelRequestRef.current === request) soundCheckLevelRequestRef.current = null;
-      });
-      soundCheckLevelRequestRef.current = request;
-    }
-
-    async function completeFromMicrophone(detectedLevel) {
-      completionSent = true;
-      try {
-        const response = await fetch("/api/audience-warmup", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "unlock-sound-check-complete",
-            automatic: true,
-            detectedLevel: Math.round(detectedLevel * 100)
-          })
-        });
-        if (!response.ok) throw new Error("SOUND CHECK COMPLETION FAILED");
-      } catch {
-        if (!cancelled) completionSent = false;
-      }
-    }
-
-    if (["blocked", "insecure", "unavailable"].includes(microphonePermission) || !microphoneAnalyserRef.current) {
-      if (microphonePermission !== "requesting") publishLevel(0, 0, "unavailable");
-      return () => { cancelled = true; };
-    }
-
-    microphoneContextRef.current?.resume()
-      .then(() => setMicrophonePermission(microphoneContextRef.current?.state === "running" ? "ready" : "suspended"))
-      .catch(() => setMicrophonePermission("unavailable"));
-    const threshold = PLAY_UNLOCK_CONFIG.soundCheck.thresholdPercent / 100;
-
-    const readLevel = ({ rms, elapsedMs }) => {
-      if (cancelled) return;
-      const frameAt = performance.now();
-      const elapsed = Math.max(0, Math.min(100, elapsedMs));
-      // Medidor teatral sensível a voz/palmas; não pretende representar dB científicos.
-      const normalized = Math.max(0, Math.min(1, ((rms - 0.006) / 0.055) * microphoneSensitivity));
-      const smoothing = Math.pow(0.82, elapsed / (1000 / 60));
-      smoothedLevel = (smoothedLevel * smoothing) + (normalized * (1 - smoothing));
-      heldMs = smoothedLevel >= threshold
-        ? Math.min(PLAY_UNLOCK_CONFIG.soundCheck.sustainMs, heldMs + elapsed)
-        : Math.max(0, heldMs - (elapsed * 1.5));
-      const holdProgress = heldMs / PLAY_UNLOCK_CONFIG.soundCheck.sustainMs;
-
-      if (frameAt - lastPublishAt >= 100) {
-        lastPublishAt = frameAt;
-        publishLevel(smoothedLevel, holdProgress);
-      }
-      if (!completionSent && holdProgress >= 1) {
-        publishLevel(1, 1);
-        completeFromMicrophone(smoothedLevel);
-      }
-    };
-    startAudienceMicrophoneMeter({
-      context: microphoneContextRef.current,
-      source: microphoneSourceRef.current,
-      analyser: microphoneAnalyserRef.current,
-      onSample: readLevel
-    }).then((meter) => {
-      if (cancelled) { meter.stop(); return; }
-      stopMeter = meter.stop;
-      controllerMicrophoneSession().meterMode = meter.mode;
-    }).catch(() => { if (!cancelled) publishLevel(0, 0, "unavailable"); });
-    return () => {
-      cancelled = true;
-      stopMeter();
-    };
-  }, [activeSoundCheckPhase, activeSoundCheckSequence, microphonePermission, microphoneSensitivity]);
 
   useEffect(() => {
     function handleStageArrow(event) {
       const spacePressed = event.code === "Space" || event.key === " " || event.key === "Spacebar";
       if (!["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown"].includes(event.key) && !spacePressed) return;
       if (event.altKey || event.ctrlKey || event.metaKey) return;
-      if (pending) return;
+      if (pending && event.key !== "ArrowLeft" && !(event.key === "ArrowRight"
+        && ["challenge_result", "challenge_complete"].includes(snapshot.sceneZero?.suitcaseGame?.choice?.status)
+        && isSceneZeroHangmanConcluded(snapshot.sceneZero?.suitcaseGame?.hangman))) return;
       const target = event.target;
       const inputEditsWithArrow = target?.tagName === "INPUT" && !["checkbox", "button"].includes(target.type);
       const editable = target?.isContentEditable || ["TEXTAREA", "SELECT"].includes(target?.tagName) || inputEditsWithArrow;
@@ -541,7 +283,10 @@ export default function SceneZeroController() {
       ].some((timer) => ["running", "paused"].includes(timer?.status) && remainingTimer(timer, shortcutNow) > 0)
         || (snapshot.sceneZero?.participantSelection?.status === "countdown"
           && countdownSeconds(snapshot.sceneZero.participantSelection.countdownEndsAt, shortcutNow) > 0);
-      if (event.key === "ArrowRight" && hasActiveTimer && !event.shiftKey) {
+      const hangmanConcluded = stage === "suitcases"
+        && ["challenge_result", "challenge_complete"].includes(snapshot.sceneZero?.suitcaseGame?.choice?.status)
+        && isSceneZeroHangmanConcluded(snapshot.sceneZero?.suitcaseGame?.hangman);
+      if (event.key === "ArrowRight" && hasActiveTimer && !event.shiftKey && !hangmanConcluded) {
         event.preventDefault();
         return;
       }
@@ -562,7 +307,9 @@ export default function SceneZeroController() {
         if (!previous) return;
         event.preventDefault();
         if (previous[0] === "rewind-boot") warmupAction("unlock-rewind-boot");
-        else sceneAction(previous[0], previous[1] || {});
+        else sceneAction("navigate", { target: previous[0] === "set-stage" ? previous[1].stage
+          : previous[0] === "return-to-warmup" ? "warmup"
+            : previous[0] === "return-to-boot" ? "boot" : "sound-check" });
         return;
       }
       if (stage === "participant") {
@@ -594,9 +341,12 @@ export default function SceneZeroController() {
         const suitcaseInstructionWaiting = game?.contentInstruction?.status === "ready";
         const suitcaseInstructionBusy = ["announcing", "ready"].includes(game?.contentInstruction?.status);
         const emergenceWaiting = choiceStatus === "emergence_ready";
+        const preDrawHangmanThemeWaiting = choiceStatus === "challenge_preparing"
+          && snapshot.audienceWarmup?.manualMode
+          && game?.hangman?.status === "ready";
         const preDrawHangmanWaitingToStart = choiceStatus === "challenge_ready";
         const preDrawHangmanWaitingToDraw = ["challenge_result", "challenge_complete"].includes(choiceStatus)
-          && game?.hangman?.status === "won";
+          && isSceneZeroHangmanConcluded(game?.hangman);
         const gincanaRetryWaiting = game?.gincana?.retry?.status === "ready";
         const hangmanRetryWaiting = game?.hangman?.retry?.status === "ready";
         const suitcaseActivityBusy = suitcaseInstructionBusy || (game?.currentSuitcase === 2
@@ -605,7 +355,9 @@ export default function SceneZeroController() {
             || ["announcing", "ready"].includes(game.gincana?.retry?.status)
           : game?.currentSuitcase === 1
             && (["theme-drawing", "ready", "active", "retry_wait"].includes(game.hangman?.status) || hangmanRetryWaiting));
-        const action = finalInstructionReady
+        const action = preDrawHangmanWaitingToDraw
+          ? "suitcase-predraw-continue"
+          : finalInstructionReady
           ? "suitcase-finish"
           : choiceStatus === "ready"
           ? "suitcase-choice-continue"
@@ -613,6 +365,8 @@ export default function SceneZeroController() {
             ? "suitcase-emergence-continue"
           : choiceStatus === "briefing_ready"
             ? "suitcase-briefing-continue"
+          : preDrawHangmanThemeWaiting
+            ? "suitcase-predraw-hangman-instruction"
           : preDrawHangmanWaitingToStart
             ? "suitcase-predraw-hangman-start"
           : preDrawHangmanWaitingToDraw
@@ -689,6 +443,16 @@ export default function SceneZeroController() {
   }, [snapshot.sceneZero?.suitcaseGame?.hangman?.wordId]);
 
   useEffect(() => {
+    const status = snapshot.sceneZero?.suitcaseGame?.hangman?.status;
+    // Enter submits the guess but leaves the input focused. Once the attempt
+    // ends, return arrows to stage navigation instead of trapping them in it.
+    if (["won", "revealed", "lost", "retry_wait"].includes(status)
+      && document.activeElement === hangmanGuessInputRef.current) {
+      hangmanGuessInputRef.current.blur();
+    }
+  }, [snapshot.sceneZero?.suitcaseGame?.hangman?.status]);
+
+  useEffect(() => {
     if (snapshot.instagram?.embeddedPanelSequence > 0) {
       setInstagramPanelClosed(false);
     }
@@ -715,46 +479,27 @@ export default function SceneZeroController() {
   }, [snapshot.sceneZero?.personalityGuidance?.text, personalityGuidanceDirty]);
 
   useEffect(() => {
-    const sections = SCENE_ZERO_INDEX
-      .map(([id]) => document.getElementById(id))
-      .filter(Boolean);
-    const observer = new IntersectionObserver((entries) => {
-      const visible = entries
-        .filter((entry) => entry.isIntersecting)
-        .sort((a, b) => b.intersectionRatio - a.intersectionRatio || a.boundingClientRect.top - b.boundingClientRect.top);
-      if (visible[0]?.target?.id) setActiveIndexSection(visible[0].target.id);
-    }, {
-      rootMargin: "-8% 0px -68% 0px",
-      threshold: [0, 0.05, 0.2, 0.5]
-    });
-    sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
-  }, []);
+    const stage = snapshot.sceneZero?.stage;
+    if (!stage) return;
+    const status = snapshot.sceneZero?.unlock?.status;
+    const target = stage !== "idle" ? stage
+      : ["STANDBY", "BOOTING", "BOOT_FAILED"].includes(status) ? "boot"
+        : status === "SOUND_CHECK" ? "sound-check" : "warmup";
+    const entry = SCENE_ZERO_INDEX.find(([, , candidate]) => candidate === target);
+    if (entry) setActiveIndexSection(entry[0]);
+  }, [snapshot.sceneZero?.stage, snapshot.sceneZero?.unlock?.status]);
+
+  useEffect(() => {
+    if (snapshot.sceneZero?.teaForTwo?.status === "playing") return;
+    const audio = teaAudioRef.current;
+    if (!audio) return;
+    audio.pause();
+    audio.currentTime = 0;
+  }, [snapshot.sceneZero?.teaForTwo?.sequence, snapshot.sceneZero?.teaForTwo?.status]);
 
   async function bootScene() {
-    if (pending || sceneZero.unlock?.status !== "STANDBY") return;
-    setPending("unlock-boot");
-    setNotice("INICIANDO BIOS...");
-    try {
-      const response = await fetch("/api/audience-warmup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "unlock-boot" })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "ERRO AO INICIAR BIOS");
-      if (data.unlock) {
-        setSnapshot((current) => ({
-          ...current,
-          sceneZero: { ...current.sceneZero, unlock: data.unlock }
-        }));
-      }
-      setNotice(data.message || "BIOS INICIADA");
-    } catch (error) {
-      setNotice(error.message);
-    } finally {
-      setPending("");
-    }
+    if (sceneZero.unlock?.status !== "STANDBY") return;
+    await warmupAction("unlock-boot");
   }
 
   async function operatorCommand(command) {
@@ -967,9 +712,12 @@ export default function SceneZeroController() {
   const suitcaseInstructionWaiting = suitcaseContentInstruction.status === "ready";
   const suitcaseInstructionBusy = ["announcing", "ready"].includes(suitcaseContentInstruction.status);
   const emergenceWaiting = suitcaseChoice.status === "emergence_ready";
+  const preDrawHangmanThemeWaiting = suitcaseChoice.status === "challenge_preparing"
+    && manualMode
+    && hangman.status === "ready";
   const preDrawHangmanWaitingToStart = suitcaseChoice.status === "challenge_ready";
   const preDrawHangmanWaitingToDraw = ["challenge_result", "challenge_complete"].includes(suitcaseChoice.status)
-    && hangman.status === "won";
+    && isSceneZeroHangmanConcluded(hangman);
   const preDrawHangmanBusy = ["challenge_preparing", "challenge_instruction", "challenge_ready", "challenge", "challenge_result", "challenge_complete"].includes(suitcaseChoice.status);
   const preDrawHangmanActive = suitcaseChoice.targetSuitcase === 1 && preDrawHangmanBusy;
   const gincanaRetryWaiting = gincana.retry?.status === "ready";
@@ -994,39 +742,18 @@ export default function SceneZeroController() {
 
   async function navigateToSection(event, id) {
     event.preventDefault();
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!snapshot.sceneZero) return;
+    const entry = SCENE_ZERO_INDEX.find(([sectionId]) => sectionId === id);
+    if (!entry) return;
+    const target = entry[2];
+    if (target && !(await sceneAction("navigate", { target }))) return;
+    if (target === "warmup") setWarmupOpen(true);
+    if (id === "scene-zero-extras" || id.startsWith("scene-zero-stage-")) setExtrasOpen(true);
     setActiveIndexSection(id);
-    if (id === "scene-zero-boot" && sceneZero.unlock?.status !== "STANDBY") {
-      await sceneAction("return-to-boot");
-      return;
-    }
-    if (id === "scene-zero-sound-check") {
-      if (!sceneZero.unlock?.bootComplete) {
-        setNotice("ENCERRE A BIOS ANTES DE RETOMAR A ESCUTA");
-        return;
-      }
-      await sceneAction("return-to-sound-check");
-      return;
-    }
-    if (id === "scene-zero-unlock") {
-      setWarmupOpen(true);
-      const alreadyInWarmupQuestions = sceneZero.stage === "idle" && audienceWarmup.phase === "questions";
-      const canReturnToWarmup = sceneZero.stage !== "idle" || [
-        "WAITING_FOR_AUDIENCE",
-        "WARMING_AUDIENCE",
-        "UNLOCKING",
-        "UNLOCKED"
-      ].includes(sceneZero.unlock?.status);
-      if (!alreadyInWarmupQuestions && canReturnToWarmup) await sceneAction("return-to-warmup");
-      return;
-    }
-    if (id === "scene-zero-participant" && sceneZero.stage !== "participant") {
-      await sceneAction("set-stage", { stage: "participant" });
-      return;
-    }
-    if (id === "scene-zero-suitcases" && sceneZero.stage !== "suitcases") {
-      await sceneAction("set-stage", { stage: "suitcases" });
-    }
+    // The destination may live inside a disclosure mounted by this click.
+    requestAnimationFrame(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   }
 
   async function callAttention() {
@@ -1062,6 +789,8 @@ export default function SceneZeroController() {
             ? `ATIVO${activeSoundCheckPhase === "listening" ? ` · NÍVEL ${Math.round(Number(sceneZero.unlock?.soundCheck?.liveLevel) || 0)}%` : ""}`
             : microphonePermission === "requesting"
               ? "SOLICITANDO PERMISSÃO..."
+              : microphonePermission === "recovering"
+                ? "RECONECTANDO..."
               : microphonePermission === "suspended"
                 ? "AUTORIZADO · AGUARDANDO ATIVAÇÃO"
               : microphonePermission === "blocked"
@@ -1071,9 +800,8 @@ export default function SceneZeroController() {
                 : "INDISPONÍVEL"}</strong>
           {microphonePermission === "suspended" ? (
             <button onClick={activateMicrophone} type="button">ATIVAR LEITURA</button>
-          ) : !["ready", "requesting"].includes(microphonePermission) ? (
-            <button onClick={() => prepareMicrophone()} type="button">TENTAR NOVAMENTE</button>
           ) : null}
+          <button disabled={microphonePermission === "requesting"} onClick={reconnectMicrophone} type="button">RECONECTAR MICROFONE</button>
         </div>
         <div>
           <span>PRÓXIMO</span>
@@ -1088,6 +816,7 @@ export default function SceneZeroController() {
           {SCENE_ZERO_INDEX.map(([id, label], index) => (
             <a
               aria-current={activeIndexSection === id ? "location" : undefined}
+              aria-disabled={!snapshot.sceneZero}
               className={activeIndexSection === id ? styles.activeIndexLink : ""}
               href={`#${id}`}
               key={id}
@@ -1231,7 +960,7 @@ export default function SceneZeroController() {
           <span>02</span>
           <div>
             <h2>ESCUTA DE DECIBÉIS</h2>
-            <p>RETORNA AO MEDIDOR LOGO DEPOIS DA BIOS</p>
+            <p>ABRE O MEDIDOR A PARTIR DE QUALQUER ETAPA</p>
           </div>
         </div>
         <div className={styles.bootStatus}>
@@ -1241,10 +970,10 @@ export default function SceneZeroController() {
         <div className={styles.bootActions}>
           <button
             className={styles.bootPrimary}
-            disabled={Boolean(pending) || !sceneZero.unlock?.bootComplete}
-            onClick={() => sceneAction("return-to-sound-check")}
+            disabled={Boolean(pending)}
+            onClick={() => sceneAction("navigate", { target: "sound-check" })}
             type="button"
-          >VOLTAR À ESCUTA</button>
+          >IR PARA ESCUTA</button>
         </div>
       </section>
 
@@ -1305,9 +1034,9 @@ export default function SceneZeroController() {
           <div className={styles.manualSuitcaseDraws} aria-label="Sorteio manual de recuperação das malas">
             <strong>RECUPERAÇÃO MANUAL</strong>
             <span>Interrompe a etapa atual e inicia a roleta escolhida.</span>
-            <Button danger onClick={() => sceneAction("suitcase-manual-draw", { suitcase: 2 })} pending={pending}>SORTEAR MALA 2</Button>
-            <Button danger onClick={() => sceneAction("suitcase-manual-draw", { suitcase: 1 })} pending={pending}>SORTEAR MALA 1</Button>
-            <Button danger onClick={() => sceneAction("suitcase-manual-draw", { suitcase: 3 })} pending={pending}>SORTEAR MALA 3</Button>
+            <Button danger onClick={() => sceneAction("suitcase-manual-draw", { suitcase: 2 })} pending={pending === "suitcase-manual-draw"}>SORTEAR MALA 2</Button>
+            <Button danger onClick={() => sceneAction("suitcase-manual-draw", { suitcase: 1 })} pending={pending === "suitcase-manual-draw"}>SORTEAR MALA 1</Button>
+            <Button danger onClick={() => sceneAction("suitcase-manual-draw", { suitcase: 3 })} pending={pending === "suitcase-manual-draw"}>SORTEAR MALA 3</Button>
           </div>
         ) : null}
         <div className={styles.suitcaseOverview}>
@@ -1320,6 +1049,7 @@ export default function SceneZeroController() {
           {suitcaseChoice.status === "briefing_ready" ? <span>ETAPA DA EXPLICAÇÃO CONCLUÍDA · AGUARDANDO SETA →</span> : null}
           {suitcaseChoice.status === "announcing" ? <span>ROBÔ EXPLICANDO A PRÓXIMA MALA...</span> : null}
           {suitcaseChoice.status === "ready" ? <span>{manualMode ? "EXPLICAÇÃO CONCLUÍDA · AGUARDANDO SETA →" : "EXPLICAÇÃO CONCLUÍDA · SORTEIO EM INSTANTES"}</span> : null}
+          {preDrawHangmanThemeWaiting ? <span>TEMA SORTEADO · AGUARDANDO SETA →</span> : null}
           {preDrawHangmanWaitingToStart ? <span>INSTRUÇÃO DA FORCA CONCLUÍDA · AGUARDANDO SETA →</span> : null}
           {preDrawHangmanWaitingToDraw ? <span>FORCA CONCLUÍDA · AGUARDANDO SORTEIO →</span> : null}
           {gincanaRetryWaiting ? <span>FALA DE FALHA CONCLUÍDA · AGUARDANDO REPETIÇÃO →</span> : null}
@@ -1331,10 +1061,10 @@ export default function SceneZeroController() {
           {suitcaseCuePhase === "open" ? <Button primary onClick={() => runSuitcaseAdvance("suitcase-cue-continue", { selectionSequence: suitcaseGame.suitcaseSelectionSequence })} pending={pending}>SEGUIR → ETAPA DA MALA</Button> : null}
           <Button
             primary
-            onClick={() => runSuitcaseAdvance(finalInstructionReady ? "suitcase-finish" : suitcaseInstructionWaiting ? "suitcase-content-instruction-continue" : emergenceWaiting ? "suitcase-emergence-continue" : preDrawHangmanWaitingToStart ? "suitcase-predraw-hangman-start" : preDrawHangmanWaitingToDraw ? "suitcase-predraw-continue" : gincanaRetryWaiting ? "gincana-retry-start" : hangmanRetryWaiting ? "hangman-retry-start" : suitcaseChoice.status === "ready" ? "suitcase-choice-continue" : suitcaseChoice.status === "briefing_ready" ? "suitcase-briefing-continue" : "suitcase-next")}
-            pending={pending || (!nextSuitcase && !finalInstructionReady && !suitcaseInstructionWaiting) || (suitcaseActivityBusy && !suitcaseInstructionWaiting && !gincanaRetryWaiting && !hangmanRetryWaiting) || (preDrawHangmanBusy && !preDrawHangmanWaitingToStart && !preDrawHangmanWaitingToDraw && !hangmanRetryWaiting) || ["briefing", "announcing", "starting"].includes(suitcaseChoice.status) || ["drawing", "selected", "open"].includes(suitcaseCuePhase)}
+            onClick={() => runSuitcaseAdvance(preDrawHangmanWaitingToDraw ? "suitcase-predraw-continue" : finalInstructionReady ? "suitcase-finish" : suitcaseInstructionWaiting ? "suitcase-content-instruction-continue" : emergenceWaiting ? "suitcase-emergence-continue" : preDrawHangmanThemeWaiting ? "suitcase-predraw-hangman-instruction" : preDrawHangmanWaitingToStart ? "suitcase-predraw-hangman-start" : preDrawHangmanWaitingToDraw ? "suitcase-predraw-continue" : gincanaRetryWaiting ? "gincana-retry-start" : hangmanRetryWaiting ? "hangman-retry-start" : suitcaseChoice.status === "ready" ? "suitcase-choice-continue" : suitcaseChoice.status === "briefing_ready" ? "suitcase-briefing-continue" : "suitcase-next")}
+            pending={!preDrawHangmanWaitingToDraw && (pending || (!nextSuitcase && !finalInstructionReady && !suitcaseInstructionWaiting) || (suitcaseActivityBusy && !suitcaseInstructionWaiting && !gincanaRetryWaiting && !hangmanRetryWaiting) || (preDrawHangmanBusy && !preDrawHangmanThemeWaiting && !preDrawHangmanWaitingToStart && !preDrawHangmanWaitingToDraw && !hangmanRetryWaiting) || ["briefing", "announcing", "starting"].includes(suitcaseChoice.status) || ["drawing", "selected", "open"].includes(suitcaseCuePhase))}
           >
-            {finalInstructionReady ? "SEGUIR → COMPLETAR DESBLOQUEIO" : suitcaseInstructionWaiting ? "SEGUIR → PRÓXIMA FALA" : emergenceWaiting ? "SEGUIR → PRÓXIMA FALA" : preDrawHangmanWaitingToStart ? "SEGUIR → INICIAR FORCA" : preDrawHangmanWaitingToDraw ? "SEGUIR → SORTEAR SEGUNDA MALA" : gincanaRetryWaiting ? "SEGUIR → REPETIR 15s" : hangmanRetryWaiting ? "SEGUIR → REPETIR FORCA" : suitcaseInstructionBusy ? "AGUARDANDO FIM DA FALA" : preDrawHangmanBusy ? "DESAFIO ANTES DO SORTEIO EM CURSO" : nextSuitcase ? suitcaseChoice.status === "ready" ? "SEGUIR → SORTEAR MALA" : suitcaseChoice.status === "briefing_ready" ? "SEGUIR → PRÓXIMA TELA" : "ROBÔ ESCOLHER PRÓXIMA MALA" : "AGUARDANDO INSTRUÇÃO DO DISCO"}
+            {preDrawHangmanWaitingToDraw ? "SEGUIR → SORTEAR SEGUNDA MALA" : finalInstructionReady ? "SEGUIR → COMPLETAR DESBLOQUEIO" : suitcaseInstructionWaiting ? "SEGUIR → PRÓXIMA FALA" : emergenceWaiting ? "SEGUIR → PRÓXIMA FALA" : preDrawHangmanThemeWaiting ? "SEGUIR → EXPLICAR FORCA" : preDrawHangmanWaitingToStart ? "SEGUIR → INICIAR FORCA" : preDrawHangmanWaitingToDraw ? "SEGUIR → SORTEAR SEGUNDA MALA" : gincanaRetryWaiting ? "SEGUIR → REPETIR 15s" : hangmanRetryWaiting ? "SEGUIR → REPETIR FORCA" : suitcaseInstructionBusy ? "AGUARDANDO FIM DA FALA" : preDrawHangmanBusy ? "DESAFIO ANTES DO SORTEIO EM CURSO" : nextSuitcase ? suitcaseChoice.status === "ready" ? "SEGUIR → SORTEAR MALA" : suitcaseChoice.status === "briefing_ready" ? "SEGUIR → PRÓXIMA TELA" : "ROBÔ ESCOLHER PRÓXIMA MALA" : "AGUARDANDO INSTRUÇÃO DO DISCO"}
           </Button>
         </div>
         <div className={styles.suitcaseGrid}>
@@ -1395,6 +1125,7 @@ export default function SceneZeroController() {
               <label className={styles.hangmanGuessField}>
                 PALPITE COMPLETO
                 <input
+                  ref={hangmanGuessInputRef}
                   onChange={(event) => setHangmanGuess(event.target.value)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter" && hangmanGuess.trim()) {
@@ -1550,8 +1281,9 @@ export default function SceneZeroController() {
             <button
               className={sceneZero.stage === stage ? styles.activeStage : styles.stageButton}
               disabled={Boolean(pending)}
+              id={`scene-zero-stage-${stage}`}
               key={stage}
-              onClick={() => sceneAction("set-stage", { stage })}
+              onClick={() => sceneAction("navigate", { target: stage })}
               type="button"
             >
               {label}

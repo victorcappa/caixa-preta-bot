@@ -2,11 +2,20 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { subscribePublicRealtime } from "@/lib/publicRealtime";
-import { createOperatorPublicState, EXPRESSION_PARAMETERS } from "@/lib/operatorPublic";
+import { createOperatorPublicState, EXPRESSION_PARAMETERS, normalizeExpressionProfile, normalizePersonality } from "@/lib/operatorPublic";
 import PublicCompositionControls from "./PublicCompositionControls";
 import PublicOperatorPanel from "./PublicOperatorPanel";
 import OperatorLivePreview from "./OperatorLivePreview";
 import styles from "./PublicOperator.module.css";
+
+function mergePatch(earlier, later) {
+  const merged = { ...earlier, ...later };
+  for (const key of ["personality", "profile"]) {
+    if (Object.hasOwn(later, key) && !Object.keys(later[key]).length) merged[key] = {};
+    else if (earlier[key] || later[key]) merged[key] = { ...earlier[key], ...later[key] };
+  }
+  return merged;
+}
 
 export default function PublicOperatorControls({ initialExpanded = false, onClose, publicSurface = false, parametersOnly = false } = {}) {
   const [channel, setChannel] = useState(createOperatorPublicState);
@@ -14,6 +23,7 @@ export default function PublicOperatorControls({ initialExpanded = false, onClos
   const [show, setShow] = useState({});
   const [connection, setConnection] = useState("connecting");
   const [error, setError] = useState("");
+  const [saveError, setSaveError] = useState(false);
   const [sending, setSending] = useState(false);
   const [expanded, setExpanded] = useState(initialExpanded);
   const queued = useRef({});
@@ -59,6 +69,14 @@ export default function PublicOperatorControls({ initialExpanded = false, onClos
       body: JSON.stringify(body), signal: AbortSignal.timeout(20000) });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Falha de comunicação");
+    if (body.action === "patch") {
+      const personality = normalizePersonality(body.personality);
+      const profile = normalizeExpressionProfile(body.profile);
+      const unconfirmed = Object.keys(body.personality || {}).some(key => result.operatorPublic?.personality?.[key] !== personality[key])
+        || Object.keys(body.profile || {}).some(key => result.profile?.[key] !== profile[key])
+        || ["draft", "visible"].some(key => Object.hasOwn(body, key) && result.operatorPublic?.[key] !== body[key]);
+      if (unconfirmed) throw new Error("PARAMETERS_NOT_CONFIRMED");
+    }
     return result;
   }
 
@@ -71,18 +89,22 @@ export default function PublicOperatorControls({ initialExpanded = false, onClos
     const task = post({ action: "patch", ...patch });
     running.current = task;
     inFlightPatch.current = patch;
-    try { await task; }
-    catch { if (mounted.current) setError("Alteração não sincronizada. Verifique a conexão e tente novamente."); }
+    let failed = false;
+    try { await task; if (mounted.current) setSaveError(false); }
+    catch {
+      failed = true;
+      queued.current = mergePatch(patch, queued.current);
+      if (mounted.current) setSaveError(true);
+    }
     finally { if (running.current === task) { running.current = null; inFlightPatch.current = {}; } }
+    if (failed) return;
     if (Object.keys(queued.current).length) await flush();
     else await refreshParameters();
   }, [refreshParameters]);
 
   function patch(value) {
     setError("");
-    queued.current = { ...queued.current, ...value,
-      ...(value.personality ? { personality: { ...queued.current.personality, ...value.personality } } : {}),
-      ...(value.profile ? { profile: Object.keys(value.profile).length ? { ...queued.current.profile, ...value.profile } : {} } : {}) };
+    queued.current = mergePatch(queued.current, value);
     setChannel((current) => ({ ...current, ...value,
       ...(value.personality ? { personality: { ...current.personality, ...value.personality } } : {}) }));
     if (value.profile) setProfile(current => Object.keys(value.profile).length ? { ...current, ...value.profile } : {});
@@ -105,6 +127,10 @@ export default function PublicOperatorControls({ initialExpanded = false, onClos
   }
   const busy = sending || channel.status === "generating";
   const inputId = publicSurface ? "public-operator-input" : "operator-public-input";
+  const saveFeedback = saveError && !publicSurface ? <div role="alert">
+    <p>Não foi possível salvar os ajustes. Os valores escolhidos continuam neste painel.</p>
+    <button type="button" onClick={() => void flush()}>TENTAR SALVAR NOVAMENTE</button>
+  </div> : null;
   const panel = <PublicOperatorPanel channel={channel} connection={connection} publicSurface={publicSurface} parametersOnly={parametersOnly}
     profile={parametersOnly ? profile : null}
     typingSettings={show.robotSound} initialMessageIds={initialMessageIds.current} privateControls={{
@@ -122,6 +148,7 @@ export default function PublicOperatorControls({ initialExpanded = false, onClos
   if (parametersOnly) return (
     <div className={`${styles.controls} ${styles.parametersOnly}`}>
       {panel}
+      {saveFeedback}
       {error ? <p role="alert">{error}</p> : null}
     </div>
   );
@@ -138,6 +165,7 @@ export default function PublicOperatorControls({ initialExpanded = false, onClos
         {panel}
         <OperatorLivePreview state={show} />
       </div>
+      {saveFeedback}
       {error ? <p role="alert">{error}</p> : null}
     </section>
   );

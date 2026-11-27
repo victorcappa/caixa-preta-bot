@@ -1,0 +1,33 @@
+{
+  "ok": true,
+  "fullDecodePassed": true,
+  "durationSeconds": 194.32,
+  "sizeBytes": 23260796,
+  "frames": 4858,
+  "sceneCount": 17,
+  "chapters": 8,
+  "audioLevelsDb": {
+    "archive": {
+      "mean_volume": -18.3,
+      "max_volume": -8.0
+    },
+    "before_start": {
+      "mean_volume": -91.0,
+      "max_volume": -91.0
+    },
+    "start_cue": {
+      "mean_volume": -48.9,
+      "max_volume": -31.4
+    },
+    "ending_silence": {
+      "mean_volume": -91.0,
+      "max_volume": -91.0
+    }
+  },
+  "blackoutRgbMean": [
+    0,
+    0,
+    0
+  ],
+  "sourceSha256": "e27f8f891aa05b2014a1ae345f3a5cb1a8ae46c141133543b54d9bae68b20668"
+}

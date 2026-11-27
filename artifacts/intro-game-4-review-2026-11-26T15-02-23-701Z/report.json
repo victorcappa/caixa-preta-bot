@@ -1,0 +1,705 @@
+{
+  "ok": true,
+  "route": "/intro-game-4",
+  "scenes": 17,
+  "chapters": 7,
+  "errors": [],
+  "writes": [],
+  "failures": [],
+  "layout": [
+    {
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "chapterIndex": 0,
+      "dialogue": {
+        "left": 115.1875,
+        "right": 1804.78125,
+        "top": 337.25,
+        "bottom": 940.25
+      },
+      "text": {
+        "left": 115.1875,
+        "right": 1804.78125,
+        "top": 394.4375,
+        "bottom": 526.4375
+      },
+      "bottom": {
+        "left": 115.1875,
+        "right": 1804.78125,
+        "top": 905.25,
+        "bottom": 940.25
+      },
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "chapterIndex": 1,
+      "dialogue": {
+        "left": 115.1875,
+        "right": 1267.1875,
+        "top": 337.25,
+        "bottom": 940.25
+      },
+      "text": {
+        "left": 115.1875,
+        "right": 1267.1875,
+        "top": 394.4375,
+        "bottom": 526.4375
+      },
+      "bottom": {
+        "left": 115.1875,
+        "right": 1267.1875,
+        "top": 905.25,
+        "bottom": 940.25
+      },
+      "width": 1920,
+      "height": 1080,
+      "signal": {
+        "header": {
+          "left": 1305.609375,
+          "right": 1824,
+          "top": 296.375,
+          "bottom": 315.375,
+          "center": 1564.8046875
+        },
+        "footer": {
+          "left": 1305.609375,
+          "right": 1824,
+          "top": 621.640625,
+          "bottom": 630.640625,
+          "center": 1564.8046875
+        },
+        "svg": {
+          "left": 1305.609375,
+          "right": 1824,
+          "top": 337.375,
+          "bottom": 570.640625,
+          "center": 1564.8046875
+        },
+        "bars": {
+          "left": 1333.158935546875,
+          "right": 1796.450439453125,
+          "top": 420.9100036621094,
+          "bottom": 422.3096008300781,
+          "center": 1564.8046875
+        },
+        "wave": {
+          "left": 1331.5390625,
+          "right": 1798.0703125,
+          "top": 522.0436401367188,
+          "bottom": 522.0436401367188,
+          "center": 1564.8046875
+        }
+      }
+    },
+    {
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "chapterIndex": 2,
+      "dialogue": {
+        "left": 115.1875,
+        "right": 1267.1875,
+        "top": 337.25,
+        "bottom": 940.25
+      },
+      "text": {
+        "left": 115.1875,
+        "right": 1267.1875,
+        "top": 394.4375,
+        "bottom": 526.4375
+      },
+      "bottom": {
+        "left": 115.1875,
+        "right": 1267.1875,
+        "top": 905.25,
+        "bottom": 940.25
+      },
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "chapterIndex": 3,
+      "dialogue": {
+        "left": 115.1875,
+        "right": 1267.1875,
+        "top": 562.09375,
+        "bottom": 940.25
+      },
+      "text": {
+        "left": 115.1875,
+        "right": 1267.1875,
+        "top": 619.28125,
+        "bottom": 788.921875
+      },
+      "bottom": {
+        "left": 115.1875,
+        "right": 1267.1875,
+        "top": 905.25,
+        "bottom": 940.25
+      },
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "chapterIndex": 4,
+      "dialogue": {
+        "left": 115.1875,
+        "right": 1267.1875,
+        "top": 613.1875,
+        "bottom": 940.25
+      },
+      "text": {
+        "left": 115.1875,
+        "right": 1267.1875,
+        "top": 670.375,
+        "bottom": 787.375
+      },
+      "bottom": {
+        "left": 115.1875,
+        "right": 1267.1875,
+        "top": 905.25,
+        "bottom": 940.25
+      },
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "chapterIndex": 5,
+      "dialogue": {
+        "left": 115.1875,
+        "right": 1267.1875,
+        "top": 562.09375,
+        "bottom": 940.25
+      },
+      "text": {
+        "left": 115.1875,
+        "right": 1267.1875,
+        "top": 619.28125,
+        "bottom": 845.46875
+      },
+      "bottom": {
+        "left": 115.1875,
+        "right": 1267.1875,
+        "top": 905.25,
+        "bottom": 940.25
+      },
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "chapterIndex": 6,
+      "dialogue": {
+        "left": 115.1875,
+        "right": 1267.1875,
+        "top": 337.25,
+        "bottom": 940.25
+      },
+      "text": {
+        "left": 115.1875,
+        "right": 1267.1875,
+        "top": 394.4375,
+        "bottom": 526.4375
+      },
+      "bottom": {
+        "left": 115.1875,
+        "right": 1267.1875,
+        "top": 905.25,
+        "bottom": 940.25
+      },
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "chapterIndex": 0,
+      "dialogue": {
+        "left": 23.390625,
+        "right": 366.578125,
+        "top": 284.390625,
+        "bottom": 742.609375
+      },
+      "text": {
+        "left": 23.390625,
+        "right": 366.578125,
+        "top": 319.78125,
+        "bottom": 454.15625
+      },
+      "bottom": {
+        "left": 23.390625,
+        "right": 366.578125,
+        "top": 712.609375,
+        "bottom": 742.609375
+      },
+      "width": 390,
+      "height": 844
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "chapterIndex": 1,
+      "dialogue": {
+        "left": 23.390625,
+        "right": 366.578125,
+        "top": 284.390625,
+        "bottom": 742.609375
+      },
+      "text": {
+        "left": 23.390625,
+        "right": 366.578125,
+        "top": 319.78125,
+        "bottom": 454.15625
+      },
+      "bottom": {
+        "left": 23.390625,
+        "right": 366.578125,
+        "top": 712.609375,
+        "bottom": 742.609375
+      },
+      "width": 390,
+      "height": 844,
+      "signal": {
+        "header": {
+          "left": 234,
+          "right": 370.5,
+          "top": 63.1875,
+          "bottom": 72.1875,
+          "center": 302.25
+        },
+        "footer": {
+          "left": 234,
+          "right": 370.5,
+          "top": 165.609375,
+          "bottom": 171.609375,
+          "center": 302.25
+        },
+        "svg": {
+          "left": 234,
+          "right": 370.5,
+          "top": 82.1875,
+          "bottom": 143.609375,
+          "center": 302.25
+        },
+        "bars": {
+          "left": 241.25466918945312,
+          "right": 363.2453308105469,
+          "top": 104.18335723876953,
+          "bottom": 104.55188751220703,
+          "center": 302.25
+        },
+        "wave": {
+          "left": 240.828125,
+          "right": 363.671875,
+          "top": 130.8131561279297,
+          "bottom": 130.8131561279297,
+          "center": 302.25
+        }
+      }
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "chapterIndex": 2,
+      "dialogue": {
+        "left": 23.390625,
+        "right": 366.578125,
+        "top": 371.296875,
+        "bottom": 742.609375
+      },
+      "text": {
+        "left": 23.390625,
+        "right": 366.578125,
+        "top": 406.6875,
+        "bottom": 541.0625
+      },
+      "bottom": {
+        "left": 23.390625,
+        "right": 366.578125,
+        "top": 712.609375,
+        "bottom": 742.609375
+      },
+      "width": 390,
+      "height": 844
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "chapterIndex": 3,
+      "dialogue": {
+        "left": 23.390625,
+        "right": 366.578125,
+        "top": 442.390625,
+        "bottom": 742.609375
+      },
+      "text": {
+        "left": 23.390625,
+        "right": 366.578125,
+        "top": 477.78125,
+        "bottom": 601.21875
+      },
+      "bottom": {
+        "left": 23.390625,
+        "right": 366.578125,
+        "top": 712.609375,
+        "bottom": 742.609375
+      },
+      "width": 390,
+      "height": 844
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "chapterIndex": 4,
+      "dialogue": {
+        "left": 23.390625,
+        "right": 366.578125,
+        "top": 442.390625,
+        "bottom": 742.609375
+      },
+      "text": {
+        "left": 23.390625,
+        "right": 366.578125,
+        "top": 477.78125,
+        "bottom": 540.78125
+      },
+      "bottom": {
+        "left": 23.390625,
+        "right": 366.578125,
+        "top": 712.609375,
+        "bottom": 742.609375
+      },
+      "width": 390,
+      "height": 844
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "chapterIndex": 5,
+      "dialogue": {
+        "left": 23.390625,
+        "right": 366.578125,
+        "top": 442.390625,
+        "bottom": 742.609375
+      },
+      "text": {
+        "left": 23.390625,
+        "right": 366.578125,
+        "top": 477.78125,
+        "bottom": 625.90625
+      },
+      "bottom": {
+        "left": 23.390625,
+        "right": 366.578125,
+        "top": 712.609375,
+        "bottom": 742.609375
+      },
+      "width": 390,
+      "height": 844
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "chapterIndex": 6,
+      "dialogue": {
+        "left": 23.390625,
+        "right": 366.578125,
+        "top": 347.59375,
+        "bottom": 742.609375
+      },
+      "text": {
+        "left": 23.390625,
+        "right": 366.578125,
+        "top": 382.984375,
+        "bottom": 454.984375
+      },
+      "bottom": {
+        "left": 23.390625,
+        "right": 366.578125,
+        "top": 712.609375,
+        "bottom": 742.609375
+      },
+      "width": 390,
+      "height": 844
+    },
+    {
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "chapterIndex": 0,
+      "dialogue": {
+        "left": 50.625,
+        "right": 793.34375,
+        "top": 131.46875,
+        "bottom": 321.78125
+      },
+      "text": {
+        "left": 50.625,
+        "right": 793.34375,
+        "top": 160.859375,
+        "bottom": 226.859375
+      },
+      "bottom": {
+        "left": 50.625,
+        "right": 793.34375,
+        "top": 303.78125,
+        "bottom": 333.78125
+      },
+      "width": 844,
+      "height": 390
+    },
+    {
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "chapterIndex": 1,
+      "dialogue": {
+        "left": 50.625,
+        "right": 557.015625,
+        "top": 131.46875,
+        "bottom": 321.78125
+      },
+      "text": {
+        "left": 50.625,
+        "right": 557.015625,
+        "top": 160.859375,
+        "bottom": 243.359375
+      },
+      "bottom": {
+        "left": 50.625,
+        "right": 557.015625,
+        "top": 303.78125,
+        "bottom": 333.78125
+      },
+      "width": 844,
+      "height": 390,
+      "signal": {
+        "header": {
+          "left": 582.375,
+          "right": 810.25,
+          "top": 93.40625,
+          "bottom": 104.40625,
+          "center": 696.3125
+        },
+        "footer": {
+          "left": 582.375,
+          "right": 810.25,
+          "top": 246.9375,
+          "bottom": 255.9375,
+          "center": 696.3125
+        },
+        "svg": {
+          "left": 582.375,
+          "right": 810.25,
+          "top": 116.40625,
+          "bottom": 218.9375,
+          "center": 696.3125
+        },
+        "bars": {
+          "left": 594.4932861328125,
+          "right": 798.1317138671875,
+          "top": 153.1238250732422,
+          "bottom": 153.739013671875,
+          "center": 696.3125
+        },
+        "wave": {
+          "left": 593.78125,
+          "right": 798.84375,
+          "top": 197.57681274414062,
+          "bottom": 197.57681274414062,
+          "center": 696.3125
+        }
+      }
+    },
+    {
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "chapterIndex": 2,
+      "dialogue": {
+        "left": 50.625,
+        "right": 557.015625,
+        "top": 131.46875,
+        "bottom": 321.78125
+      },
+      "text": {
+        "left": 50.625,
+        "right": 557.015625,
+        "top": 160.859375,
+        "bottom": 226.859375
+      },
+      "bottom": {
+        "left": 50.625,
+        "right": 557.015625,
+        "top": 303.78125,
+        "bottom": 333.78125
+      },
+      "width": 844,
+      "height": 390
+    },
+    {
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "chapterIndex": 3,
+      "dialogue": {
+        "left": 50.625,
+        "right": 557.015625,
+        "top": 173,
+        "bottom": 321.78125
+      },
+      "text": {
+        "left": 50.625,
+        "right": 557.015625,
+        "top": 202.390625,
+        "bottom": 273.640625
+      },
+      "bottom": {
+        "left": 50.625,
+        "right": 557.015625,
+        "top": 303.78125,
+        "bottom": 333.78125
+      },
+      "width": 844,
+      "height": 390
+    },
+    {
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "chapterIndex": 4,
+      "dialogue": {
+        "left": 50.625,
+        "right": 557.015625,
+        "top": 204.125,
+        "bottom": 321.78125
+      },
+      "text": {
+        "left": 50.625,
+        "right": 557.015625,
+        "top": 233.515625,
+        "bottom": 287.515625
+      },
+      "bottom": {
+        "left": 50.625,
+        "right": 557.015625,
+        "top": 303.78125,
+        "bottom": 333.78125
+      },
+      "width": 844,
+      "height": 390
+    },
+    {
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "chapterIndex": 5,
+      "dialogue": {
+        "left": 50.625,
+        "right": 557.015625,
+        "top": 166.078125,
+        "bottom": 321.78125
+      },
+      "text": {
+        "left": 50.625,
+        "right": 557.015625,
+        "top": 195.46875,
+        "bottom": 303.4375
+      },
+      "bottom": {
+        "left": 50.625,
+        "right": 557.015625,
+        "top": 303.78125,
+        "bottom": 333.78125
+      },
+      "width": 844,
+      "height": 390
+    },
+    {
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "chapterIndex": 6,
+      "dialogue": {
+        "left": 50.625,
+        "right": 557.015625,
+        "top": 131.46875,
+        "bottom": 321.78125
+      },
+      "text": {
+        "left": 50.625,
+        "right": 557.015625,
+        "top": 160.859375,
+        "bottom": 226.859375
+      },
+      "bottom": {
+        "left": 50.625,
+        "right": 557.015625,
+        "top": 303.78125,
+        "bottom": 333.78125
+      },
+      "width": 844,
+      "height": 390
+    }
+  ],
+  "checks": [
+    "automatic START without a click",
+    "simulated autoplay block and audio recovery",
+    "opening only with no final chapters",
+    "no island or phonograph images",
+    "vector spectrum and waveform centered on brackets",
+    "real audio spectrum changes, pause and silence",
+    "single level card and original cast",
+    "Edison playback",
+    "centered ALIEN HAND START with one actual start cue",
+    "automatic press, glitch and blackout",
+    "pause, return, cancellation and reduced motion during fade",
+    "desktop/mobile/landscape layout",
+    "chapter navigation and replay",
+    "no show writes"
+  ]
+}

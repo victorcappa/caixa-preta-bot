@@ -25,9 +25,11 @@ if (fixture) {
       store.controlSceneZero("instagram-start");
     }
     const request = JSON.parse(options.body);
+    const webOutput = config.webSources?.length && request.tools?.some(tool => /^web_search(?:_preview)?$/.test(tool.type))
+      ? [{ type: "web_search_call", id: "mock-web", status: "completed", action: { type: "search", sources: config.webSources } }] : [];
     await fs.writeFile(`${fixture}.request.json`, JSON.stringify(request));
     if (config.mode === "failure") return new Response(JSON.stringify({ error: { message: "Simulated unavailable" } }), { status: 503 });
-    if (!request.stream) return Response.json({ id: "mock", object: "response", status: "completed", output: [
+    if (!request.stream) return Response.json({ id: "mock", object: "response", status: "completed", output: [...webOutput,
       { type: "message", role: "assistant", content: [{ type: "output_text", text: config.principalText || "CENA PRINCIPAL CONTINUA", annotations: [] }] }
     ] });
     const encoder = new TextEncoder();
@@ -41,7 +43,7 @@ if (fixture) {
             signal?.throwIfAborted();
             event({ type: "response.output_text.delta", delta });
           }
-          event(config.mode === "partial-failure" ? { type: "response.failed" } : { type: "response.completed", response: { status: "completed" } });
+          event(config.mode === "partial-failure" ? { type: "response.failed" } : { type: "response.completed", response: { status: "completed", ...(webOutput.length ? { output: webOutput } : {}) } });
           controller.close();
         } catch (error) { controller.error(error); }
       }

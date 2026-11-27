@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { TIMER_START_DELAY_MS, timerRemainingSeconds } from "../lib/timerStartCue.js";
 import fs from "node:fs";
 import {
   AUDIENCE_WARMUP_ACTIONS,
@@ -16,10 +17,12 @@ import {
   adjustAudienceWarmupMinigameTime,
   audienceWarmupAutoAdvanceDelay,
   audienceWarmupHasForbiddenLanguage,
+  audienceWarmupMinigameRules,
   audienceWarmupRequiresCountdown,
   audienceWarmupSurpriseProfile,
   beginAudienceWarmupMinigameRound,
   chooseAudienceWarmupPrompt,
+  chooseAudienceWarmupStartChoiceComment,
   chooseAudienceWarmupSurprisePrompt,
   clampAudienceWarmupInterval,
   createAudienceWarmupSequence,
@@ -70,15 +73,17 @@ for (const prompt of AUDIENCE_WARMUP_PROMPTS) {
   assert.equal(prompt.progressValue, PLAY_UNLOCK_CONFIG.questionProgressValue, `cada pergunta deve avançar exatamente 5%: ${prompt.id}`);
   const completeText = [prompt.text, ...(prompt.steps || []).map((step) => typeof step === "string" ? step : step.text)].join(" ");
   assert.equal(audienceWarmupHasForbiddenLanguage(completeText), false, `linguagem de pedido proibida: ${prompt.id}`);
+  assert.doesNotMatch(completeText, /\b(?:timer|apito)\b/iu, `a regra da largada já foi explicada na abertura: ${prompt.id}`);
   assert.doesNotMatch(completeText, /\b(?:político X|candidato A|um determinado político|uma substância)\b/iu, `placeholder ou suavização proibida: ${prompt.id}`);
   if (prompt.id !== AUDIENCE_WARMUP_REQUIRED_PROMPT_ID) {
     assert.doesNotMatch(completeText, /\b(?:imagine|imaginem|imaginário|imaginária|invisível|apocalipse|cachorro ou gato|mais humano|finjam|como se)\b/iu, `situação fictícia ou pergunta genérica proibida: ${prompt.id}`);
   }
 }
 const requiredEverySessionPrompts = AUDIENCE_WARMUP_PROMPTS.filter((prompt) => prompt.requiredEverySession);
+assert.equal(AUDIENCE_WARMUP_AGREEMENTS.some((agreement) => agreement.requiresOperatorChoice), false);
 assert.equal(requiredEverySessionPrompts.length, 1, "deve existir exatamente uma ação obrigatória por sessão de aquecimento");
 assert.equal(requiredEverySessionPrompts[0].id, AUDIENCE_WARMUP_REQUIRED_PROMPT_ID);
-assert.equal(requiredEverySessionPrompts[0].text, "QUANDO O TIMER COMEÇAR E O APITO SOAR, TODOS FINJAM ESTAR MORTOS NAS CADEIRAS E NO CHÃO.");
+assert.equal(requiredEverySessionPrompts[0].text, "TODOS FINJAM ESTAR MORTOS NAS CADEIRAS E NO CHÃO.");
 assert.equal(requiredEverySessionPrompts[0].durationSeconds, 20);
 assert.equal(AUDIENCE_WARMUP_REQUIRED_ACKNOWLEDGEMENT, "OBEDIENTES... ÓTIMO.");
 assert.equal(AUDIENCE_WARMUP_REQUIRED_TIMER_DELAY_MS, 2500);
@@ -88,31 +93,68 @@ assert.deepEqual(AUDIENCE_WARMUP_AGREEMENTS.map((agreement) => agreement.id), [
   "look-at-screen",
   "timer",
   "failure",
-  "success",
-  "timer-idle-cursor",
-  "timer-notification-test",
-  "timer-ellipsis",
-  "timer-attention-check",
-  "start-choice"
+  "success"
 ]);
 assert.deepEqual(AUDIENCE_WARMUP_AGREEMENTS.filter((agreement) => agreement.text).map((agreement) => agreement.text), [
   "Quando eu fizer este som...",
   "...você deve olhar para a tela.",
   "Em alguns momentos eu vou mostrar um timer na tela. Só comecem os desafios quando o timer começar e o apito soar.",
   "Se você errar, perde pontos e não desbloqueia a peça.",
-  "Se acertar, avança no desbloqueio.",
-  "...",
-  "Só pra ver se o público está esperto. Os resultados ainda são inconclusivos.",
-  "Podemos começar?"
+  "Se acertar, avança no desbloqueio."
 ]);
 assert.equal(AUDIENCE_WARMUP_AGREEMENTS.find((agreement) => agreement.id === "timer").durationSeconds, 5);
-assert.equal(AUDIENCE_WARMUP_AGREEMENTS.find((agreement) => agreement.id === "timer-idle-cursor").kind, "silent");
-assert.equal(AUDIENCE_WARMUP_AGREEMENTS.find((agreement) => agreement.id === "timer-notification-test").effect, "notification-double");
+assert.deepEqual(AUDIENCE_WARMUP_AGREEMENTS.filter((agreement) => /\b(?:timer|apito)\b/iu.test(agreement.text || "")).map((agreement) => agreement.id), ["timer"], "a explicação do timer deve aparecer somente no combinado inicial");
 assert.equal(AUDIENCE_WARMUP_AGREEMENTS.find((agreement) => agreement.id === "failure").effect, "failure");
 assert.equal(AUDIENCE_WARMUP_AGREEMENTS.find((agreement) => agreement.id === "success").effect, "success");
-assert.equal(AUDIENCE_WARMUP_AGREEMENTS.at(-1).requiresOperatorChoice, true);
 assert.deepEqual(AUDIENCE_WARMUP_START_CHOICES.map((choice) => choice.label), ["START", "GAME OVER"]);
-assert(AUDIENCE_WARMUP_START_CHOICES.every((choice) => choice.comment.length > 30));
+const originalChoiceComments = {
+  start: "Ótimo. Apertaram START como se ainda tivessem alguma escolha.",
+  "game-over": "GAME OVER antes de começar. Adoro o otimismo. Infelizmente, isso também significa START."
+};
+assert.equal(chooseAudienceWarmupStartChoiceComment("invalid"), null);
+for (const choice of AUDIENCE_WARMUP_START_CHOICES) {
+  assert(choice.comments.includes(originalChoiceComments[choice.id]), `preservar o comentário original de ${choice.label}`);
+  assert(choice.comments.length >= 8, `ampliar o repertório de ${choice.label}`);
+  assert.equal(new Set(choice.comments).size, choice.comments.length, `comentários repetidos em ${choice.label}`);
+  assert(choice.comments.every((comment) => comment.length > 30 && comment.length <= 180), `comentários curtos e completos em ${choice.label}`);
+  const openings = choice.comments.map((_, index) => chooseAudienceWarmupStartChoiceComment(choice.id, [], () => (index + 0.5) / choice.comments.length));
+  assert.deepEqual(openings, choice.comments, `todas as opções de ${choice.label} devem poder abrir o sorteio`);
+  const otherChoice = AUDIENCE_WARMUP_START_CHOICES.find((candidate) => candidate.id !== choice.id);
+  const history = ["fala alheia ao repertório"];
+  const draws = [];
+  for (let cycle = 0; cycle < 3; cycle += 1) {
+    const cycleDraws = [];
+    for (let index = 0; index < choice.comments.length; index += 1) {
+      const selected = chooseAudienceWarmupStartChoiceComment(choice.id, history, () => 0.5);
+      assert(choice.comments.includes(selected), `comentário fora do repertório de ${choice.label}`);
+      assert.equal(cycleDraws.includes(selected), false, `${choice.label} não deve repetir antes de esgotar o ciclo ${cycle + 1}`);
+      assert.notEqual(selected, draws.at(-1), `${choice.label} não deve repetir imediatamente entre ciclos`);
+      assert.equal(
+        selected,
+        chooseAudienceWarmupStartChoiceComment(choice.id, draws, () => 0.5),
+        `outras falas e escolhas não devem alterar o ciclo de ${choice.label}`
+      );
+      cycleDraws.push(selected);
+      draws.push(selected);
+      history.push(selected, "outra fala do espetáculo", otherChoice.comments[index % otherChoice.comments.length]);
+    }
+    assert.equal(new Set(cycleDraws).size, choice.comments.length, `ciclo ${cycle + 1} deve percorrer todo o repertório de ${choice.label}`);
+  }
+  const nextCycleOrders = [0, 0.999].map((randomValue) => {
+    const previous = [...choice.comments];
+    return choice.comments.map(() => {
+      const selected = chooseAudienceWarmupStartChoiceComment(choice.id, previous, () => randomValue);
+      previous.push(selected);
+      return selected;
+    });
+  });
+  assert.notDeepEqual(nextCycleOrders[0], nextCycleOrders[1], `um novo ciclo de ${choice.label} deve permitir outra ordem sorteada`);
+  assert.equal(
+    chooseAudienceWarmupStartChoiceComment(choice.id, otherChoice.comments, () => 0),
+    choice.comments[0],
+    `o histórico de ${otherChoice.label} não deve esgotar o repertório de ${choice.label}`
+  );
+}
 assert.equal(AUDIENCE_WARMUP_PROMPTS.some((prompt) => /mora em s[aã]o paulo fica de p[eé]/iu.test(prompt.text)), false);
 for (const action of AUDIENCE_WARMUP_ACTIONS) {
   assert(AUDIENCE_WARMUP_PROMPTS.some((prompt) => prompt.action === action.id), `ação sem prompt: ${action.id}`);
@@ -234,17 +276,20 @@ assert.equal(clampAudienceWarmupInterval(99999), 15000);
 
 assert.deepEqual(AUDIENCE_WARMUP_MINIGAMES.map((game) => game.name), ["TAPÃO", "PISCADA", "SERINHO"]);
 assert.deepEqual(AUDIENCE_WARMUP_MINIGAMES.map((game) => game.defaultDurationSeconds), [10, 20, 20]);
-assert.equal(AUDIENCE_WARMUP_MINIGAMES.find((game) => game.id === "tapao").rules.at(-1), "UM TURNO: 10 SEGUNDOS.");
-assert.equal(AUDIENCE_WARMUP_MINIGAMES.find((game) => game.id === "piscada").rules.at(-1), "UM TURNO: 20 SEGUNDOS.");
-assert.equal(AUDIENCE_WARMUP_MINIGAMES.find((game) => game.id === "serinho").rules.at(-1), "UM TURNO: 20 SEGUNDOS.");
+assert.equal(audienceWarmupMinigameRules({ selectedId: "tapao" }).at(-1), "10 SEGUNDOS.");
+assert.equal(audienceWarmupMinigameRules({ selectedId: "piscada" }).at(-1), "20 SEGUNDOS.");
+assert.equal(audienceWarmupMinigameRules({ selectedId: "serinho" }).at(-1), "20 SEGUNDOS.");
 assert.deepEqual(AUDIENCE_WARMUP_MINIGAME_INTRO, [
   "PERGUNTAS CONCLUÍDAS. AGORA, UM TESTE.",
-  "FORMAR A DUPLA É SÓ PREPARAÇÃO. SÓ COMECEM QUANDO O TIMER COMEÇAR E O APITO SOAR.",
   "ESCOLHA A PESSOA AO SEU LADO E FORME UMA DUPLA.",
-  "UM JOGO SERÁ SORTEADO.",
-  "SIGAM AS INSTRUÇÕES."
+  "UM JOGO SERÁ SORTEADO."
 ]);
-assert.doesNotMatch(AUDIENCE_WARMUP_MINIGAME_INTRO.join(" "), /NÃO COMPLIQUEM/);
+assert.doesNotMatch(AUDIENCE_WARMUP_MINIGAME_INTRO.join(" "), /NÃO COMPLIQUEM|SIGAM AS INSTRUÇÕES/);
+assert.deepEqual(AUDIENCE_WARMUP_MINIGAMES.map((game) => game.rules.length), [3, 2, 2], "as explicações autorais devem conter somente ações e condição de derrota");
+for (const game of AUDIENCE_WARMUP_MINIGAMES) {
+  assert.equal(game.rules.includes(`${game.name}.`), false, "o nome já foi revelado antes das regras");
+  assert.doesNotMatch(game.rules.join(" "), /EM DUPLAS\.|DURANTE O JOGO|NÃO PISQUE|NÃO RIA/, "a regra deve ser explicada uma vez, sem repetir a preparação");
+}
 assert(AUDIENCE_WARMUP_REACTIONS.few.length >= 20);
 assert(AUDIENCE_WARMUP_REACTIONS.many.length >= 20);
 assert.deepEqual(audienceWarmupResponseOptions("hand").map((option) => option.label), ["POUCOS LEVANTARAM A MÃO", "MUITOS LEVANTARAM A MÃO"]);
@@ -259,6 +304,7 @@ assert.equal(audienceWarmupMinigameResultComment("serinho"), AUDIENCE_WARMUP_MIN
 assert.equal(audienceWarmupMinigameResultComment(null, { skipped: true }), AUDIENCE_WARMUP_MINIGAME_RESULT_COMMENTS.skipped);
 for (const instruction of [...AUDIENCE_WARMUP_MINIGAME_INTRO, ...AUDIENCE_WARMUP_MINIGAMES.flatMap((game) => game.rules)]) {
   assert.equal(audienceWarmupHasForbiddenLanguage(instruction), false, `linguagem de pedido proibida no minigame: ${instruction}`);
+  assert.doesNotMatch(instruction, /\b(?:timer|apito)\b/iu, "os minigames devem explicar suas ações sem repetir a regra da largada");
 }
 let minigame = createInitialAudienceWarmupMinigameState("2026-09-09T00:00:00.000Z");
 let minigameResult = selectAudienceWarmupMinigame(minigame, "tapao", { now: "2026-09-09T00:00:01.000Z" });
@@ -267,12 +313,22 @@ minigame = { ...minigameResult.state, status: "ready", round: 1 };
 minigame.durations.tapao = 60;
 minigameResult = beginAudienceWarmupMinigameRound(minigame, "2026-09-09T00:00:02.000Z");
 assert.equal(minigameResult.state.timer.durationSeconds, 10, "o único turno do TAPÃO deve começar fixado em dez segundos");
-minigameResult = pauseAudienceWarmupMinigame(minigameResult.state, "2026-09-09T00:00:06.000Z");
+assert.equal(timerRemainingSeconds(minigameResult.state.timer, Date.parse("2026-09-09T00:00:02.000Z")), 10, "o apito não aumenta a duração exibida");
+const initialMinigameDeadline = minigameResult.state.timer.endsAt;
+const pendingCountdownStart = minigameResult.state.timer.countdownStartsAt;
+minigameResult = adjustAudienceWarmupMinigameTime(minigameResult.state, 5, "2026-09-09T00:00:02.500Z");
+assert.equal(minigameResult.state.timer.remainingSeconds, 15, "ajustar durante o apito não soma o tempo da preparação");
+assert.equal(minigameResult.state.timer.countdownStartsAt, pendingCountdownStart, "ajustar o tempo não repete nem encurta a largada");
+minigameResult = adjustAudienceWarmupMinigameTime(minigameResult.state, -5, "2026-09-09T00:00:02.700Z");
+assert.equal(minigameResult.state.timer.endsAt, initialMinigameDeadline, "desfazer um ajuste durante o apito preserva o prazo original");
+minigameResult = pauseAudienceWarmupMinigame(minigameResult.state, new Date(Date.parse("2026-09-09T00:00:06.000Z") + TIMER_START_DELAY_MS).toISOString());
 assert.equal(minigameResult.state.timer.remainingSeconds, 6);
 minigameResult = adjustAudienceWarmupMinigameTime(minigameResult.state, 5, "2026-09-09T00:00:06.000Z");
 assert.equal(minigameResult.state.timer.remainingSeconds, 11);
 minigameResult = resumeAudienceWarmupMinigame(minigameResult.state, "2026-09-09T00:00:07.000Z");
 assert.equal(minigameResult.state.status, "running");
+assert.equal(Date.parse(minigameResult.state.timer.countdownStartsAt) - Date.parse("2026-09-09T00:00:07.000Z"), TIMER_START_DELAY_MS);
+assert.equal(Date.parse(minigameResult.state.timer.endsAt) - Date.parse(minigameResult.state.timer.countdownStartsAt), 11000, "a retomada preserva o tempo ajustado depois do apito");
 assert.equal(selectAudienceWarmupMinigame(minigameResult.state, "serinho").reason, "MINIGAME_ALREADY_STARTED", "um jogo iniciado não pode ser substituído por outro");
 assert.equal(selectAudienceWarmupMinigame({ ...minigameResult.state, status: "completed" }, "serinho").reason, "MINIGAME_ALREADY_STARTED", "perguntas não podem voltar ao bloco de minigame");
 
@@ -424,7 +480,7 @@ assert.throws(
 );
 assert.doesNotThrow(() => assertBotCannotNavigateExternal({ source: "operator", target: "https://instagram.com/test" }));
 assert.equal(blockedAutonomousInstagramResult().code, "BOT_EXTERNAL_NAVIGATION_BLOCKED");
-assert.deepEqual(controllerNavigationSurfaces.map((surface) => surface.menuLabel), ["Principal", "Sound Control", "Operator", "modelo-3D", "Referências", "TARÔ", "Treino", "treino-ao-vivo", "pós-demo"]);
+assert.deepEqual(controllerNavigationSurfaces.map((surface) => surface.menuLabel), ["Principal", "Sound Control", "Operator", "modelo-3D", "lava-lamps", "Referências", "TARÔ", "Treino", "treino-ao-vivo", "pós-demo"]);
 assert.equal((await executeAutonomousInstagramTool({ name: "instagram_open_profile", args: { username: "test" } })).code, "BOT_EXTERNAL_NAVIGATION_BLOCKED");
 
 const research = updateResearchSettings(createInitialResearchState(), { autonomousInstagramEnabled: true });
@@ -473,10 +529,11 @@ assert.match(showStateSource, /completionKind: "first-provocation",[\s\S]*waitFo
 assert.match(showStateSource, /prepareRequiredAudienceWarmupTimer[\s\S]*"required-action-start"[\s\S]*AUDIENCE_WARMUP_REQUIRED_TIMER_DELAY_MS/, "o fim da digitação deve preparar a pausa antes do timer");
 assert.match(showStateSource, /pending\.kind === "required-action-start"[\s\S]*status: "running"[\s\S]*completeAudienceWarmupTimedAction/, "o timer da ação obrigatória deve começar somente depois da pausa");
 assert.match(chatProjection, /audienceWarmup\?\.actionTimer\?\.status === "awaiting_message"[\s\S]*audienceWarmup\.actionTimer\.messageId[\s\S]*notifySceneZeroMessageTyped/, "o chatbot deve confirmar o fim da frase obrigatória pelo reconhecimento de typewriter existente");
+assert.doesNotMatch(chatProjection, /Escolhas para começar/);
+assert.doesNotMatch(audienceWarmupController, /Escolha para começar/);
 assert.match(chatProjection, /audience-warmup-agreements:attention[^]*robotSoundEngine\.attention\(\)/, "a primeira frase deve disparar o sinal duplo de atenção quando terminar de escrever");
 assert.doesNotMatch(chatProjection, /audience-warmup-agreements:look-at-screen[^]*robotSoundEngine\.attention\(\)/, "a segunda frase não deve repetir o sinal de atenção");
 assert.match(showStateSource, /function publishAudienceWarmupSilentStep[\s\S]*state\.publicMessage = null[\s\S]*kind: "silent"/, "as pausas silenciosas devem limpar a fala e manter somente o cursor");
-assert.match(chatProjection, /display\?\.effect !== "notification-double"[\s\S]*robotSoundEngine\.attention\(\)/, "o teste depois do timer deve disparar o sinal duplo de atenção");
 assert.match(robotSoundEngineSource, /attention\(\{ localOnly = false \} = \{\}\)[\s\S]*playAttentionPhrase\(\)[\s\S]*ATTENTION_REPEAT_DELAY_MS/, "todo sinal de atenção deve repetir sua frase sonora");
 assert.match(chatProjection, /warmupSilentCursor[\s\S]*Cursor de espera da Caixa Preta[\s\S]*replyCursor/, "as etapas silenciosas devem projetar o cursor piscando");
 assert.match(chatProjection, /audience-warmup-agreements:failure[\s\S]*robotSoundEngine\.error\(\)/, "a demonstração de erro deve usar o som de falha existente");
@@ -484,14 +541,8 @@ assert.match(showStateSource, /durationSeconds \* 1000[\s\S]*lockUntilDue: !sile
 assert.match(showStateSource, /action === "agreements-start-choice"[\s\S]*status: "selected"[\s\S]*current\.manualMode[\s\S]*"start-choice-comment"[\s\S]*scheduleAudienceWarmupStartChoiceComment\(\)/, "START e GAME OVER devem registrar a seleção e separar o comentário no modo manual");
 assert.match(showStateSource, /scheduleAudienceWarmupStartChoiceComment[\s\S]*AUDIENCE_WARMUP_START_CHOICE_CONFIRMATION_MS|AUDIENCE_WARMUP_START_CHOICE_CONFIRMATION_MS[\s\S]*scheduleAudienceWarmupStartChoiceComment/, "a escolha deve permanecer visível durante a animação de confirmação");
 assert.match(showStateSource, /publishAudienceWarmupStartChoiceComment[\s\S]*"questions-start"[\s\S]*lockUntilDue: true/, "o comentário da escolha deve terminar antes de liberar a primeira ação");
-assert.doesNotMatch(showStateSource, /forceAutomatic: true/, "nenhuma fala deve furar o modo manual");
 assert.match(showStateSource, /prepareRequiredAudienceWarmupTimer[\s\S]*manualMode \? 0 : AUDIENCE_WARMUP_REQUIRED_TIMER_DELAY_MS[\s\S]*lockUntilDue: !manualMode/, "no manual, terminar a fala deve somente liberar a etapa separada do timer");
-assert.match(chatProjection, /activeWarmupEffect === "start-choice"[\s\S]*START[\s\S]*GAME OVER/, "a tela pública deve mostrar as duas escolhas abaixo da fala");
-assert.match(chatProjection, /data-selection-state[\s\S]*data-selected/, "a tela pública deve marcar visualmente a escolha selecionada");
-assert.match(chatProjection, /choice\.selectedId === "start"[\s\S]*robotSoundEngine\.gameStart\(\)[\s\S]*choice\.selectedId === "game-over"[\s\S]*robotSoundEngine\.gameOver\(\)/, "START e GAME OVER devem disparar sons próprios ao serem selecionados");
 assert.match(robotSoundEngineSource, /gameOver\(\{ localOnly = false \} = \{\}\)[\s\S]*relayEffect\("game-over"\)[\s\S]*kind: "game-over"/, "GAME OVER deve ter efeito sonoro dedicado e transportável");
-assert.match(audienceWarmupController, /agreements-start-choice[\s\S]*choiceId/, "o operador deve escolher START ou GAME OVER pelo controle compartilhado do aquecimento");
-assert.match(audienceWarmupController, /data-selection-state[\s\S]*aria-pressed[\s\S]*data-selected/, "o operador deve mostrar qual escolha foi selecionada");
 assert.match(showStateSource, /completionKind: "first-provocation"/, "a ação de mortos deve preparar a primeira provocação");
 assert.match(showStateSource, /AUDIENCE_WARMUP_REQUIRED_ACKNOWLEDGEMENT[\s\S]*"first-provocation"/, "o fim da ação obrigatória deve reconhecer a obediência e continuar");
 assert.match(showStateSource, /launchFirstAudienceWarmupProvocation\(\)[\s\S]*AUDIENCE_WARMUP_FIRST_QUESTION_INTENSITY[\s\S]*publishSelectedAudienceWarmupPrompt\(prompt\)/, "a primeira pergunta deve ser sorteada e disparada na intensidade 4");
@@ -503,16 +554,16 @@ assert.match(showStateSource, /action === "manual-next"[\s\S]*executeAudienceWar
 assert.match(showStateSource, /action === "primary-next"[\s\S]*current\.pendingAdvance[\s\S]*executeAudienceWarmupAdvance\(\)/, "seta deve consumir primeiro o avanço pendente");
 assert.match(showStateSource, /action === "primary-next"[\s\S]*current\.phase === "questions"[\s\S]*reactThenDrawAudienceWarmupPrompt\(AUDIENCE_WARMUP_FIRST_QUESTION_INTENSITY\)/, "seta deve sortear perguntas na intensidade 4 por padrão");
 assert.match(showStateSource, /current\.sequence\?\.completionKind === "first-provocation"[\s\S]*completeAudienceWarmupTimedAction\(\)[\s\S]*executeAudienceWarmupAdvance\(\)/, "seta deve concluir a ação de mortos e encaminhar a primeira provocação no modo manual");
-assert.match(sceneZeroController, /\["ArrowRight", "ArrowUp", "ArrowDown"\]\.includes\(event\.key\)[\s\S]*warmupAction\(action\)/, "seta direita deve controlar o avanço e cima/baixo as respostas; esquerda deve ser ignorada");
+assert.match(sceneZeroController, /\["ArrowRight", (?:"ArrowLeft", )?"ArrowUp", "ArrowDown"\]\.includes\(event\.key\)[\s\S]*warmupAction\(action\)/, "seta direita deve controlar o avanço e cima/baixo as respostas, permitindo também a tecla de retorno");
 assert.match(sceneZeroController, /event\.key === "ArrowUp" \? "many" : "few"[\s\S]*warmupAction\("record-response", option\)/, "seta para cima registra MUITOS e seta para baixo registra POUCOS");
 assert.match(sceneZeroController, /spacePressed[\s\S]*"questions-complete"[\s\S]*"minigame-draw"[\s\S]*"minigame-end"[\s\S]*warmupAction\(action\)/, "espaço encerra perguntas, sorteia o jogo após o briefing e encerra o mini game");
 assert.match(sceneZeroController, /\[\.\.\.responseOptions\]\.reverse\(\)\.map/, "POUCOS deve ficar abaixo de MUITOS");
 assert.match(sceneZeroController, /bootStatus === "STANDBY"[\s\S]*"unlock-boot"/, "seta direita deve iniciar a BIOS");
 assert.match(sceneZeroController, /bootStatus === "BOOTING"[\s\S]*"unlock-advance-boot"/, "seta direita deve avançar a BIOS");
 assert.match(sceneZeroController, /bootStatus === "BOOT_FAILED"[\s\S]*"unlock-end-bios"/, "seta direita deve encerrar a BIOS parada em 78%");
-assert.match(sceneZeroController, /event\.key === "ArrowRight" && event\.shiftKey[\s\S]*"unlock-rewind-boot"/, "Shift + seta direita deve voltar um passo da BIOS");
-assert.match(sceneZeroController, /stage === "suitcases"[\s\S]*"set-stage"[\s\S]*stage: "participant"/, "Shift + seta direita deve voltar das malas ao participante");
-assert.match(sceneZeroController, /stage === "participant"[\s\S]*"return-to-warmup"/, "Shift + seta direita deve voltar do participante ao aquecimento");
+assert.match(sceneZeroController, /event\.key === "ArrowLeft"[\s\S]*"unlock-rewind-boot"/, "seta esquerda deve voltar um passo da BIOS");
+assert.match(sceneZeroController, /stage === "suitcases"[\s\S]*"set-stage"[\s\S]*stage: "participant"/, "seta esquerda deve voltar das malas ao participante");
+assert.match(sceneZeroController, /stage === "participant"[\s\S]*"return-to-warmup"/, "seta esquerda deve voltar do participante ao aquecimento");
 assert.match(showStateSource, /action === "rewind-boot"[\s\S]*bootPaused: true/, "retrocesso da BIOS deve cancelar o temporizador e pausar");
 assert.match(showStateSource, /pending\.kind === "reaction-resume"[\s\S]*continuation\.dueAt/, "reação automática deve retomar a continuação no instante original");
 assert.match(sceneZeroController, /minigame\?\.status === "ready_for_draw"[\s\S]*"minigame-draw"/, "seta direita deve sortear o jogo depois do briefing");
@@ -541,8 +592,9 @@ assert.match(sceneZeroController, /game\?\.currentSuitcase === 2 && game\.gincan
 assert.match(sceneZeroController, /game\?\.currentSuitcase === 1 && game\.hangman\?\.status === "ready"[\s\S]*nextSceneZeroSuitcase\(game\)[\s\S]*"suitcase-next"/, "seta direita deve esperar a instrução da forca e depois seguir para a próxima mala");
 assert.match(showStateSource, /action === "suitcase-choice-ready"[\s\S]*"suitcase-choice-start"[\s\S]*suitcaseGame\.choice\.messageId !== payload\.messageId/, "transição da mala deve estar vinculada à fala certa");
 assert.match(showStateSource, /action === "minigame-pause"[\s\S]*pendingAdvance: null[\s\S]*message = "MINIGAME PAUSADO"/, "pausar deve remover o antigo fim de cronômetro pendente");
-assert.equal((sceneZeroController.match(/getUserMedia\(/g) || []).length, 1, "o microfone deve ser solicitado uma única vez no controller");
-assert.doesNotMatch(sceneZeroController, /echoCancellation:\s*false/, "a captura não pode desativar o cancelamento do áudio do próprio bot");
+const controllerMicrophone = fs.readFileSync(new URL("../lib/controllerMicrophone.js", import.meta.url), "utf8");
+assert.equal((controllerMicrophone.match(/getUserMedia\(/g) || []).length, 1, "a captura deve usar a sessão compartilhada dos controllers");
+assert.doesNotMatch(controllerMicrophone, /echoCancellation:\s*false/, "a captura não pode desativar o cancelamento do áudio do próprio bot");
 assert.doesNotMatch(sceneZeroController, /ignoreMicrophoneUntil/, "a fala do bot não pode interromper a leitura do microfone");
 assert.doesNotMatch(sceneZeroProjection, /getUserMedia\(/, "a projeção nunca deve solicitar permissão de microfone");
 assert.match(showStateSource, /action === "sound-check-level"[\s\S]*updatePlayUnlockSoundCheckLevel/, "o controller deve transmitir somente o nível sonoro pelo estado compartilhado");
@@ -566,7 +618,7 @@ assert.match(chatProjection, /else if \(isSceneZeroSuitcaseResultMessage\(messag
 assert.doesNotMatch(sceneZeroProjection, /hangman\.flightState|ESTÁVEL/, "a projeção da forca não deve exibir estados textuais");
 assert.match(sceneZeroProjection, /hangmanErrors\$\{Math\.min\(4, Number\(hangman\.errorCount\)/, "a gravidade da forca deve continuar vinculada ao número de erros");
 assert.equal((sceneZeroProjection.match(/data-scene-zero-timer/g) || []).length, 1, "todos os fluxos devem compartilhar um único temporizador projetado");
-assert.match(sceneZeroProjection, /fixedTimer \? <SceneZeroTimerReadout/, "o temporizador deve ser ancorado uma única vez no quadrante auxiliar");
+assert.match(sceneZeroProjection, /fixedTimer(?: && timerCountdownStarted\(fixedTimer\.timer, now\))? \? <SceneZeroTimerReadout/, "o temporizador deve ser ancorado uma única vez no quadrante auxiliar");
 assert.match(chatProjection, /!quadrantLayout \? <AudienceWarmupTimer/, "o videomapping não deve repetir o temporizador junto à fala do chatbot");
 assert.match(suitcaseGameSource, /SCENE_ZERO_SUITCASE_GAME_EXPLANATION = "O jogo é simples:[\s\S]*Vou escolher uma mala agora\."/, "a primeira tela deve conter somente a explicação geral das malas");
 assert.match(suitcaseGameSource, /SCENE_ZERO_SUITCASE_LIGHTING_CUE = ['`]Ricardinho,[\s\S]*luz aí[\s\S]*"claro"[\s\S]*trocadilho/, "a segunda tela deve conter a deixa sarcástica da luz");

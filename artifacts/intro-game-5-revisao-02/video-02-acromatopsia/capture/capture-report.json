@@ -1,0 +1,33 @@
+{
+  "route": "/intro-game-5/acromatopsia",
+  "probe": false,
+  "seconds": 6.499699999809265,
+  "transitions": [
+    {
+      "index": 0,
+      "seconds": 0
+    }
+  ],
+  "endPhases": [
+    {
+      "phase": "ready",
+      "seconds": 0.005199999809265137
+    },
+    {
+      "phase": "pressed",
+      "seconds": 3.0613999996185304
+    },
+    {
+      "phase": "fading",
+      "seconds": 3.2610999994277954
+    },
+    {
+      "phase": "blackout",
+      "seconds": 4.461599999427795
+    }
+  ],
+  "outroPhases": [],
+  "rawVideo": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-5-revisao-02/video-02-acromatopsia/capture/page@323bdf4b01ced0bc45a591a059e02a09.webm",
+  "errors": [],
+  "writes": []
+}

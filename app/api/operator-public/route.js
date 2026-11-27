@@ -66,7 +66,8 @@ export async function POST(request) {
       showState.controlTarot("profile", { profile: normalizeExpressionProfile(Object.keys(body.profile).length ? { ...current, ...body.profile } : {}) });
     }
     const operatorPublic = showState.patchOperatorPublic(body);
-    return Response.json({ operatorPublic });
+    return Response.json({ operatorPublic,
+      ...(body.profile ? { profile: normalizeExpressionProfile(showState.privateSnapshot().tarot.profile) } : {}) });
   }
   if (body.action === "cancel") {
     showState.cancelOperatorGeneration();

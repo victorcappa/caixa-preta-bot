@@ -1,0 +1,87 @@
+{
+  "route": "/intro-game-5",
+  "probe": false,
+  "seconds": 59.261900000572204,
+  "transitions": [
+    {
+      "index": 0,
+      "seconds": 0
+    },
+    {
+      "index": 1,
+      "seconds": 11.41410000038147
+    },
+    {
+      "index": 2,
+      "seconds": 21.37610000038147
+    },
+    {
+      "index": 3,
+      "seconds": 33.40370000076294
+    },
+    {
+      "index": 4,
+      "seconds": 42.175
+    },
+    {
+      "index": 5,
+      "seconds": 52.81810000038147
+    }
+  ],
+  "endPhases": [
+    {
+      "phase": "ready",
+      "seconds": 52.81810000038147
+    },
+    {
+      "phase": "pressed",
+      "seconds": 55.82110000038147
+    },
+    {
+      "phase": "fading",
+      "seconds": 56.01990000057221
+    },
+    {
+      "phase": "blackout",
+      "seconds": 57.22020000076294
+    }
+  ],
+  "outroPhases": [],
+  "terminalPhases": [
+    {
+      "phase": "attention",
+      "seconds": 11.41410000038147
+    },
+    {
+      "phase": "cursor",
+      "seconds": 14.01660000038147
+    },
+    {
+      "phase": "typing",
+      "seconds": 15.015700000762939
+    },
+    {
+      "phase": "holding",
+      "seconds": 17.45610000038147
+    },
+    {
+      "phase": "loading",
+      "seconds": 17.976300000190736
+    },
+    {
+      "phase": "loaded",
+      "seconds": 20.374900000572204
+    },
+    {
+      "phase": "clearing",
+      "seconds": 20.974800000190736
+    },
+    {
+      "phase": "done",
+      "seconds": 21.375300000190734
+    }
+  ],
+  "rawVideo": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-5-revisao-03/video-01-abertura-alien-hand/capture/page@49ce3475155816ab345ab3b5035d8be7.webm",
+  "errors": [],
+  "writes": []
+}

@@ -5,10 +5,17 @@ import { chromium } from "playwright";
 
 // Real HTTP/1.1 sockets and browser workers, without touching the live show.
 let revision = 1;
+let bootId = "boot-initial";
 let streamsOpened = 0;
 let workerUnavailable = false;
+let holdNextSnapshot = false;
+let heldSnapshot = null;
+let probeOverride = null;
 const streams = new Set();
-const snapshot = () => ({ event: { type: "snapshot" }, state: { revision, marker: `frame-${revision}` } });
+const snapshot = () => ({ event: { type: "snapshot" }, state: { revision, reliability: { bootId }, marker: `frame-${revision}` } });
+const send = payload => {
+  for (const stream of streams) stream.write(`data: ${JSON.stringify(payload)}\n\n`);
+};
 const server = http.createServer(async (request, response) => {
   const url = new URL(request.url, "http://localhost");
   if (url.pathname === "/api/events") {
@@ -19,7 +26,11 @@ const server = http.createServer(async (request, response) => {
     request.on("close", () => streams.delete(response));
   } else if (url.pathname === "/api/state") {
     response.setHeader("Content-Type", "application/json");
-    response.end(JSON.stringify(url.searchParams.has("revision") ? { revision } : snapshot().state));
+    const body = JSON.stringify(url.searchParams.has("revision") ? probeOverride || { revision, bootId } : snapshot().state);
+    if (!url.searchParams.has("revision") && holdNextSnapshot) {
+      holdNextSnapshot = false;
+      heldSnapshot = () => { response.end(body); heldSnapshot = null; };
+    } else response.end(body);
   } else if (url.pathname === "/lib/publicRealtime.js" || url.pathname === "/public-realtime-worker.js") {
     if (workerUnavailable && url.pathname === "/public-realtime-worker.js") {
       response.writeHead(404).end();
@@ -39,7 +50,7 @@ const server = http.createServer(async (request, response) => {
       window.framesSeen = [];
       window.unsubscribe = subscribePublicRealtime(payload => {
         window.currentFrame = payload.state;
-        window.framesSeen.push(payload.state.revision);
+        window.framesSeen.push({ revision: payload.state.revision, bootId: payload.state.reliability?.bootId });
       }, status => { window.connection = status; });
       window.unsubscribeSecond = subscribePublicRealtime(() => {});
     </script>`);
@@ -53,6 +64,19 @@ async function advance(pages, { sse = true } = {}) {
   revision += 1;
   if (sse) for (const stream of streams) stream.write(`data: ${JSON.stringify(snapshot())}\n\n`);
   await Promise.all(pages.map(page => page.waitForFunction(expected => window.currentFrame?.revision === expected, revision, { timeout: 6000 })));
+}
+
+async function waitForBoot(pages) {
+  await Promise.all(pages.map(page => page.waitForFunction(expected =>
+    window.currentFrame?.reliability?.bootId === expected.bootId && window.currentFrame?.revision === expected.revision,
+  { bootId, revision }, { timeout: 6000 })));
+}
+
+async function restart(pages, nextBootId, nextRevision, { sse = true } = {}) {
+  bootId = nextBootId;
+  revision = nextRevision;
+  if (sse) send(snapshot());
+  await waitForBoot(pages);
 }
 
 try {
@@ -85,14 +109,43 @@ try {
   pages.push(frozen);
   await advance(pages, { sse: false });
   for (const stream of streams) {
-    stream.write(`data: ${JSON.stringify({ event: { type: "snapshot" }, state: { revision: 1 } })}\n\n`);
-    stream.write(`data: ${JSON.stringify({ event: { type: "snapshot" }, state: { revision, marker: "order-checked" } })}\n\n`);
+    stream.write(`data: ${JSON.stringify({ event: { type: "snapshot" }, state: { revision: 1, reliability: { bootId } } })}\n\n`);
+    stream.write(`data: ${JSON.stringify({ event: { type: "snapshot" }, state: { revision, reliability: { bootId }, marker: "order-checked" } })}\n\n`);
   }
   await Promise.all(pages.map(page => page.waitForFunction(() => window.currentFrame.marker === "order-checked")));
   for (const page of pages) {
     const seen = await page.evaluate(() => window.framesSeen);
-    assert(seen.every((value, index) => index === 0 || value >= seen[index - 1]), "late SSE must never roll back a polled snapshot");
+    assert(seen.every((value, index) => index === 0 || value.revision >= seen[index - 1].revision), "late SSE must never roll back a polled snapshot");
   }
+
+  // Keep every page open while a new process restarts its revision counter.
+  const previousBoot = snapshot();
+  // Hold polling at the previous boot so these updates must traverse the worker.
+  probeOverride = { revision, bootId };
+  await restart(pages, "boot-sse-lower", 0);
+  await restart(pages, "boot-sse-equal", 0);
+  send(previousBoot);
+  send({ ...snapshot(), state: { ...snapshot().state, marker: "new-boot-confirmed" } });
+  await Promise.all(pages.map(page => page.waitForFunction(() => window.currentFrame.marker === "new-boot-confirmed")));
+  for (const page of pages) {
+    const seen = await page.evaluate(() => window.framesSeen);
+    const firstNewBoot = seen.findIndex(frame => frame.bootId === "boot-sse-lower");
+    assert(firstNewBoot >= 0);
+    assert(seen.slice(firstNewBoot).every(frame => frame.bootId !== previousBoot.state.reliability.bootId), "queued old-boot SSE cannot restore the previous process");
+  }
+  probeOverride = null;
+
+  // A boot seen only by a delayed fetch must not replace the newer SSE boot,
+  // even though that tab never cached (and therefore never retired) it.
+  bootId = "boot-unseen-fetch";
+  revision = 5;
+  holdNextSnapshot = true;
+  for (let attempt = 0; !heldSnapshot && attempt < 60; attempt += 1) await new Promise(resolve => setTimeout(resolve, 25));
+  assert(heldSnapshot, "a previous-boot snapshot must be in flight");
+  await restart(pages, "boot-after-delayed-fetch", 0);
+  heldSnapshot();
+  await new Promise(resolve => setTimeout(resolve, 150));
+  await waitForBoot(pages);
   await context.close();
 
   // No worker support or a worker load failure must use finite polling requests.
@@ -114,10 +167,12 @@ try {
       return page;
     }));
     await advance(fallbackPages, { sse: false });
+    await restart(fallbackPages, `boot-${workerMode}-lower`, 0, { sse: false });
+    await restart(fallbackPages, `boot-${workerMode}-equal`, 0, { sse: false });
     assert.equal(streamsOpened, previousStreams, "polling fallback must not open per-window SSE sockets");
     await fallback.close();
   }
-  console.log("multiwindow realtime passed: nine windows, one SSE, free command connection, closed/frozen windows, missed events, revision order and polling fallback");
+  console.log("multiwindow realtime passed: nine windows, one SSE, free command connection, closed/frozen windows, missed events, revision order, lower/equal-revision server restart, late old-boot messages and polling fallback");
 } finally {
   await browser.close();
   server.closeAllConnections();

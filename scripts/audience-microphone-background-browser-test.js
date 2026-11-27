@@ -6,7 +6,7 @@ import { prepareOperatorAudit } from "./operator-public-audit-utils.js";
 
 const root = await prepareOperatorAudit();
 const base = "http://127.0.0.1:3313";
-const output = path.resolve("artifacts/microphone-background-2026-10-15");
+const output = path.resolve(process.env.CAIXA_PRETA_AUDIT_OUTPUT || "artifacts/microphone-background-2026-10-15");
 await fs.mkdir(output, { recursive: true });
 let occupied = false;
 try { await fetch(`${base}/api/health`, { signal: AbortSignal.timeout(1000) }); occupied = true; } catch {}

@@ -7,7 +7,7 @@ export default function LiveTrainingController() {
   const header = useControllerSettings("live-training-header");
   const collapsed = header.ready && header.settings.collapsed;
   return <ControllerSurface controlsHidden={collapsed}>
-    <LiveTraining controller headerCollapsed={collapsed} headerReady={header.ready} headerError={header.error}
+    <LiveTraining headerCollapsed={collapsed} headerReady={header.ready} headerError={header.error}
       onToggleHeader={() => header.change({ collapsed: !collapsed })} />
   </ControllerSurface>;
 }

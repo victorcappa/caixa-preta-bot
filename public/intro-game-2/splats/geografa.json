@@ -1,0 +1,11 @@
+{
+  "source": "artifacts/intro-game-2-splats/geografa-black.ply",
+  "source_gaussians": 40000,
+  "gaussians": 35054,
+  "bytes": 1121728,
+  "sha256": "1da19c7c0a390155d881251b10c1de5741094853d68dc1474882e2039ea8756b",
+  "representation": "trained anisotropic 3D Gaussian Splatting",
+  "browser_sh_degree": 0,
+  "original_ply_sh_degree": 3,
+  "cleanup": "six-view alpha support, maximum sigma .065, opacity > .018"
+}

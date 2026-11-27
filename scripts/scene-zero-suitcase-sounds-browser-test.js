@@ -7,7 +7,7 @@ import { ROBOT_SOUND_DEFAULTS } from "../lib/robot-sound/state.js";
 const baseUrl = process.env.CAIXA_PRETA_URL || "http://localhost:3000";
 const sceneZero = createInitialSceneZeroState();
 sceneZero.stage = "suitcases";
-sceneZero.unlock = { ...sceneZero.unlock, status: "UNLOCKED", progress: 100, bootComplete: true };
+sceneZero.unlock = { ...sceneZero.unlock, status: "UNLOCKED", progress: 20, bootComplete: true };
 sceneZero.suitcaseGame = {
   ...sceneZero.suitcaseGame,
   status: "active", currentSuitcase: 2, openedSuitcases: [2],
@@ -47,9 +47,9 @@ try {
   await projection.getByLabel("Cursor da Caixa Preta", { exact: true }).waitFor();
   await projection.evaluate(() => {
     const engine = window.__caixaPretaRobotSoundEngine;
-    window.__suitcaseSoundCounts = { success: 0, error: 0 };
+    window.__suitcaseSoundCounts = { victory: 0, error: 0 };
     window.__suitcaseTypingCompletions = 0;
-    for (const effect of ["success", "error"]) {
+    for (const effect of ["victory", "error"]) {
       const original = engine[effect].bind(engine);
       engine[effect] = (...args) => {
         window.__suitcaseSoundCounts[effect] += 1;
@@ -60,6 +60,16 @@ try {
     engine.complete = (...args) => {
       window.__suitcaseTypingCompletions += 1;
       return complete(...args);
+    };
+  });
+
+  await projection.evaluate(() => {
+    window.__progressSounds = 0;
+    const engine = window.__caixaPretaRobotSoundEngine;
+    const original = engine.progressAdvance.bind(engine);
+    engine.progressAdvance = (...args) => {
+      window.__progressSounds += 1;
+      return original(...args);
     };
   });
 
@@ -75,7 +85,7 @@ try {
 
   async function expectCounts(success, error, explanation) {
     await projection.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    assert.deepEqual(await projection.evaluate(() => window.__suitcaseSoundCounts), { success, error }, explanation);
+    assert.deepEqual(await projection.evaluate(() => window.__suitcaseSoundCounts), { victory: success, error }, explanation);
   }
 
   async function resultMessage(source, content, change, success, error) {
@@ -83,8 +93,8 @@ try {
     const message = { id: `result-${state.revision}`, role: "assistant", source, content };
     state = { ...state, publicMessage: message, conversation: [...state.conversation, message] };
     await publish(change, "message");
-    await projection.waitForFunction((expected) => window.__suitcaseSoundCounts.success === expected.success
-      && window.__suitcaseSoundCounts.error === expected.error, { success, error });
+    await projection.waitForFunction((expected) => window.__suitcaseSoundCounts.victory === expected.victory
+      && window.__suitcaseSoundCounts.error === expected.error, { victory: success, error });
     assert.equal(await projection.evaluate(() => window.__suitcaseTypingCompletions), completedBefore,
       "o resultado deve soar antes de a fala terminar de digitar");
     await projection.waitForFunction(({ text, completed }) => window.__suitcaseTypingCompletions > completed
@@ -94,6 +104,33 @@ try {
     await publish();
     await expectCounts(success, error, "repetir o mesmo snapshot não deve repetir o resultado");
   }
+
+  async function expectProgress(count) {
+    await projection.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await projection.evaluate(() => window.__progressSounds), count);
+  }
+  await expectProgress(0);
+  state.sceneZero.unlock.progress = 35;
+  await publish();
+  await expectProgress(1);
+  await publish();
+  await expectProgress(1);
+  state.sceneZero.unlock.progress = 25;
+  await publish();
+  await expectProgress(1);
+  state.sceneZero.unlock.progress = 35;
+  await publish();
+  await expectProgress(2);
+  state.sceneZero.unlock.soundEnabled = false;
+  state.sceneZero.unlock.progress = 40;
+  await publish();
+  await expectProgress(2);
+  state.sceneZero.unlock.soundEnabled = true;
+  await publish();
+  await expectProgress(2);
+  state.sceneZero.unlock.progress = 45;
+  await publish();
+  await expectProgress(3);
 
   const timestamp = (seconds) => new Date(Date.UTC(2026, 10, 12, 12, 0, seconds)).toISOString();
   await publish((game) => {
@@ -166,7 +203,7 @@ try {
     game.status = "finished";
     game.endedAt = timestamp(7);
   });
-  await projection.waitForFunction(() => window.__suitcaseSoundCounts.success === 3);
+  await projection.waitForFunction(() => window.__suitcaseSoundCounts.victory === 3);
   await publish();
   await expectCounts(3, 3, "a última mala toca uma vitória ao concluir e não a repete");
   state.sceneZero.stage = "participant";

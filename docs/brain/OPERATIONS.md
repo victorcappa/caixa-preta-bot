@@ -1,6 +1,6 @@
 # Operations
 
-Commands are documented here, not executed automatically. Effects and validation boundaries are explicit.
+Command effects and limits.
 
 ## Install and configuration
 
@@ -52,11 +52,11 @@ npm run lint
 
 `brain:sync` rewrites only the generated region of `docs/brain/INVENTORY.md`. `brain:check` performs existence, size, path-reference, generated-header, and obvious-secret checks; it is not an application test.
 
-Targeted checks: generated inventory. Check each script's server/fixture requirements. Browser assertions prove Chromium behavior, not Safari, physical audio, live APIs or deployment.
+Targeted checks: generated inventory; inspect each script's fixtures/server. Chromium checks do not prove Safari, physical audio, live APIs or deployment.
 
 Post-demo cloud: run `npm run point-cloud:prepare` before the show; private button, photos and offline tests: `docs/POST_DEMO_POINT_CLOUD.md`.
 
-`test:audience-warmup:transition` checks play-dead → first question and timer/typing gates, manual/automatic, with isolated fake time (Node 22.15+/24; no model/live-show writes).
+`test:scene-zero:opening-flow`: automatic START/direct repeat draw, both modes, isolated audience/time, no network/show writes. `test:audience-warmup:transition`: timer/typing gates. `test:scene-zero:suitcase-sounds:browser`: bar/victory cues, mocked SSE/APIs. Fake time needs Node 22.15+/24.
 
 Weekly news refresh/cache and offline checks: `docs/AQUECIMENTO_ATUALIDADES.md`.
 
@@ -67,8 +67,8 @@ Weekly news refresh/cache and offline checks: `docs/AQUECIMENTO_ATUALIDADES.md`.
 3. In `ABRIR NOVA JANELA COM`, open the desired public route from the operator so the projection window receives an ID and registers.
 4. Move that public window to the extended display/projector and enter fullscreen manually.
 5. Use `MUDAR PARA TELA` or the scene-controller tabs only after the projection status reports a connected window.
-6. Open `/cena-0-controller` or `/videomapping-controller`, allow microphone access and use `BOOT`. Keep it open: capture continues while hidden. Public pages never request the microphone.
-7. Keep a controller in the projections' browser/profile/origin. Use **ATIVAR ÁUDIO** / **TESTAR ÁUDIO** or **RECONECTAR ÁUDIO**. Check text, blackout, volume, media, output, mic and STOP ALL on hardware.
+6. Allow mic access in the private controller; capture survives private route changes/background. Open `/cena-0-controller` or `/videomapping-controller` and use `BOOT`. Public routes release capture.
+7. Keep browser/profile/origin. **RECONECTAR ÁUDIO** reopens output/mic; Scene Zero: **RECONECTAR MICROFONE**. **ATIVAR ÁUDIO** / **TESTAR ÁUDIO** unlock/tests; **−/+** collapses without stopping it. Live composer keeps **ATIVAR DIGITAÇÃO** / **TESTAR DIGITAÇÃO** and mute causes visible. Drag status/use arrows (Shift: larger). Check audio/blackout/STOP ALL on hardware.
 
 `→` and `Shift + →` advance; with time left, Shift is required. At zero, `→` suffices. Challenge guards remain. `←` returns, with or without Shift, including during timers. Malas: 2 → 1 → 3.
 
@@ -109,6 +109,7 @@ If generated Next artifacts are demonstrably stale, stop the server first and th
 ## Persistence, health, and writes
 
 - Operator choices save atomically to `.runtime/show/operator-preferences.json` (or the configured runtime directory), independently of recovery. New sessions, BIOS/Tarot reset and restart keep tuning; recovery also retains the latest choices. Scope, capture/activation and checks: `docs/PREFERENCIAS_OPERADOR.md`.
+- Server restart/recovery clears the Tarot round and camera lease, preserving shared history and tuning. Start the prologue explicitly. Public windows compare server boot before revision to accept the new process. Check: `npm run test:tarot:restart:browser` (isolated server, synthetic camera, mocked model).
 - Recovery snapshots are written asynchronously and atomically to `.runtime/show/current.json`; checksum/schema/store-version failures are rejected. The live singleton remains authoritative.
 - `show-reliability-v43` rejects earlier snapshots because suitcase IDs 1 and 3 changed. Files remain on disk; start a new presentation. Operator preferences are independent.
 - `GET /api/health` reports `core` app/storage/emergency state separately from optional internet/OpenAI/request state. Optional failure does not make the core unhealthy.
@@ -159,11 +160,11 @@ Scene Zero’s REVELAR OPERATOR opens public conversation; ABRIR CONVERSA opens 
 
 For projection calibration, open `/?menu` in a separate control tab and keep the actual projection window without `?menu`. The menu tab does not register as the active projection. Choose **PERFIL TECIDO** to try larger bold white text without glow, or **VISUAL ORIGINAL** to disable the profile. Adjust typeface, weight, general scale, line spacing and per-module text scale; select a public module to move/resize it numerically or in the schematic preview. **RESTAURAR COMPONENTE** clears its geometry and text scale. Changes sync to connected public windows and persist in operator preferences; a failed save offers retry. Alt+M toggles the menu and Esc closes it. These adjustments do not change the projector's physical resolution; check clipping and readability on the actual projector and fabric, particularly after enlarging long text. Other canvas-rendered graphics keep their own rendering settings.
 
-The fabric profile reserves more space for the Tarot reading and fits complete Tarot and bot text in their areas, reducing the configured font as far as 24 px when needed. Disable **Encaixar texto do bot e Tarô na área** to retain the chosen size and original overflow behavior. If 24 px is still too large, enlarge the affected module or shorten the text; check on the actual projection.
+The fabric profile fits bot/Tarot text down to 24 px. Tarot keeps reading left, camera above elements right; **AJUSTAR LAYOUT** saves move/resize adjustments (`docs/TAROT_TREINAMENTO.md`). Disable **Encaixar texto do bot e Tarô na área** to keep the chosen size and overflow. If 24 px still overflows, enlarge the module or shorten the text; check the actual projection.
 
 `npm run test:operator-public` is local. `npm run test:operator-public:browser` builds an isolated temporary copy and uses port 3311 without resetting port 3000. `npm run test:operator-public:live` makes two real OpenAI calls on isolated port 3312 and sends character/context data; use only with explicit authorization.
 
-`test:audience-microphone` checks RMS, silence and cleanup. `test:audience-microphone:background` uses isolated port 3313: sound check, hidden tab/unfocused native Chromium, synthetic audio, no focus emulation/paint callbacks. Port 3000 and physical mic stay untouched. Closing/discarding capture, sleep or revoked permission stops it; rehearse on hardware.
+Mic checks: `test:audience-microphone` (RMS); `test:controller-microphone` (recovery); `test:controller-microphone:browser` (isolated synthetic; `CAIXA_PRETA_MIC_BROWSER=webkit`); `test:audience-microphone:background` (3313, hidden Chromium). Rehearse Safari/Mac mic/monitors; revoked permission needs consent.
 
 ## Bot parameters
 

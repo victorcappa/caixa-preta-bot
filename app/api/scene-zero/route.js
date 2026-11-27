@@ -11,6 +11,7 @@ import {
   buildGincanaPresentation,
   chooseSceneZeroSuitcaseLightingCue,
   isSceneZeroFinalSuitcaseInstructionReady,
+  isSceneZeroHangmanConcluded,
   nextSceneZeroSuitcase,
   SCENE_ZERO_FIRST_CHALLENGE,
   SCENE_ZERO_FIRST_SUITCASE_INSTRUCTION,
@@ -74,6 +75,50 @@ const SUITCASE_CHOICE_FALLBACK_EXTRA_MS = 8000;
 const SUITCASE_INSTRUCTION_READING_HOLD_MS = 2000;
 const SCENE_ZERO_PARTICIPANT_INVITE = "Agora preciso de participantes. Levantem a mão. Vocês têm cinco segundos.";
 
+const sceneZeroActionTimers = new Set();
+let sceneZeroActionGeneration = 0;
+
+function navigationSequence() {
+  return `${Number(showState.snapshot().sceneZero?.navigationSequence || 0)}:${sceneZeroActionGeneration}`;
+}
+
+function assertCurrentNavigation(sequence) {
+  if (sequence !== navigationSequence()) {
+    const error = new Error("SCENE ZERO NAVIGATION SUPERSEDED");
+    error.status = 409;
+    throw error;
+  }
+}
+
+function scheduleSceneZeroAction(callback, delayMs) {
+  const sequence = navigationSequence();
+  const timer = setTimeout(() => {
+    sceneZeroActionTimers.delete(timer);
+    if (sequence === navigationSequence()) callback();
+  }, delayMs);
+  sceneZeroActionTimers.add(timer);
+  return timer;
+}
+
+function cancelSceneZeroActions() {
+  sceneZeroActionGeneration += 1;
+  for (const timer of sceneZeroActionTimers) clearTimeout(timer);
+  sceneZeroActionTimers.clear();
+}
+
+async function closeSceneZeroReels() {
+  // Completing a game must not wait indefinitely for the external browser.
+  let deadline;
+  try {
+    await Promise.race([
+      closeActiveReels().catch(error => console.error("SCENE ZERO REELS CLOSE ERROR", error)),
+      new Promise(resolve => { deadline = setTimeout(resolve, 1500); })
+    ]);
+  } finally {
+    clearTimeout(deadline);
+  }
+}
+
 function sceneZeroGooglePlan(guidance, originalCommand) {
   return preserveExplicitNewsIntent(parseGoogleGuidance(guidance), originalCommand);
 }
@@ -114,6 +159,7 @@ function requestedActionFromText(text = "") {
 }
 
 async function generateCollectionIntervention(directionAction, detail = "", { replaceLast = false } = {}) {
+  const sequence = navigationSequence();
   const state = showState.privateSnapshot();
   const anytime = state.sceneZero.stage !== "collection";
   const effectiveDirection = anytime
@@ -156,6 +202,7 @@ async function generateCollectionIntervention(directionAction, detail = "", { re
     throw new Error("SCENE ZERO COLLECTION ACTION REPETITION");
   }
 
+  assertCurrentNavigation(sequence);
   const message = showState.addMessage("assistant", intervention.text, "scene-zero-collection");
   showState.controlSceneZero("record-output", {
     kind: "collection-question",
@@ -243,6 +290,7 @@ async function generateParticipantSequence({ candidates, winner, detail = "" }) 
 }
 
 async function startParticipantFlow({ chooseAnother = false, detail = "" } = {}) {
+  const navigation = navigationSequence();
   if (showState.snapshot().sceneZero.stage !== "participant") {
     showState.controlSceneZero("set-stage", { stage: "participant", detail }, { source: "operator" });
   }
@@ -254,32 +302,36 @@ async function startParticipantFlow({ chooseAnother = false, detail = "" } = {})
     winner: prepared.winner,
     detail
   });
+  assertCurrentNavigation(navigation);
   if (!sequence) {
     return { applied: false, error: "SCENE ZERO PARTICIPANT COPY INVALID", state: showState.snapshot().sceneZero };
   }
 
-  const inviteMessage = showState.addMessage("assistant", sequence.invite, "scene-zero-roulette");
+  const inviteMessage = chooseAnother ? null : showState.addMessage("assistant", sequence.invite, "scene-zero-roulette");
   const started = showState.startSceneZeroParticipantSelection({
     invite: sequence.invite,
     comments: sequence.comments,
     announcement: sequence.announcement,
     postSelection: [sequence.centerInvitation],
-    inviteMessageId: inviteMessage.id
+    inviteMessageId: inviteMessage?.id
   });
-  return { ...started, text: sequence.invite };
+  return { ...started, text: chooseAnother ? "" : sequence.invite };
 }
 
 async function speak(directionAction, detail = "", options = {}) {
+  const sequence = navigationSequence();
   const state = showState.privateSnapshot();
   const turn = await generateCaixaPretaTurn({
     state,
     operatorInstruction: buildSceneZeroDirection(state.sceneZero, directionAction, detail)
   });
+  assertCurrentNavigation(sequence);
   const messages = applyGeneratedTurn(turn, options);
   return { ...turn, messages };
 }
 
 async function publishManualSuitcaseInstruction(instruction = "", requestedTarget = "user") {
+  const sequence = navigationSequence();
   const requestedInstruction = `${instruction || ""}`.trim().slice(0, 500);
   const target = requestedTarget === "bot" ? "bot" : "user";
   if (!requestedInstruction) throw new Error("ESCREVA UMA FALA AVULSA");
@@ -308,6 +360,7 @@ async function publishManualSuitcaseInstruction(instruction = "", requestedTarge
     ].join("\n"),
     operatorOutputInstruction: "Responda apenas com a fala pública final, sem JSON, rótulo, aspas, comentário ou instrução interna."
   });
+  assertCurrentNavigation(sequence);
   const text = `${turn.text || ""}`.trim().slice(0, 1000);
   if (!text) throw new Error("O BOT NÃO GEROU UMA FALA PÚBLICA");
   const message = showState.addMessage("assistant", text, "scene-zero-suitcase-manual-instruction");
@@ -343,7 +396,7 @@ async function startAnnouncedSuitcase(messageId) {
 }
 
 function queueAutomaticSuitcaseChoice(messageId, delayMs = SUITCASE_CHOICE_READING_HOLD_MS) {
-  setTimeout(() => {
+  scheduleSceneZeroAction(() => {
     const snapshot = showState.snapshot();
     if (snapshot.sceneZero.suitcaseGame?.choice?.status !== "ready"
       || snapshot.sceneZero.suitcaseGame.choice.messageId !== messageId) return;
@@ -412,7 +465,7 @@ function startEmergenceMessage(cue) {
 
   const message = showState.addMessage("assistant", cue.text, source);
   applyGlitchLevel(cue.glitchLevel);
-  setTimeout(
+  scheduleSceneZeroAction(
     () => completeEmergenceMessage(message.id),
     sceneZeroEmergenceDurationMs(cue, robotTypingIntervalMs(showState.snapshot().robotSound)) + 2000
   );
@@ -442,7 +495,7 @@ function suitcaseChoiceAnnouncementText(suitcaseNumber) {
 }
 
 function queueSuitcaseFlowFallback(messageId, text) {
-  setTimeout(() => {
+  scheduleSceneZeroAction(() => {
     completeSuitcaseFlowMessage(messageId);
   }, suitcaseSpeechDelay(text) + SUITCASE_CHOICE_FALLBACK_EXTRA_MS);
 }
@@ -455,7 +508,7 @@ function publishSuitcaseChoiceAnnouncement(targetSuitcase) {
     messageId: message.id
   }, { source: "system" });
   if (!announced.applied) return announced;
-  setTimeout(() => {
+  scheduleSceneZeroAction(() => {
     markSuitcaseChoiceReady(message.id);
   }, suitcaseSpeechDelay(text) + SUITCASE_CHOICE_FALLBACK_EXTRA_MS);
   return { ...announced, text, messageId: message.id };
@@ -530,7 +583,7 @@ function completeSuitcaseBriefingMessage(messageId) {
     return advanceSuitcaseBriefing(messageId);
   }
 
-  setTimeout(() => {
+  scheduleSceneZeroAction(() => {
     const current = showState.snapshot().sceneZero.suitcaseGame?.choice;
     if (current?.status !== "briefing" || current.messageId !== messageId) return;
     advanceSuitcaseBriefing(messageId);
@@ -607,7 +660,7 @@ function publishSuitcaseContentInstructionStep(suitcaseGame, kind, stepIndex) {
 
 function startSuitcaseContentInstruction(suitcaseGame, kind, immediate = false) {
   const { suitcaseSelectionSequence, suitcaseSelectedAt } = suitcaseGame;
-  setTimeout(() => {
+  scheduleSceneZeroAction(() => {
     const current = showState.snapshot().sceneZero.suitcaseGame;
     if (
       current?.suitcaseSelectionSequence !== suitcaseSelectionSequence
@@ -637,7 +690,7 @@ function completeSuitcaseContentInstructionMessage(messageId) {
       const waiting = showState.controlSceneZero("suitcase-content-instruction-ready", { messageId }, { source: "system" });
       return { ...waiting, waitingForOperator: waiting.applied };
     }
-    setTimeout(() => {
+    scheduleSceneZeroAction(() => {
       const current = showState.snapshot().sceneZero.suitcaseGame;
       if (current?.contentInstruction?.status !== "announcing" || current.contentInstruction.messageId !== messageId) return;
       publishSuitcaseContentInstructionStep(current, instruction.kind, nextStepIndex);
@@ -650,7 +703,7 @@ function completeSuitcaseContentInstructionMessage(messageId) {
     return { ...completed, waitingForOperator: completed.applied };
   }
 
-  setTimeout(() => {
+  scheduleSceneZeroAction(() => {
     const current = showState.snapshot().sceneZero.suitcaseGame;
     if (current?.contentInstruction?.status !== "announcing" || current.contentInstruction.messageId !== messageId) return;
     showState.controlSceneZero("suitcase-content-instruction-complete", { messageId }, { source: "system" });
@@ -683,6 +736,29 @@ function completeSuitcaseFlowMessage(messageId) {
   return { applied: false, error: "MENSAGEM NÃO PERTENCE AO FLUXO DAS MALAS", state: showState.snapshot().sceneZero };
 }
 
+function publishPreDrawHangmanInstruction(choiceSequence, { operator = false } = {}) {
+  const snapshot = showState.snapshot();
+  const current = snapshot.sceneZero.suitcaseGame;
+  if (
+    snapshot.sceneZero.stage !== "suitcases"
+    || current?.choice?.status !== "challenge_preparing"
+    || current.choice.targetSuitcase !== 1
+    || current.choice.sequence !== choiceSequence
+    || current.hangman?.status !== "ready"
+    || (snapshot.audienceWarmup?.manualMode && !operator)
+  ) {
+    return { applied: false, error: "TEMA DA FORCA NÃO ESTÁ AGUARDANDO ESTE AVANÇO", state: snapshot.sceneZero };
+  }
+  const message = showState.addMessage("assistant", SCENE_ZERO_HANGMAN_INSTRUCTION, "scene-zero-hangman-instruction");
+  const announced = showState.controlSceneZero("suitcase-choice-predraw-instruction", {
+    choiceSequence,
+    messageId: message.id
+  }, { source: operator ? "operator" : "system" });
+  if (!announced.applied) return announced;
+  scheduleSceneZeroAction(() => completePreDrawHangmanInstruction(message.id), suitcaseSpeechDelay(SCENE_ZERO_HANGMAN_INSTRUCTION) + SUITCASE_CHOICE_FALLBACK_EXTRA_MS);
+  return announced;
+}
+
 function startPreDrawHangman(messageId) {
   const prepared = showState.controlSceneZero("suitcase-choice-predraw-start", { messageId }, { source: "system" });
   if (!prepared.applied) return prepared;
@@ -691,7 +767,7 @@ function startPreDrawHangman(messageId) {
   if (!draw.applied) return draw;
   const drawSequence = draw.state.suitcaseGame.hangman.themeDraw.sequence;
 
-  setTimeout(() => {
+  scheduleSceneZeroAction(() => {
     const current = showState.snapshot().sceneZero.suitcaseGame;
     if (
       current?.choice?.status !== "challenge_preparing"
@@ -705,21 +781,8 @@ function startPreDrawHangman(messageId) {
     if (!word) return;
     const configured = showState.controlSceneZero("hangman-configure", { wordId: word.id }, { source: "system" });
     if (!configured.applied) return;
-    setTimeout(() => {
-      const latest = showState.snapshot().sceneZero.suitcaseGame;
-      if (
-        latest?.choice?.status !== "challenge_preparing"
-        || latest.choice.sequence !== choiceSequence
-        || latest.hangman?.status !== "ready"
-      ) return;
-      const message = showState.addMessage("assistant", SCENE_ZERO_HANGMAN_INSTRUCTION, "scene-zero-hangman-instruction");
-      const announced = showState.controlSceneZero("suitcase-choice-predraw-instruction", {
-        choiceSequence,
-        messageId: message.id
-      }, { source: "system" });
-      if (!announced.applied) return;
-      setTimeout(() => completePreDrawHangmanInstruction(message.id), suitcaseSpeechDelay(SCENE_ZERO_HANGMAN_INSTRUCTION) + SUITCASE_CHOICE_FALLBACK_EXTRA_MS);
-    }, 1400);
+    if (showState.snapshot().audienceWarmup?.manualMode) return;
+    scheduleSceneZeroAction(() => publishPreDrawHangmanInstruction(choiceSequence), 1400);
   }, SCENE_ZERO_HANGMAN_THEME_DRAW_DURATION_MS);
   return prepared;
 }
@@ -742,23 +805,28 @@ function completePreDrawHangmanInstruction(messageId) {
     const waiting = showState.controlSceneZero("suitcase-choice-predraw-hangman-ready", { messageId }, { source: "system" });
     return { ...waiting, waitingForOperator: waiting.applied };
   }
-  setTimeout(() => startPreDrawHangmanGame(messageId), SUITCASE_INSTRUCTION_READING_HOLD_MS);
+  scheduleSceneZeroAction(() => startPreDrawHangmanGame(messageId), SUITCASE_INSTRUCTION_READING_HOLD_MS);
   return { applied: true, state: showState.snapshot().sceneZero };
 }
 
 function continueAfterPreDrawHangman(messageId) {
-  const choice = showState.snapshot().sceneZero.suitcaseGame?.choice;
-  if (!["challenge_result", "challenge_complete"].includes(choice?.status) || choice.messageId !== messageId) {
+  const game = showState.snapshot().sceneZero.suitcaseGame;
+  const choice = game?.choice;
+  if (!["challenge_result", "challenge_complete"].includes(choice?.status) || choice.messageId !== messageId
+    || choice.targetSuitcase !== 1 || !isSceneZeroHangmanConcluded(game?.hangman)) {
     return { applied: false, error: "FORCA AINDA NÃO LIBEROU O SORTEIO", state: showState.snapshot().sceneZero };
   }
   return publishSuitcaseChoiceAnnouncement(1);
 }
 
 function completePreDrawHangmanResult(messageId) {
-  const choice = showState.snapshot().sceneZero.suitcaseGame?.choice;
+  const game = showState.snapshot().sceneZero.suitcaseGame;
+  const choice = game?.choice;
   if (
     choice?.status !== "challenge_result"
     || choice.messageId !== messageId
+    || choice.targetSuitcase !== 1
+    || !isSceneZeroHangmanConcluded(game?.hangman)
     || completedPreDrawHangmanMessages.has(messageId)
   ) {
     return { applied: false, error: "RESULTADO DA FORCA JÁ CONCLUÍDO", state: showState.snapshot().sceneZero };
@@ -768,19 +836,19 @@ function completePreDrawHangmanResult(messageId) {
     const waiting = showState.controlSceneZero("suitcase-choice-predraw-complete", { messageId }, { source: "system" });
     return { ...waiting, waitingForOperator: waiting.applied };
   }
-  setTimeout(() => continueAfterPreDrawHangman(messageId), SUITCASE_INSTRUCTION_READING_HOLD_MS);
+  scheduleSceneZeroAction(() => continueAfterPreDrawHangman(messageId), SUITCASE_INSTRUCTION_READING_HOLD_MS);
   return { applied: true, state: showState.snapshot().sceneZero };
 }
 
 function queuePreDrawHangmanResultFallback(messageId, text = "") {
   if (!messageId) return;
-  setTimeout(() => {
+  scheduleSceneZeroAction(() => {
     completePreDrawHangmanResult(messageId);
   }, suitcaseSpeechDelay(text) + 2000);
 }
 
 function scheduleHangmanStart(selectionSequence, selectedAt, immediate = false) {
-  setTimeout(() => {
+  scheduleSceneZeroAction(() => {
     const current = showState.snapshot().sceneZero.suitcaseGame;
     if (
       current?.suitcaseSelectionSequence !== selectionSequence
@@ -790,7 +858,7 @@ function scheduleHangmanStart(selectionSequence, selectedAt, immediate = false) 
       const latest = showState.snapshot().sceneZero.suitcaseGame;
       if (latest?.suitcaseSelectionSequence !== selectionSequence || latest.currentSuitcase !== 1 || latest.hangman?.status !== "ready") return;
       showState.addMessage("assistant", SCENE_ZERO_HANGMAN_INSTRUCTION, "scene-zero-hangman-instruction");
-      setTimeout(() => {
+      scheduleSceneZeroAction(() => {
         const active = showState.snapshot().sceneZero.suitcaseGame;
         if (active?.suitcaseSelectionSequence !== selectionSequence || active.currentSuitcase !== 1 || active.hangman?.status !== "ready") return;
         showState.controlSceneZero("hangman-start", {}, { source: "system" });
@@ -807,7 +875,7 @@ function scheduleHangmanStart(selectionSequence, selectedAt, immediate = false) 
     const draw = showState.controlSceneZero("hangman-theme-draw", {}, { source: "system" });
     if (!draw.applied) return;
     const drawSequence = draw.state.suitcaseGame.hangman.themeDraw.sequence;
-    setTimeout(() => {
+    scheduleSceneZeroAction(() => {
       const latest = showState.snapshot().sceneZero.suitcaseGame;
       if (latest?.suitcaseSelectionSequence !== selectionSequence || latest.currentSuitcase !== 1
         || latest.hangman?.status !== "theme-drawing" || latest.hangman.themeDraw.sequence !== drawSequence) return;
@@ -815,7 +883,7 @@ function scheduleHangmanStart(selectionSequence, selectedAt, immediate = false) 
       if (!word) return;
       const configured = showState.controlSceneZero("hangman-configure", { wordId: word.id }, { source: "system" });
       if (!configured.applied) return;
-      setTimeout(announceAndStart, 1400);
+      scheduleSceneZeroAction(announceAndStart, 1400);
     }, SCENE_ZERO_HANGMAN_THEME_DRAW_DURATION_MS);
   }, immediate ? 0 : suitcaseCueDelay(selectedAt));
 }
@@ -835,7 +903,7 @@ async function finishTutorialAfterTurntableInstruction() {
     + PLAY_UNLOCK_CONFIG.tutorialCompleteLeadMs
     + PLAY_UNLOCK_CONFIG.tutorialCompleteDurationMs;
 
-  setTimeout(() => {
+  scheduleSceneZeroAction(() => {
     const next = showState.snapshot().sceneZero.suitcaseGame;
     if (
       next?.suitcaseSelectionSequence !== selectionSequence
@@ -878,7 +946,7 @@ function beginMorelBiosSequence(selectionSequence, source = "operator") {
   ];
 
   for (const [offsetMs, level] of pulses) {
-    setTimeout(() => {
+    scheduleSceneZeroAction(() => {
       const sceneZero = showState.snapshot().sceneZero;
       const suitcaseGame = sceneZero.suitcaseGame;
       if (
@@ -892,7 +960,7 @@ function beginMorelBiosSequence(selectionSequence, source = "operator") {
     }, offsetMs);
   }
 
-  setTimeout(() => {
+  scheduleSceneZeroAction(() => {
     const sceneZero = showState.snapshot().sceneZero;
     const suitcaseGame = sceneZero.suitcaseGame;
     if (
@@ -910,6 +978,7 @@ function beginMorelBiosSequence(selectionSequence, source = "operator") {
 }
 
 async function interruptPreviousSuitcase(nextSuitcaseNumber, { force = false } = {}) {
+  const sequence = navigationSequence();
   const snapshot = showState.snapshot();
   const previousSuitcase = snapshot.sceneZero.suitcaseGame?.currentSuitcase;
 
@@ -929,11 +998,8 @@ async function interruptPreviousSuitcase(nextSuitcaseNumber, { force = false } =
 
   const instagramSession = showState.privateSnapshot().sceneZero.suitcaseGame?.instagram;
   if (instagramSession?.currentProfile && instagramSession.status !== "stopped") {
-    const controller = getExistingInstagramController();
-    if (controller) {
-      const stopped = await controller.stopAllRoutines();
-      showState.updateInstagram({ ...controller.getStatus(), message: stopped.message });
-    }
+    await stopSceneZeroBrowserRoutines(sequence);
+    assertCurrentNavigation(sequence);
     showState.controlSceneZero("instagram-session-stop", {}, { source: "scene-zero-operator" });
   }
 
@@ -949,6 +1015,7 @@ async function interruptPreviousSuitcase(nextSuitcaseNumber, { force = false } =
 }
 
 async function activateSuitcase(suitcaseNumber, detail = "", { force = false } = {}) {
+  const sequence = navigationSequence();
   const before = showState.snapshot().sceneZero.suitcaseGame;
   const expectedSuitcase = nextSceneZeroSuitcase(before);
   if (!force && before?.currentSuitcase !== suitcaseNumber && expectedSuitcase !== suitcaseNumber) {
@@ -964,6 +1031,7 @@ async function activateSuitcase(suitcaseNumber, detail = "", { force = false } =
     return { applied: false, error: "SORTEIO DIRETO EXIGE MODO MANUAL", state: showState.snapshot().sceneZero };
   }
   await interruptPreviousSuitcase(suitcaseNumber, { force });
+  assertCurrentNavigation(sequence);
   if (force) {
     const recovered = showState.controlSceneZero("suitcase-manual-recover", { detail }, { source: "operator" });
     if (!recovered.applied) return recovered;
@@ -1000,7 +1068,7 @@ async function activateSuitcase(suitcaseNumber, detail = "", { force = false } =
   const suitcaseGame = showState.snapshot().sceneZero.suitcaseGame;
   if (suitcaseGame.cuePhase === "drawing") {
     const selectionSequence = suitcaseGame.suitcaseSelectionSequence;
-    setTimeout(() => {
+    scheduleSceneZeroAction(() => {
       showState.controlSceneZero("suitcase-cue-selected", { selectionSequence }, { source: "system" });
     }, SCENE_ZERO_SUITCASE_ROULETTE_DURATION_MS);
     return { applied: true, state: showState.snapshot().sceneZero, turn: null };
@@ -1011,6 +1079,7 @@ async function activateSuitcase(suitcaseNumber, detail = "", { force = false } =
 }
 
 async function finishSceneZeroSuitcaseGame() {
+  const sequence = navigationSequence();
   const sceneZero = showState.snapshot().sceneZero;
   if (nextSceneZeroSuitcase(sceneZero.suitcaseGame)) {
     return { applied: false, error: "ESCOLHA AS TRÊS MALAS ANTES DE FINALIZAR O JOGO", state: sceneZero };
@@ -1020,6 +1089,7 @@ async function finishSceneZeroSuitcaseGame() {
   }
 
   await interruptPreviousSuitcase(null);
+  assertCurrentNavigation(sequence);
   showState.finishSuitcases("finished", { source: "scene-zero-operator" });
   return { applied: true, state: showState.snapshot().sceneZero };
 }
@@ -1069,6 +1139,7 @@ function resolveSceneZeroInstagramTarget(targetId) {
 }
 
 async function prepareSceneZeroInstagramPost(index) {
+  const sequence = navigationSequence();
   const session = showState.privateSnapshot().sceneZero.suitcaseGame?.instagram;
   if (!session?.currentProfile) throw new Error("SCENE ZERO INSTAGRAM PROFILE MISSING");
   if (session.paused) throw new Error("SCENE ZERO INSTAGRAM SESSION PAUSED");
@@ -1077,17 +1148,22 @@ async function prepareSceneZeroInstagramPost(index) {
 
   const controller = getInstagramController({ reporter: (instagram) => showState.updateInstagram(instagram) });
   const login = await controller.ensureInstagramSession({ automatic: false });
+  assertCurrentNavigation(sequence);
   if (login.status !== "ready") throw new Error(login.message || "INSTAGRAM LOGIN MANUAL REQUIRED");
   const opened = await controller.openProfileMedia(session.currentProfile.username, safeIndex);
+  assertCurrentNavigation(sequence);
   if (opened.status !== "ready") throw new Error(opened.message || "INSTAGRAM POST NOT AVAILABLE");
   const digest = await controller.extractCurrentPageDigest();
+  assertCurrentNavigation(sequence);
   const frame = await controller.captureFrame({ fast: false });
+  assertCurrentNavigation(sequence);
   const visualAnalysis = await analyzeInstagramScreenshot({
     imageDataUrl: frame.image,
     url: digest.url || frame.status?.currentUrl,
     question: "Descreva somente o conteúdo disponível deste post específico: imagem ou vídeo visível, legenda, textos e contexto legível. Não escreva ainda o comentário.",
     state: showState.privateSnapshot()
   });
+  assertCurrentNavigation(sequence);
   const currentUrl = `${digest.url || frame.status?.currentUrl || ""}`.split("?")[0];
   const postKey = /instagram\.com\/(?:p|reel|tv)\//i.test(currentUrl)
     ? currentUrl
@@ -1108,6 +1184,7 @@ async function prepareSceneZeroInstagramPost(index) {
     ].join("\n\n"),
     operatorOutputInstruction: "Gere somente o comentário que poderá ser enviado ao Instagram, sem aspas, sem Markdown e com no máximo 220 caracteres."
   });
+  assertCurrentNavigation(sequence);
   const comment = `${turn.text || ""}`.trim().replace(/\s+/g, " ").slice(0, 220);
   const latestSession = showState.privateSnapshot().sceneZero.suitcaseGame?.instagram;
   if (
@@ -1133,6 +1210,7 @@ async function prepareSceneZeroInstagramPost(index) {
 }
 
 async function startSceneZeroInstagramTarget(targetId) {
+  const sequence = navigationSequence();
   const sceneZero = showState.snapshot().sceneZero;
   if (sceneZero.suitcaseGame?.currentSuitcase !== 1) {
     return { applied: false, error: "INICIE A MALA 1 ANTES DO INSTAGRAM", state: sceneZero };
@@ -1145,6 +1223,7 @@ async function startSceneZeroInstagramTarget(targetId) {
     const preview = await prepareSceneZeroInstagramPost(1);
     return { applied: true, state: showState.snapshot().sceneZero, preview };
   } catch (error) {
+    assertCurrentNavigation(sequence);
     showState.controlSceneZero("instagram-session-error", { error: error.message }, { source: "system" });
     return { applied: false, error: error.message, state: showState.snapshot().sceneZero };
   }
@@ -1163,6 +1242,7 @@ function applyGlitchLevel(level, overrides = {}) {
 }
 
 async function interruptSceneZeroSuitcaseFlow(detail = "") {
+  const sequence = navigationSequence();
   const snapshot = showState.snapshot();
   const suitcaseGame = snapshot.sceneZero?.suitcaseGame;
   const hasSuitcaseFlow = snapshot.sceneZero?.stage === "suitcases"
@@ -1178,8 +1258,10 @@ async function interruptSceneZeroSuitcaseFlow(detail = "") {
   if (controller) {
     try {
       const stopped = await controller.stopAllRoutines();
+      assertCurrentNavigation(sequence);
       showState.updateInstagram({ ...controller.getStatus(), message: stopped.message });
     } catch (error) {
+      assertCurrentNavigation(sequence);
       console.error("SCENE ZERO STAGE NAVIGATION BROWSER STOP ERROR", error);
     }
   }
@@ -1246,6 +1328,86 @@ async function returnToBoot(detail = "") {
   };
 }
 
+function currentNavigationTarget(snapshot) {
+  const sceneZero = snapshot.sceneZero;
+  const warmupVisible = !["idle", "complete"].includes(snapshot.audienceWarmup?.phase || "idle")
+    || snapshot.audienceWarmup?.active || snapshot.audienceWarmup?.pendingAdvance;
+  if (sceneZero.stage !== "idle") {
+    const initialOverlay = ["BOOTING", "BOOT_FAILED", "SOUND_CHECK", "HUMAN_VERIFICATION", "UNLOCKING"].includes(sceneZero.unlock?.status);
+    return initialOverlay || warmupVisible ? null : sceneZero.stage;
+  }
+  const stageActivity = snapshot.game?.active || snapshot.suitcase?.active
+    || sceneZero.suitcaseGame?.currentSuitcase || ["running", "paused"].includes(sceneZero.timer?.status);
+  if (stageActivity) return null;
+  if (warmupVisible && ["STANDBY", "BOOTING", "BOOT_FAILED", "SOUND_CHECK"].includes(sceneZero.unlock?.status)) return null;
+  if (["STANDBY", "BOOTING", "BOOT_FAILED"].includes(sceneZero.unlock?.status)) return "boot";
+  if (sceneZero.unlock?.status === "SOUND_CHECK") return "sound-check";
+  if (["questions", "briefing", "minigame"].includes(snapshot.audienceWarmup?.phase)) return "warmup";
+  return null;
+}
+
+async function stopSceneZeroBrowserRoutines(sequence) {
+  const controller = getExistingInstagramController();
+  const cleanup = (async () => {
+    try {
+      const closing = closeActiveReels();
+      const stopping = controller?.browserMode === "person_research"
+        ? controller.stopPersonResearch()
+        : controller?.stopAllRoutines();
+      const [, stopped] = await Promise.all([closing, stopping]);
+      assertCurrentNavigation(sequence);
+      if (controller) showState.updateInstagram({ ...controller.getStatus(), embeddedPanelVisible: false, message: stopped.message });
+    } catch (error) {
+      if (sequence !== navigationSequence()) return;
+      console.error("SCENE ZERO NAVIGATION BROWSER STOP ERROR", error);
+    }
+  })();
+  // Public state/timers are already stopped. A stalled browser must not block the operator's menu.
+  let deadline;
+  try {
+    await Promise.race([cleanup, new Promise(resolve => { deadline = setTimeout(resolve, 1500); })]);
+  } finally {
+    clearTimeout(deadline);
+  }
+}
+
+async function navigateSceneZero(target, detail = "") {
+  if (!["boot", "sound-check", "warmup"].includes(target)
+    && (!normalizeSceneZeroStage(target) || target === "idle")) {
+    return { applied: false, error: "SCENE ZERO NAVIGATION TARGET UNKNOWN", state: showState.snapshot().sceneZero };
+  }
+  const before = showState.snapshot();
+  if (currentNavigationTarget(before) === target) {
+    return { applied: true, unchanged: true, state: before.sceneZero };
+  }
+
+  cancelSceneZeroActions();
+  const prepared = showState.controlSceneZero("navigate", { target, detail }, { source: "operator" });
+  if (!prepared.applied) return prepared;
+  const sequence = navigationSequence();
+  if (before.game?.active) showState.stopGame({ status: "stage_navigation", source: "scene-zero-operator" });
+  if (before.suitcase?.active) showState.abortSuitcases({ source: "scene-zero-stage-navigation" });
+  showState.cancelPerformanceEvents({ reason: "stage_navigation", source: "scene-zero-operator" });
+  showState.controlGlitch("stop", {}, { source: "scene-zero-stage-navigation" });
+  clearSceneZeroFinalBlackout();
+  showState.setMode(SHOW_MODES.host);
+  showState.updateInstagram({ embeddedPanelVisible: false });
+
+  await stopSceneZeroBrowserRoutines(sequence);
+  assertCurrentNavigation(sequence);
+
+  if (target === "boot" || target === "sound-check") {
+    return { applied: true, state: showState.snapshot().sceneZero };
+  }
+  if (target === "warmup") {
+    const warmup = showState.controlAudienceWarmup("resume-questions", {}, { source: "operator" });
+    return { applied: warmup.ok, error: warmup.error, state: showState.snapshot().sceneZero };
+  }
+  const entered = await enterStage(target, detail, { navigationPrepared: true });
+  assertCurrentNavigation(sequence);
+  return entered;
+}
+
 async function researchCurrentSceneZeroParticipant() {
   const participant = showState.snapshot().sceneZero?.currentParticipant;
   if (!participant?.name) {
@@ -1258,21 +1420,24 @@ async function researchCurrentSceneZeroParticipant() {
   });
 }
 
-async function enterStage(stage, detail) {
+async function enterStage(stage, detail, { navigationPrepared = false } = {}) {
+  const sequence = navigationSequence();
   const normalizedStage = normalizeSceneZeroStage(stage);
   if (!normalizedStage) {
     return { applied: false, error: "SCENE ZERO STAGE UNKNOWN", state: showState.snapshot().sceneZero };
   }
-  if (normalizedStage !== "suitcases") {
+  if (normalizedStage !== "suitcases" && !navigationPrepared) {
     await interruptSceneZeroSuitcaseFlow(detail || `retorno para ${normalizedStage}`);
+    assertCurrentNavigation(sequence);
   }
   const changed = showState.controlSceneZero("set-stage", { stage: normalizedStage, detail }, { source: "operator" });
   if (!changed.applied) return changed;
 
-  if (normalizedStage !== "suitcases") {
+  if (normalizedStage !== "suitcases" && !navigationPrepared) {
     const controller = getExistingInstagramController();
     if (controller?.browserMode === "person_research") {
       await controller.stopPersonResearch();
+      assertCurrentNavigation(sequence);
     }
   }
 
@@ -1329,7 +1494,9 @@ async function enterStage(stage, detail) {
 }
 
 function googleResearchCompletion(guidance) {
+  const sequence = navigationSequence();
   return async (research) => {
+    if (sequence !== navigationSequence()) return;
     if (!research.plan?.wantsComment && !research.articles?.length) return;
     let comment;
     try {
@@ -1346,7 +1513,7 @@ function googleResearchCompletion(guidance) {
         : "EU PROCUREI. A PÁGINA ENTREGOU MAIS INTERFACE DO QUE INFORMAÇÃO. ATÉ O SARCASMO PEDIU UMA FONTE MELHOR.";
       console.error("SCENE ZERO GOOGLE COMMENT ERROR", error);
     }
-    if (comment) showState.addMessage("assistant", comment, "scene-zero-google");
+    if (comment && sequence === navigationSequence()) showState.addMessage("assistant", comment, "scene-zero-google");
   };
 }
 
@@ -1372,6 +1539,20 @@ export async function POST(request) {
     ]);
     if (showState.snapshot().reliability?.emergencyMode?.active && emergencyBlockedActions.has(action)) {
       return Response.json({ error: "MODO EMERGÊNCIA: SERVIÇO EXTERNO BLOQUEADO" }, { status: 409 });
+    }
+
+    if (action === "navigate") {
+      const target = `${body.target || ""}`;
+      const result = await navigateSceneZero(target, detail);
+      if (!result.applied) return Response.json({ error: result.error, sceneZero: result.state }, { status: 400 });
+      const snapshot = showState.snapshot();
+      return Response.json({
+        message: `CENA 0 — ${target.toUpperCase()}`,
+        target,
+        unchanged: Boolean(result.unchanged),
+        sceneZero: snapshot.sceneZero,
+        audienceWarmup: snapshot.audienceWarmup
+      });
     }
 
     if (action === "message-typed") {
@@ -1415,7 +1596,7 @@ export async function POST(request) {
         });
       }
 
-      if (message?.source === "scene-zero-hangman-result:success") {
+      if (["scene-zero-hangman-result:success", "scene-zero-hangman-result:revealed"].includes(message?.source)) {
         const continued = completePreDrawHangmanResult(message.id);
         return Response.json({
           message: continued.waitingForOperator
@@ -1487,6 +1668,13 @@ export async function POST(request) {
       return Response.json({ message: "PRÓXIMA FALA DA MALA", sceneZero: showState.snapshot().sceneZero, text: result.text });
     }
 
+    if (action === "suitcase-predraw-hangman-instruction") {
+      const choice = showState.snapshot().sceneZero.suitcaseGame?.choice;
+      const result = publishPreDrawHangmanInstruction(choice?.sequence, { operator: true });
+      if (!result.applied) return Response.json({ error: result.error, sceneZero: result.state }, { status: 409 });
+      return Response.json({ message: "TEMA CONFIRMADO · INSTRUÇÃO DA FORCA", sceneZero: result.state });
+    }
+
     if (action === "suitcase-predraw-hangman-start") {
       const choice = showState.snapshot().sceneZero.suitcaseGame?.choice;
       const result = startPreDrawHangmanGame(choice?.messageId);
@@ -1515,7 +1703,7 @@ export async function POST(request) {
     if (action === "return-to-warmup") {
       const result = await returnToAudienceWarmup(detail);
       if (!result.applied) return Response.json({ error: result.error, sceneZero: result.state }, { status: 400 });
-      await closeActiveReels();
+      await closeSceneZeroReels();
       return Response.json({
         message: "CENA 0 — AQUECIMENTO RETOMADO",
         sceneZero: result.state,
@@ -1526,7 +1714,7 @@ export async function POST(request) {
     if (action === "return-to-sound-check") {
       const result = await returnToSoundCheck(detail);
       if (!result.applied) return Response.json({ error: result.error, sceneZero: result.state }, { status: 400 });
-      await closeActiveReels();
+      await closeSceneZeroReels();
       return Response.json({
         message: "CENA 0 — ESCUTA DE DECIBÉIS RETOMADA",
         sceneZero: result.state,
@@ -1537,7 +1725,7 @@ export async function POST(request) {
     if (action === "return-to-boot") {
       const result = await returnToBoot(detail);
       if (!result.applied) return Response.json({ error: result.error, sceneZero: result.state }, { status: 400 });
-      await closeActiveReels();
+      await closeSceneZeroReels();
       return Response.json({
         message: "CENA 0 — BOOT EM STANDBY",
         sceneZero: result.state,
@@ -1600,6 +1788,7 @@ export async function POST(request) {
       }
       manualSuitcaseDrawInFlight = true;
       try {
+        cancelSceneZeroActions();
         const result = await activateSuitcase(suitcaseNumber, detail || `recuperação manual da mala ${suitcaseNumber}`, { force: true });
         if (!result.applied) return Response.json({ error: result.error, sceneZero: result.state }, { status: 409 });
         return Response.json({
@@ -1624,7 +1813,7 @@ export async function POST(request) {
     if (action === "suitcase-finish") {
       const result = await finishTutorialAfterTurntableInstruction();
       if (!result.applied) return Response.json({ error: result.error, sceneZero: result.state }, { status: 409 });
-      await closeActiveReels();
+      await closeSceneZeroReels();
       return Response.json({ message: "JOGO DAS MALAS FINALIZADO — BARRA EM CONCLUSÃO", sceneZero: result.state });
     }
 
@@ -1676,7 +1865,7 @@ export async function POST(request) {
       }
       const result = showState.controlSceneZero(action, body, { source: "operator" });
       if (!result.applied) return Response.json({ error: result.error, sceneZero: result.state }, { status: 400 });
-      if (["gincana-timer-pause", "gincana-timer-cancel"].includes(action)) await closeActiveReels();
+      if (["gincana-timer-pause", "gincana-timer-cancel"].includes(action)) await closeSceneZeroReels();
       return Response.json({ message: `DESAFIO — ${(result.state.suitcaseGame?.gincana?.timer?.status || "idle").toUpperCase()}`, sceneZero: result.state });
     }
 
@@ -1714,7 +1903,7 @@ export async function POST(request) {
         const resultMessage = showState.privateSnapshot().conversation.find((message) => message.id === choice.messageId);
         queuePreDrawHangmanResultFallback(choice.messageId, resultMessage?.content || "");
       }
-      if (wasRunning && result.state.suitcaseGame?.hangman?.timer?.status !== "running") await closeActiveReels();
+      if (wasRunning && result.state.suitcaseGame?.hangman?.timer?.status !== "running") await closeSceneZeroReels();
       return Response.json({ message: `FORCA — ${result.state.suitcaseGame?.hangman?.errorCount || 0}/4 ERROS`, sceneZero: result.state });
     }
 
@@ -1743,7 +1932,7 @@ export async function POST(request) {
       }
       const result = await finishGincana(action === "gincana-complete" ? "completed" : "failed", detail);
       if (!result.applied) return Response.json({ error: result.error, sceneZero: result.state }, { status: 400 });
-      await closeActiveReels();
+      await closeSceneZeroReels();
       return Response.json({ message: action === "gincana-complete" ? "DESAFIO CONCLUÍDO" : "FALHA REGISTRADA", sceneZero: result.state, text: result.turn?.text });
     }
 
@@ -1818,7 +2007,7 @@ export async function POST(request) {
 
     if (["timer-start", "timer-pause", "timer-resume", "timer-restart", "timer-cancel"].includes(action)) {
       const result = showState.controlSceneZero(action, body, { source: "operator" });
-      if (["timer-pause", "timer-cancel"].includes(action)) await closeActiveReels();
+      if (["timer-pause", "timer-cancel"].includes(action)) await closeSceneZeroReels();
       return Response.json({ message: `TIMER ${result.state.timer.status.toUpperCase()}`, sceneZero: result.state });
     }
 
@@ -2049,6 +2238,7 @@ export async function POST(request) {
 
     return Response.json({ error: "SCENE ZERO ACTION UNKNOWN" }, { status: 400 });
   } catch (error) {
+    if (error.status === 409) return Response.json({ error: error.message }, { status: 409 });
     console.error("SCENE ZERO ERROR", error);
     return Response.json({ error: error.message || "SCENE ZERO ERROR" }, { status: 500 });
   }

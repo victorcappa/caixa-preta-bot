@@ -13,7 +13,7 @@ try{
  const before=await(await fetch(base+'/api/tarot')).json();
  await page.getByRole('button',{name:'05 — Memória',exact:true}).click();
  await page.getByRole('button',{name:/PREPARAR ROSTOS DE assets/}).click();
- await page.waitForFunction(()=>document.querySelector('[role="status"]')?.textContent.includes('Lote concluído'),{},{timeout:120000});
+ await page.getByRole('status').filter({hasText:'Lote concluído'}).waitFor({timeout:120000});
  const logs=await page.locator('[role="status"]').allTextContents();console.log(JSON.stringify({preparation:logs}));
  let library=await(await fetch(base+'/api/tarot/faces')).json();assert(library.faces.length>=8,`Faces detected: ${library.faces.length}`);assert.equal(library.sources.length,8);
  await page.screenshot({path:output+'/01-faces.png'});

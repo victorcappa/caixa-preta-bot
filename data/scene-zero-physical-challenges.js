@@ -2,7 +2,7 @@ export const SCENE_ZERO_PHYSICAL_CHALLENGES = [
   {
     id: "bexigas-chave",
     text: "ESTOURE AS BEXIGAS ATÉ ENCONTRAR A CHAVE.",
-    presentation: "Você terá apenas 15 segundos. Prepare-se e espere o timer começar e o apito soar.",
+    presentation: "Você terá apenas 15 segundos.",
     target: 1,
     targetLabel: "CHAVE",
     objectDuration: 15,

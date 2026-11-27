@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
 
-const BASE_URL = "http://localhost:3000";
+const BASE_URL = process.env.CAIXA_PRETA_URL || "http://localhost:3000";
 const SCENE_ONE_AUDIO_DIRECTORY = path.join(process.cwd(), "assets", "audios", "queda-aviao");
 
 async function sceneAudioCues(request) {

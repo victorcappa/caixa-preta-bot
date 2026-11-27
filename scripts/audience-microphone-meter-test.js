@@ -33,5 +33,25 @@ timerCallback();
 assert.equal(fallbackSamples[0].rms, .125);
 fallback.stop();
 assert(stopped, "fallback timer must be released");
+
+let connected = false;
+let released = false;
+const silent = { gain: { value: 1 }, connect(destination) { assert.equal(destination, "speakers"); },
+  disconnect() { released = true; } };
+const fallbackContext = { destination: "speakers", createGain: () => silent,
+  audioWorklet: { addModule: () => new Promise(() => {}) } };
+window.AudioWorkletNode = class {};
+window.setTimeout = callback => { queueMicrotask(callback); return 21; };
+window.clearTimeout = id => assert.equal(id, 21);
+const stalledWorklet = await startAudienceMicrophoneMeter({ context: fallbackContext, analyser: {
+  fftSize: 8, getFloatTimeDomainData: samples => samples.fill(0),
+  connect(node) { assert.equal(node, silent); connected = true; },
+  disconnect(node) { assert.equal(node, silent); connected = false; }
+}, onSample() {} });
+assert.equal(stalledWorklet.mode, "analyser-timer", "a stalled worklet load must fall back rather than block capture");
+assert(connected, "fallback graph must stay connected to the audio render clock");
+assert.equal(silent.gain.value, 0, "fallback must never send microphone audio to speakers");
+stalledWorklet.stop();
+assert(!connected && released, "fallback releases its silent output graph");
 delete globalThis.window;
-console.log("Audience microphone meter PASS: audio clock, real RMS, silence, no feedback and fallback cleanup");
+console.log("Audience microphone meter PASS: audio clock, real RMS, silence, no feedback, stalled worklet fallback and graph cleanup");

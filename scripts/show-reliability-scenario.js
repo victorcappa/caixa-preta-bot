@@ -6,15 +6,18 @@ import os from "node:os";
 import path from "node:path";
 import { chromium } from "playwright";
 
-const root = process.cwd();
-const baseUrl = "http://127.0.0.1:3000";
+const root = path.resolve(process.env.CAIXA_PRETA_OPERATOR_AUDIT_ROOT || process.cwd());
+const port = Number(process.env.CAIXA_PRETA_AUDIT_PORT || 3000);
+assert(Number.isInteger(port) && port > 0 && port < 65536, "invalid audit port");
+if (port !== 3000) assert.notEqual(root, process.cwd(), "a nonstandard audit port requires an isolated source/build copy");
+const baseUrl = `http://127.0.0.1:${port}`;
 const runtimeDirectory = await fs.mkdtemp(path.join(os.tmpdir(), "caixa-preta-show-scenario-"));
 let server = null;
 let serverLog = "";
 
 function portIsFree() {
   return new Promise((resolve) => {
-    const socket = net.createConnection({ host: "127.0.0.1", port: 3000 });
+    const socket = net.createConnection({ host: "127.0.0.1", port });
     socket.once("connect", () => { socket.destroy(); resolve(false); });
     socket.once("error", () => resolve(true));
   });
@@ -43,7 +46,11 @@ async function waitForHealth() {
 
 async function startServer() {
   serverLog = "";
-  server = spawn(process.execPath, ["scripts/show-launcher.js"], {
+  // The production launcher remains fixed to 3000. An explicitly isolated audit
+  // tests the same production app directly, without claiming launcher coverage.
+  const args = port === 3000 ? ["scripts/show-launcher.js"]
+    : ["node_modules/next/dist/bin/next", "start", "--port", `${port}`, "--hostname", "127.0.0.1"];
+  server = spawn(process.execPath, args, {
     cwd: root,
     env: {
       ...process.env,
@@ -74,7 +81,7 @@ async function post(pathname, body) {
   return json(pathname, { method: "POST", body: JSON.stringify(body) });
 }
 
-assert.equal(await portIsFree(), true, "porta 3000 deve estar livre; o teste nunca encerra processos existentes");
+assert.equal(await portIsFree(), true, `porta ${port} deve estar livre; o teste nunca encerra processos existentes`);
 
 try {
   await startServer();
@@ -99,8 +106,13 @@ try {
 
   const browser = await chromium.launch({ headless: true });
   try {
+    const publicProjection = await browser.newPage();
+    await publicProjection.goto(`${baseUrl}/?projectionWindow=recovery-guard-probe`, { waitUntil: "domcontentloaded" });
+    await publicProjection.getByLabel("Cursor da Caixa Preta", { exact: true }).waitFor();
+    assert.equal(await publicProjection.getByRole("button", { name: "Abrir terminal operador ao lado", exact: true }).isVisible(), false, "public standby must keep technical controls hidden");
     const operator = await browser.newPage();
-    await operator.goto(`${baseUrl}/operator`, { waitUntil: "domcontentloaded" });
+    await operator.goto(`${baseUrl}/?op`, { waitUntil: "domcontentloaded" });
+    assert.equal((await json("/api/projection")).body.projection.activeProjectionWindowId, "recovery-guard-probe", "technical controls must not claim the projection");
     await operator.getByRole("button", { name: "RETOMAR APRESENTAÇÃO" }).click();
     await operator.getByText("APRESENTAÇÃO INTERROMPIDA ENCONTRADA").waitFor({ state: "detached" });
 
@@ -153,7 +165,7 @@ try {
   const emergencyOff = await post("/api/reliability", { action: "emergency-off" });
   assert.equal(emergencyOff.body.reliability.emergencyMode.active, false);
 
-  console.log("SHOW RELIABILITY SCENARIOS A-D OK");
+  console.log(`SHOW RELIABILITY SCENARIOS A-D OK (${port === 3000 ? "production launcher" : "isolated production app; launcher not exercised"})`);
 } finally {
   await stopServer().catch(() => {});
   await fs.rm(runtimeDirectory, { recursive: true, force: true });

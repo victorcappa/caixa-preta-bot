@@ -1,6 +1,7 @@
 "use client";
 
 import { Component } from "react";
+import { subscribePublicRealtime } from "@/lib/publicRealtime";
 
 const fallbackStyle = {
   position: "fixed",
@@ -47,6 +48,24 @@ export default class PublicErrorBoundary extends Component {
 
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+
+  componentDidMount() {
+    // Keep recovery outside the failed projection tree. Selecting another
+    // stage or suitcase must release the fallback without a browser reload.
+    this.unsubscribe = subscribePublicRealtime(payload => {
+      const snapshot = payload.state;
+      if (!snapshot?.sceneZero) return;
+      const next = [snapshot.reliability?.sessionId, snapshot.sceneZero.navigationSequence,
+        snapshot.sceneZero.stage, snapshot.sceneZero.suitcaseGame?.suitcaseSelectionSequence].join(":");
+      const changed = this.recoveryKey !== undefined && this.recoveryKey !== next;
+      this.recoveryKey = next;
+      if (changed && this.state.failed) this.setState({ failed: false });
+    });
+  }
+
+  componentWillUnmount() {
+    this.unsubscribe?.();
   }
 
   componentDidCatch(error, info) {

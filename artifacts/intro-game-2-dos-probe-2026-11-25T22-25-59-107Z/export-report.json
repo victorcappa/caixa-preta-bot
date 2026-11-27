@@ -1,0 +1,60 @@
+{
+  "file": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-2-dos-probe-2026-11-25T22-25-59-107Z/a-caixa-preta-intro-game-2-dos-1080p.mp4",
+  "route": "/intro-game-2",
+  "probe": true,
+  "durationSeconds": 12.618899999618531,
+  "syncSeconds": 5,
+  "transitions": [
+    {
+      "index": 0,
+      "seconds": 0
+    },
+    {
+      "index": 6,
+      "seconds": 2.5360999994277953
+    },
+    {
+      "index": 26,
+      "seconds": 5.55489999961853
+    },
+    {
+      "index": 27,
+      "seconds": 5.56239999961853
+    },
+    {
+      "index": 28,
+      "seconds": 5.5715
+    }
+  ],
+  "sha256": "1eee17704822c531647e2986e98f22a548b9c502afc065e162d6f40c1462257f",
+  "media": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "25/1"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "48000",
+        "channels": 2,
+        "r_frame_rate": "0/0"
+      },
+      {
+        "codec_name": "bin_data",
+        "codec_type": "data",
+        "r_frame_rate": "0/0"
+      }
+    ],
+    "format": {
+      "duration": "12.619000",
+      "size": "678253"
+    }
+  }
+}

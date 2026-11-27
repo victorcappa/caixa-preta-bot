@@ -1,0 +1,35 @@
+{
+  "ok": true,
+  "route": "/intro-game-3",
+  "markers": [
+    {
+      "name": "UI blocked for 1.2 seconds",
+      "seconds": 0.7103999996185303
+    },
+    {
+      "name": "Archive start delayed by 800ms",
+      "seconds": 3.1753999996185303
+    },
+    {
+      "name": "Return from archive to score",
+      "seconds": 5.779199999809265
+    },
+    {
+      "name": "Tea start delayed by 700ms",
+      "seconds": 6.75939999961853
+    }
+  ],
+  "loopSources": 1,
+  "delayedStarts": 2,
+  "longestSilenceSeconds": 0,
+  "minimum20msRmsDb": -49.986087755337266,
+  "checks": [
+    "real recorded audio",
+    "persistent loop",
+    "1.2s blocked UI",
+    "delayed archive and Tea starts",
+    "crossfades",
+    "pause/resume",
+    "no show writes"
+  ]
+}

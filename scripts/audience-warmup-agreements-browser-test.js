@@ -3,8 +3,7 @@ import { chromium } from "playwright";
 import {
   AUDIENCE_WARMUP_AGREEMENTS,
   AUDIENCE_WARMUP_PROMPTS,
-  AUDIENCE_WARMUP_REQUIRED_PROMPT_ID,
-  AUDIENCE_WARMUP_START_CHOICES
+  AUDIENCE_WARMUP_REQUIRED_PROMPT_ID
 } from "../data/audience-warmup-prompts.js";
 
 const BASE_URL = process.env.CAIXA_PRETA_URL || "http://localhost:3000";
@@ -136,20 +135,6 @@ try {
       );
       assert.equal(await operator.evaluate(() => window.__agreementPhraseCount), 2);
     }
-    if (agreement.id === "timer-idle-cursor") {
-      assert.equal(await display.evaluate(() => window.__agreementSoundCounts.attention), 1);
-      assert.equal(await operator.evaluate(() => window.__agreementPhraseCount), 2);
-    }
-    if (agreement.id === "timer-notification-test") {
-      await display.waitForFunction(() => window.__agreementSoundCounts.attention >= 2);
-      await operator.waitForFunction(() => window.__agreementPhraseCount >= 4);
-      assert.equal(await display.evaluate(() => window.__agreementSoundCounts.attention), 2);
-      assert.equal(await operator.evaluate(() => window.__agreementPhraseCount), 4);
-      const blocked = await post(context.request, "manual-next", {}, false);
-      assert.match(blocked.error, /DEMONSTRAÇÃO/);
-      const waitMs = Math.max(0, Date.parse(state.audienceWarmup.pendingAdvance.dueAt) - Date.now()) + 100;
-      await new Promise((resolve) => setTimeout(resolve, waitMs));
-    }
     if (agreement.effect === "timer") {
       assert.equal(state.audienceWarmup.actionTimer.durationSeconds, 5);
       const timer = display.locator('[class*="actionTimer"]');
@@ -171,45 +156,8 @@ try {
       await display.getByText("ACERTO", { exact: true }).waitFor();
       await display.waitForFunction(() => window.__agreementSoundCounts.success >= 1);
     }
-    if (agreement.requiresOperatorChoice) {
-      state = await waitForState(
-        context.request,
-        (candidate) => candidate.audienceWarmup.startChoice?.status === "awaiting",
-        "operator start choice"
-      );
-      assert.equal(state.audienceWarmup.pendingAdvance, null);
-      await display.getByRole("button", { name: "START", exact: true }).waitFor();
-      await display.getByRole("button", { name: "GAME OVER", exact: true }).waitFor();
-    }
   }
 
-  const gameOver = AUDIENCE_WARMUP_START_CHOICES.find((choice) => choice.id === "game-over");
-  if (await warmupToggle.getAttribute("aria-expanded") !== "true") {
-    await warmupToggle.click();
-  }
-  await operator.getByRole("button", { name: "GAME OVER", exact: true }).click();
-  await display.waitForFunction(() => window.__agreementSoundCounts.gameOver >= 1);
-  assert.equal(await display.evaluate(() => window.__agreementSoundCounts.gameOver), 1);
-  assert.equal(await display.evaluate(() => window.__agreementSoundCounts.gameStart), 0);
-  const selected = await waitForState(
-    context.request,
-    (state) => state.audienceWarmup.startChoice?.status === "selected",
-    "GAME OVER selection feedback"
-  );
-  assert.equal(selected.audienceWarmup.startChoice.selectedId, "game-over");
-  assert.equal(selected.publicMessage.content, "Podemos começar?");
-  const selectedPublicButton = display.locator('[aria-label="Escolhas para começar"] button[data-selected="true"]');
-  await selectedPublicButton.waitFor();
-  assert.equal(await selectedPublicButton.textContent(), "GAME OVER");
-  assert.match(await selectedPublicButton.evaluate((element) => getComputedStyle(element).animationName), /warmupChoiceSelected/);
-  const selectedOperatorButton = operator.locator('[aria-label="Escolha para começar"] button[data-selected="true"]');
-  await selectedOperatorButton.waitFor();
-  assert.equal(await selectedOperatorButton.textContent(), "GAME OVER");
-  assert.match(await selectedOperatorButton.evaluate((element) => getComputedStyle(element).animationName), /operatorChoiceSelected/);
-  await post(context.request, "manual-next");
-  await waitForState(context.request, (state) => state.publicMessage?.content === gameOver.comment, "GAME OVER comment");
-  await display.getByText(gameOver.comment, { exact: true }).waitFor();
-  await post(context.request, "manual-next");
   const ready = await waitForState(
     context.request,
     (state) => state.audienceWarmup.previewPromptId === "play-dead-30",
@@ -217,7 +165,15 @@ try {
   );
   const messages = ready.conversation.map((message) => message.content);
   const requiredPrompt = AUDIENCE_WARMUP_PROMPTS.find((prompt) => prompt.id === AUDIENCE_WARMUP_REQUIRED_PROMPT_ID).text;
-  assert(messages.indexOf(gameOver.comment) < messages.indexOf(requiredPrompt));
+  assert.equal(ready.audienceWarmup.startChoice.selectedId, "start");
+  assert.equal(ready.audienceWarmup.startChoice.status, "complete");
+  assert.equal(messages.includes("Podemos começar?"), false);
+  assert.equal(messages.some((text) => /resultados ainda são inconclusivos/.test(text)), false);
+  assert.equal(await display.getByRole("button", { name: /^(START|GAME OVER)$/ }).count(), 0);
+  assert.equal(await operator.getByRole("button", { name: /^(START|GAME OVER)$/ }).count(), 0);
+  await display.waitForFunction(() => window.__agreementSoundCounts.gameStart === 1);
+  assert.equal(await display.evaluate(() => window.__agreementSoundCounts.attention), 1);
+  assert.equal(await display.evaluate(() => window.__agreementSoundCounts.gameOver), 0);
   assert.equal(ready.audienceWarmup.actionTimer.status, "awaiting_message");
   assert.equal(ready.audienceWarmup.actionTimer.endsAt, null);
   await display.getByText(requiredPrompt, { exact: true }).waitFor();

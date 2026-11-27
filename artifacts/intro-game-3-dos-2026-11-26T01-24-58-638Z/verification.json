@@ -1,0 +1,125 @@
+{
+  "ok": true,
+  "decodedFrames": 7119,
+  "durationSeconds": 284.76,
+  "transitions": 24,
+  "sha256": "aa606e65e8583756be3a894e1c9e82c0c0b1171e069189b5896fa6988e90ec26",
+  "audioTransitionWindows": [
+    {
+      "scene": 1,
+      "longestSilenceSeconds": 0,
+      "minimum20msRmsDb": -28.53
+    },
+    {
+      "scene": 2,
+      "longestSilenceSeconds": 0,
+      "minimum20msRmsDb": -29.4
+    },
+    {
+      "scene": 3,
+      "longestSilenceSeconds": 0,
+      "minimum20msRmsDb": -28.88
+    },
+    {
+      "scene": 4,
+      "longestSilenceSeconds": 0,
+      "minimum20msRmsDb": -28.61
+    },
+    {
+      "scene": 5,
+      "longestSilenceSeconds": 0,
+      "minimum20msRmsDb": -50.77
+    },
+    {
+      "scene": 6,
+      "longestSilenceSeconds": 0,
+      "minimum20msRmsDb": -57.26
+    },
+    {
+      "scene": 7,
+      "longestSilenceSeconds": 0,
+      "minimum20msRmsDb": -51.94
+    },
+    {
+      "scene": 8,
+      "longestSilenceSeconds": 0,
+      "minimum20msRmsDb": -44.58
+    },
+    {
+      "scene": 9,
+      "longestSilenceSeconds": 0,
+      "minimum20msRmsDb": -28.42
+    },
+    {
+      "scene": 10,
+      "longestSilenceSeconds": 0,
+      "minimum20msRmsDb": -28.74
+    },
+    {
+      "scene": 11,
+      "longestSilenceSeconds": 0,
+      "minimum20msRmsDb": -28.43
+    },
+    {
+      "scene": 12,
+      "longestSilenceSeconds": 0,
+      "minimum20msRmsDb": -28.41
+    },
+    {
+      "scene": 13,
+      "longestSilenceSeconds": 0,
+      "minimum20msRmsDb": -28.59
+    },
+    {
+      "scene": 14,
+      "longestSilenceSeconds": 0,
+      "minimum20msRmsDb": -28.6
+    },
+    {
+      "scene": 15,
+      "longestSilenceSeconds": 0,
+      "minimum20msRmsDb": -28.75
+    },
+    {
+      "scene": 16,
+      "longestSilenceSeconds": 0,
+      "minimum20msRmsDb": -28.47
+    },
+    {
+      "scene": 17,
+      "longestSilenceSeconds": 0,
+      "minimum20msRmsDb": -28.51
+    },
+    {
+      "scene": 18,
+      "longestSilenceSeconds": 0,
+      "minimum20msRmsDb": -28.82
+    },
+    {
+      "scene": 19,
+      "longestSilenceSeconds": 0,
+      "minimum20msRmsDb": -28.45
+    },
+    {
+      "scene": 20,
+      "longestSilenceSeconds": 0,
+      "minimum20msRmsDb": -30.77
+    },
+    {
+      "scene": 21,
+      "longestSilenceSeconds": 0,
+      "minimum20msRmsDb": -28.73
+    },
+    {
+      "scene": 22,
+      "longestSilenceSeconds": 0,
+      "minimum20msRmsDb": -28.92
+    },
+    {
+      "scene": 23,
+      "longestSilenceSeconds": 0,
+      "minimum20msRmsDb": -43.88
+    }
+  ],
+  "errors": ""
+}

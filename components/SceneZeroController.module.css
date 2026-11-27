@@ -1,5 +1,5 @@
 .controller { box-sizing: border-box; min-height: 100%; padding: 24px 238px calc(24px + env(safe-area-inset-bottom)) 24px; color: #f4f4f4; background: #080808; font-family: var(--font-mono, monospace); }
-.controller > [id], .block[id] { scroll-margin-top: 18px; }
+.controller > [id], .block[id], .stageGrid [id] { scroll-margin-top: 18px; }
 .operatorModeBar { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(170px, .6fr) minmax(190px, .65fr); gap: 14px; align-items: center; margin-bottom: 14px; padding: 11px 14px; color: #9aa9a0; background: #0b0d0c; border: 1px solid #343936; }
 .operatorModeBar[data-active="true"] { color: #001c0c; background: #00ff66; border-color: #fff; box-shadow: 0 0 24px rgba(0,255,102,.22); }
 .operatorModeBar label { display: flex; align-items: center; gap: 11px; cursor: pointer; }
@@ -23,6 +23,7 @@
 .indexNav a { display: grid; grid-template-columns: 25px minmax(0, 1fr); gap: 6px; align-items: center; min-height: 30px; padding: 4px 6px; color: #a9b0ab; border-left: 2px solid transparent; font-size: 11px; line-height: 1.15; text-decoration: none; }
 .indexNav a:hover, .indexNav a:focus-visible { color: #fff; background: #111a14; border-left-color: #547861; outline: 0; }
 .indexNav a b { color: #52665a; font-size: 9px; font-weight: 500; }
+.indexNav a[aria-disabled="true"] { opacity: .45; cursor: wait; }
 .indexNav .activeIndexLink { color: #001c0c; background: #00ff66; border-left-color: #00ff66; font-weight: 800; }
 .indexNav .activeIndexLink b { color: #13592e; }
 .attentionButton { min-height: 44px; padding: 8px; color: #050600; background: #d7ff41; border: 1px solid #fff; font: inherit; font-size: 11px; font-weight: 950; letter-spacing: .08em; cursor: pointer; }

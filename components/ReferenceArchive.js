@@ -6,19 +6,20 @@ import styles from "./ReferenceArchive.module.css";
 import { islandTopics, islandTrails, referenceRelations } from "@/lib/referenceIsland";
 import { cabinetTools, cabinetToolReference } from "@/lib/referenceThings";
 import ReferenceExperiment from "./ReferenceExperiment";
+import TarotReadingArchive from "./TarotReadingArchive";
 
 const ArchiveScene = dynamic(() => import("./ReferenceArchiveScene"), { ssr: false });
 const BooksScene = dynamic(() => import("./ReferenceBooksScene"), { ssr: false });
 const fold = value => `${value || ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const code = (item, index) => /^(CP-|E\d)/.test(item.id) ? item.id : String(index + 1).padStart(3, "0");
 
-export default function ReferenceArchive({ library }) {
+export default function ReferenceArchive({ library, initialMode = "3d" }) {
   const { items, groups, island } = library;
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("all");
   const [selectedId, setSelectedId] = useState("marcus-garcia-labirinto");
   const [inspection, setInspection] = useState(null), [focusTarget, setFocusTarget] = useState(null);
-  const [mode, setMode] = useState("3d");
+  const [mode, setMode] = useState(initialMode);
   const [paused, setPaused] = useState(false);
   const [toolNote, setToolNote] = useState(null), [resetToken, setResetToken] = useState(0), [originalMaterials, setOriginalMaterials] = useState(false);
   const [topic, setTopic] = useState(null), [objectId, setObjectId] = useState(null), [focusToken, setFocusToken] = useState(0);
@@ -36,7 +37,12 @@ export default function ReferenceArchive({ library }) {
   const bookItems = useMemo(() => selected && !selected.toolId && !filtered.includes(selected) ? [...filtered, selected] : filtered, [filtered, selected]);
   const relations = useMemo(() => selected && (!selected.toolId || selected.relatedIds?.length) ? referenceRelations(selected, items) : [], [selected, items]);
   function clearInspection() { setInspection(null); setFocusTarget(null); }
-  function switchMode(next) { if (selected?.toolId) clearInspection(); setMode(next); }
+  function switchMode(next) {
+    if (selected?.toolId) clearInspection(); setMode(next);
+    const url = new URL(window.location.href);
+    if (next === "tarot") url.searchParams.set("mode", "tarot"); else url.searchParams.delete("mode");
+    window.history.replaceState(window.history.state, "", url);
+  }
   function revealDetail() { requestAnimationFrame(() => { const detail = document.querySelector('[data-reference-detail]'); if (detail) { detail.scrollTop = 0; detail.scrollIntoView({ block: "start", behavior: "auto" }); } }); }
   function chooseItem(id) {
     const item = items.find(item => item.id === id); if (!item) return;
@@ -88,9 +94,10 @@ export default function ReferenceArchive({ library }) {
     </header>
 
     <div className={styles.toolbar}>
-      <label className={styles.search}><span aria-hidden="true">⌕</span><input aria-label="Buscar referências" placeholder="Buscar uma ideia, pessoa ou material" value={query} onChange={event => { clearInspection(); setQuery(event.target.value); }} />{query && <button onClick={() => { clearInspection(); setQuery(""); }} aria-label="Limpar busca">×</button>}</label>
-      <div className={styles.modeSwitch} aria-label="Visualização"><button aria-pressed={mode === "3d"} onClick={() => switchMode("3d")}>Ilha 3D</button><button aria-pressed={mode === "books"} onClick={() => switchMode("books")}>Livros 3D</button><button aria-pressed={mode === "list"} onClick={() => switchMode("list")}>Lista</button></div>
+      {mode !== "tarot" ? <label className={styles.search}><span aria-hidden="true">⌕</span><input aria-label="Buscar referências" placeholder="Buscar uma ideia, pessoa ou material" value={query} onChange={event => { clearInspection(); setQuery(event.target.value); }} />{query && <button onClick={() => { clearInspection(); setQuery(""); }} aria-label="Limpar busca">×</button>}</label> : <span className={styles.eyebrow}>INTERPRETAÇÕES / CARTAS EM 3D</span>}
+      <div className={styles.modeSwitch} aria-label="Visualização"><button aria-pressed={mode === "3d"} onClick={() => switchMode("3d")}>Ilha 3D</button><button aria-pressed={mode === "books"} onClick={() => switchMode("books")}>Livros 3D</button><button aria-pressed={mode === "list"} onClick={() => switchMode("list")}>Lista</button><button aria-pressed={mode === "tarot"} onClick={() => switchMode("tarot")}>Tarô</button></div>
     </div>
+    {mode === "tarot" ? <TarotReadingArchive /> : <>
     <div className={styles.filters} aria-label="Filtrar acervo">
       <button data-reference-group="all" aria-pressed={group === "all"} onClick={() => { clearInspection(); setGroup("all"); }}>Tudo <span>{items.length}</span></button>
       {groups.map(category => <button key={category.id} data-reference-group={category.id} aria-pressed={group === category.id} onClick={() => { clearInspection(); setGroup(category.id); }}>{category.label} <span>{category.count ?? items.filter(item => item.group === category.id).length}</span></button>)}
@@ -142,6 +149,7 @@ export default function ReferenceArchive({ library }) {
     {group !== "pessoas" && <section className={styles.cabinetTools} aria-label="As coisas e seus outros usos"><div><span>CENA 3 / AS COISAS</span><p>Ferramentas com a função ligeiramente fora do lugar.</p></div><div className={styles.cabinetToolButtons}>{cabinetTools.map(tool => <button key={tool.id} data-cabinet-tool={tool.id} aria-label={`${tool.label}: ${tool.strangeUse}`} onClick={() => activateTool(tool.id)}><strong>{tool.label}</strong><small>{tool.strangeUse}</small></button>)}</div>{toolNote && <p className={styles.toolNote} role="status"><strong>{toolNote.label}.</strong> Servia para {toolNote.ordinaryUse.charAt(0).toLowerCase() + toolNote.ordinaryUse.slice(1)} Agora: {toolNote.strangeUse}</p>}</section>}
     {mode !== "list" && filtered.length > 0 && <section className={styles.shelf} aria-label="Materiais do arquivo"><div className={styles.shelfHeading}><span>ESCOLHA UM FRAGMENTO</span><span>← DESLIZE PARA EXPLORAR →</span></div><div className={styles.shelfItems}>{filtered.map((item, index) => <button data-reference-id={item.id} key={item.id} aria-pressed={selected.id === item.id} onClick={() => chooseItem(item.id)}><span>{code(item, index)}<i>{item.status === "cited" ? "○" : "●"}</i></span><strong>{item.title}</strong><small>{item.author || item.kind}</small></button>)}</div></section>}
     <ReferenceExperiment items={items} ids={pair} onRemove={cross} />
-    <footer className={styles.footer}><p><span>●</span> Transparência de memória</p><p>Texto disponível ≠ obra inteira consultada. As fichas distinguem texto integral, recortes e citações. O repertório inspira a cena; as fontes ficam neste arquivo.</p></footer>
+    </>}
+    <footer className={styles.footer}><p><span>●</span> Transparência de memória</p><p>{mode === "tarot" ? "As leituras anteriores ficam disponíveis à memória do bot como interpretações da cena. Perguntas, cartas e textos permanecem preservados para consulta." : "Texto disponível ≠ obra inteira consultada. As fichas distinguem texto integral, recortes e citações. O repertório inspira a cena; as fontes ficam neste arquivo."}</p></footer>
   </main>;
 }

@@ -1,0 +1,156 @@
+{
+  "file": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-2-dos-2026-11-25T23-48-11-737Z/a-caixa-preta-intro-game-2-dos-1080p.mp4",
+  "route": "/intro-game-2",
+  "probe": false,
+  "durationSeconds": 338.3975,
+  "syncSeconds": 6.24,
+  "transitions": [
+    {
+      "index": 0,
+      "seconds": 0
+    },
+    {
+      "index": 1,
+      "seconds": 8.964199999809265
+    },
+    {
+      "index": 2,
+      "seconds": 22.169699999809264
+    },
+    {
+      "index": 3,
+      "seconds": 38.294
+    },
+    {
+      "index": 4,
+      "seconds": 51.77939999961853
+    },
+    {
+      "index": 5,
+      "seconds": 69.6605999994278
+    },
+    {
+      "index": 6,
+      "seconds": 78.117
+    },
+    {
+      "index": 7,
+      "seconds": 87.96519999980927
+    },
+    {
+      "index": 8,
+      "seconds": 99.8500999994278
+    },
+    {
+      "index": 9,
+      "seconds": 109.29489999961854
+    },
+    {
+      "index": 10,
+      "seconds": 120.5395999994278
+    },
+    {
+      "index": 11,
+      "seconds": 133.37669999980926
+    },
+    {
+      "index": 12,
+      "seconds": 142.70730000019074
+    },
+    {
+      "index": 13,
+      "seconds": 156.0195
+    },
+    {
+      "index": 14,
+      "seconds": 168.86369999980926
+    },
+    {
+      "index": 15,
+      "seconds": 177.74880000019073
+    },
+    {
+      "index": 16,
+      "seconds": 183.51739999961853
+    },
+    {
+      "index": 17,
+      "seconds": 198.76980000019074
+    },
+    {
+      "index": 18,
+      "seconds": 216.4185
+    },
+    {
+      "index": 19,
+      "seconds": 226.42619999980926
+    },
+    {
+      "index": 20,
+      "seconds": 236.15409999942779
+    },
+    {
+      "index": 21,
+      "seconds": 256.5776999998093
+    },
+    {
+      "index": 22,
+      "seconds": 262.54219999980927
+    },
+    {
+      "index": 23,
+      "seconds": 273.54589999961854
+    },
+    {
+      "index": 24,
+      "seconds": 284.31039999961854
+    },
+    {
+      "index": 25,
+      "seconds": 292.67519999980925
+    },
+    {
+      "index": 26,
+      "seconds": 300.2003999996185
+    },
+    {
+      "index": 27,
+      "seconds": 310.48880000019074
+    },
+    {
+      "index": 28,
+      "seconds": 318.41580000019076
+    }
+  ],
+  "sha256": "511a641ad56de78baef1e8d568034b12c75d6933850a6401d981ece662b85dca",
+  "media": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "25/1"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "48000",
+        "channels": 2,
+        "r_frame_rate": "0/0"
+      },
+      {
+        "codec_name": "bin_data",
+        "codec_type": "data",
+        "r_frame_rate": "0/0"
+      }
+    ],
+    "format": {
+      "duration": "338.400000",
+      "size": "42597408"
+    }
+  }
+}

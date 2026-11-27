@@ -1,0 +1,18 @@
+{
+  "fullDecode": true,
+  "resolution": [
+    1920,
+    1080
+  ],
+  "frameRate": 25,
+  "audio": "AAC stereo 48 kHz",
+  "chapters": 7,
+  "scenes": 17,
+  "attentionCalls": 2,
+  "attentionSpacingSeconds": 1,
+  "maxVolumeDb": -7.5,
+  "finalFrameBlack": true,
+  "visualFramesReviewed": 16,
+  "videoAndAudioPreservedDuringChapterCorrection": true,
+  "sha256": "41989b776c1c1bd896465abe489cc77a75c4cea621023f5c43598eba12e5696e"
+}

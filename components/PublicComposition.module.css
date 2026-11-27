@@ -1,4 +1,10 @@
 .module { overflow: hidden; container-type: size; }
+.editable { outline: 1px dashed #54c879; z-index: 1; }
+.moveHandle,.resizeHandle { position: absolute; z-index: 20; border: 1px solid #54c879; border-radius: 3px; background: #06160c; color: #9fffb9; padding: 3px 6px; font: 11px/1.2 "Courier New", monospace; touch-action: none; user-select: none; }
+.moveHandle { top: 0; left: 0; cursor: grab; }
+.moveHandle:active { cursor: grabbing; }
+.resizeHandle { right: 0; bottom: 0; width: 28px; height: 28px; padding: 0; cursor: nwse-resize; font-size: 20px; }
+.moveHandle:hover,.resizeHandle:hover,.moveHandle:focus-visible,.resizeHandle:focus-visible { outline: 2px solid #9fffb9; outline-offset: -2px; background: #124a28; }
 .module > [class*="quadrantCanvas"] { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; display: block !important; transform: none !important; }
 .editor { border: 1px solid #267642; padding: 16px; margin: 16px 0; color: #b9e8ca; }
 .editor summary { cursor: pointer; font-size: 18px; color: #00ff66; }

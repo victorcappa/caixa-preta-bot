@@ -1,0 +1,93 @@
+{
+  "file": "/Users/VictorCappa/Dev/Caixa Preta/caixa-preta-bot/artifacts/intro-game-5-revisao-04/video-03-demo-tea-for-two/a-caixa-preta-intro-game-5-demo-dos-1080p.mp4",
+  "route": "/intro-game-5/demo",
+  "probe": false,
+  "durationSeconds": 26.247800000190736,
+  "syncSeconds": 0.36,
+  "leadSeconds": 0,
+  "transitions": [
+    {
+      "index": 0,
+      "seconds": 0
+    },
+    {
+      "index": 1,
+      "seconds": 10.161
+    }
+  ],
+  "endPhases": [],
+  "outroPhases": [
+    {
+      "phase": "text",
+      "seconds": 10.161
+    },
+    {
+      "phase": "waiting",
+      "seconds": 20.00870000076294
+    },
+    {
+      "phase": "fading",
+      "seconds": 25.009400000572203
+    },
+    {
+      "phase": "done",
+      "seconds": 26.207800000190733
+    }
+  ],
+  "terminalPhases": [],
+  "sha256": "72bf1de1c18d20876ddaea918dd407d647017f5b8a59437bfbfb3e205dddb73d",
+  "media": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "yuv420p",
+        "r_frame_rate": "25/1"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "48000",
+        "channels": 2,
+        "r_frame_rate": "0/0"
+      },
+      {
+        "codec_name": "bin_data",
+        "codec_type": "data",
+        "r_frame_rate": "0/0"
+      }
+    ],
+    "chapters": [
+      {
+        "id": 0,
+        "time_base": "1/48000",
+        "start": 0,
+        "start_time": "0.000000",
+        "end": 487728,
+        "end_time": "10.161000",
+        "tags": {
+          "title": "DEMO VERSION"
+        }
+      },
+      {
+        "id": 1,
+        "time_base": "1/48000",
+        "start": 487728,
+        "start_time": "10.161000",
+        "end": 1259904,
+        "end_time": "26.248000",
+        "tags": {
+          "title": "TEA FOR TWO / AUDIO LOOP"
+        }
+      }
+    ],
+    "format": {
+      "duration": "26.248000",
+      "size": "2440870"
+    }
+  }
+}

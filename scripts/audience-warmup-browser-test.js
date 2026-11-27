@@ -72,7 +72,9 @@ async function bootToWarmup(request, { choiceId = "start", waitForMinigame = fal
   const choice = AUDIENCE_WARMUP_START_CHOICES.find((candidate) => candidate.id === choiceId);
   assert(choice);
   await post(request, "agreements-start-choice", { choiceId });
-  await waitFor(request, (state) => state.publicMessage?.content === choice.comment, `comentário de ${choice.label}`);
+  const commented = await waitFor(request, (state) => choice.comments.includes(state.publicMessage?.content), `comentário de ${choice.label}`);
+  const choiceComment = commented.publicMessage.content;
+  assert.equal(commented.audienceWarmup.startChoice.comment, choiceComment);
   const ready = await waitFor(
     request,
     (state) => state.audienceWarmup.phase === "questions" && ["WAITING_FOR_AUDIENCE", "WARMING_AUDIENCE"].includes(state.sceneZero.unlock.status),
@@ -96,7 +98,7 @@ async function bootToWarmup(request, { choiceId = "start", waitForMinigame = fal
   );
   assert.deepEqual(agreementIndexes, [...agreementIndexes].sort((left, right) => left - right), "os combinados devem preservar a ordem autoral");
   assert(agreementIndexes.at(-1) < requiredPromptIndex, "os combinados devem terminar antes da ação de mortos");
-  assert(openingMessages.indexOf(choice.comment) < requiredPromptIndex, "o comentário sarcástico deve anteceder a ação de mortos");
+  assert(openingMessages.indexOf(choiceComment) < requiredPromptIndex, "o comentário sarcástico deve anteceder a ação de mortos");
   if (!waitForMinigame) return ready;
   await post(request, "questions-complete");
   return waitFor(request, (state) => state.audienceWarmup.minigame.status === "ready_for_draw", "briefing completo", 40000);
@@ -330,7 +332,7 @@ try {
   await display.getByText(AUDIENCE_WARMUP_QUESTIONS_RESULT_COMMENT, { exact: true }).waitFor();
   state = await waitFor(context.request, (candidate) => candidate.audienceWarmup.minigame.status === "ready_for_draw", "briefing depois das perguntas", 40000);
   const briefing = state.audienceWarmup.history.map((entry) => entry.text);
-  assert.deepEqual(briefing.slice(-5), [AUDIENCE_WARMUP_QUESTIONS_RESULT_COMMENT, "PERGUNTAS CONCLUÍDAS. AGORA, UM TESTE.", "ESCOLHA A PESSOA AO SEU LADO E FORME UMA DUPLA.", "UM JOGO SERÁ SORTEADO.", "SIGAM AS INSTRUÇÕES."]);
+  assert.deepEqual(briefing.slice(-4), [AUDIENCE_WARMUP_QUESTIONS_RESULT_COMMENT, "PERGUNTAS CONCLUÍDAS. AGORA, UM TESTE.", "ESCOLHA A PESSOA AO SEU LADO E FORME UMA DUPLA.", "UM JOGO SERÁ SORTEADO."]);
   assert.equal(briefing.some((line) => /NÃO COMPLIQUEM/.test(line)), false);
   await post(context.request, "set-manual-mode", { manualMode: true });
   await waitFor(context.request, (candidate) => candidate.audienceWarmup.manualMode === true, "modo manual antes do sorteio");
@@ -348,7 +350,7 @@ try {
   await post(context.request, "minigame-select", { gameId: "tapao" });
   await display.getByText("JOGO SELECIONADO", { exact: true }).waitFor();
   state = await waitFor(context.request, (candidate) => candidate.audienceWarmup.minigame.status === "ready", "regras do TAPÃO", 35000);
-  assert.equal(state.publicMessage.content, "UM TURNO: 10 SEGUNDOS.");
+  assert.equal(state.publicMessage.content, "10 SEGUNDOS.");
   await sceneOperator.waitForFunction(() => document.querySelector('[aria-label="Minigame em dupla"] p')?.textContent?.startsWith("ESTADO: READY ·"));
   await sceneOperator.keyboard.press("ArrowRight");
   await display.getByLabel("Minigame do aquecimento").waitFor();
@@ -373,13 +375,15 @@ try {
   await display.getByRole("progressbar", { name: "DESBLOQUEIO DO ESPETÁCULO: 99%" }).waitFor();
   await display.screenshot({ path: "/private/tmp/caixa-preta-warmup-99.png" });
 
-  // PISCADA: turno único de 20s, pausa, +5 e encerramento antecipado.
+  // PISCADA: duração escolhida anunciada, pausa, +5 e encerramento antecipado.
   await bootToWarmup(context.request, { choiceId: "game-over", waitForMinigame: true });
-  await selectAndPrepare(context.request, "piscada");
+  await post(context.request, "minigame-set-duration", { gameId: "piscada", seconds: 25 });
+  state = await selectAndPrepare(context.request, "piscada");
+  assert.equal((await snapshot(context.request)).publicMessage.content, "25 SEGUNDOS.");
   await post(context.request, "minigame-start");
   state = await waitFor(context.request, (candidate) => candidate.audienceWarmup.minigame.status === "running", "PISCADA em curso");
   assert.equal(state.audienceWarmup.minigame.round, 1);
-  assert.equal(state.audienceWarmup.minigame.timer.durationSeconds, 20);
+  assert.equal(state.audienceWarmup.minigame.timer.durationSeconds, 25);
   await new Promise((resolve) => setTimeout(resolve, 2500));
   state = await snapshot(context.request);
   assert.equal(state.audienceWarmup.minigame.status, "running", "reação não pode antecipar o fim do cronômetro");
@@ -397,13 +401,15 @@ try {
   state = await waitFor(context.request, (candidate) => candidate.audienceWarmup.phase === "complete", "fim do aquecimento depois da PISCADA", 20000);
   assert(state.audienceWarmup.history.some((entry) => entry.text === AUDIENCE_WARMUP_MINIGAME_RESULT_COMMENTS.piscada));
 
-  // SERINHO: turno único de 20s, reinício, -5 e encerramento.
+  // SERINHO: duração escolhida anunciada, reinício, -5 e encerramento.
   await bootToWarmup(context.request, { waitForMinigame: true });
+  await post(context.request, "minigame-set-duration", { gameId: "serinho", seconds: 15 });
   await selectAndPrepare(context.request, "serinho");
+  assert.equal((await snapshot(context.request)).publicMessage.content, "15 SEGUNDOS.");
   await post(context.request, "minigame-start");
   state = await waitFor(context.request, (candidate) => candidate.audienceWarmup.minigame.status === "running", "SERINHO em curso");
   assert.equal(state.audienceWarmup.minigame.round, 1);
-  assert.equal(state.audienceWarmup.minigame.timer.durationSeconds, 20);
+  assert.equal(state.audienceWarmup.minigame.timer.durationSeconds, 15);
   await post(context.request, "minigame-restart");
   state = await snapshot(context.request);
   assert.equal(state.audienceWarmup.minigame.status, "ready");

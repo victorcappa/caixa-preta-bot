@@ -1,36 +1,21 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { createInitialSceneZeroState } from "../lib/scene-zero/state.js";
+import { startGame, publicGameSnapshot } from "../lib/host/GameDirector.js";
 
 const BASE_URL = process.env.CAIXA_PRETA_URL || "http://localhost:3000";
 const TEST_MESSAGE = "rápido, vocês têm dez segundos pra decidir. olhem com atenção e escolham juntos.";
 
-async function post(request, path, data) {
-  const response = await request.post(`${BASE_URL}${path}`, { data });
-  const body = await response.json();
-  assert.equal(response.ok(), true, `${path}: ${body.error || "request failed"}`);
-  return body;
-}
-
-async function prepareUnlockedProjection(request) {
-  await post(request, "/api/audience-warmup", { action: "unlock-boot" });
-
-  for (let index = 0; index < 12; index += 1) {
-    const snapshot = await (await request.get(`${BASE_URL}/api/state`)).json();
-    if (snapshot.sceneZero.unlock.status !== "BOOTING") break;
-    await post(request, "/api/audience-warmup", { action: "unlock-advance-boot" });
-  }
-
-  await post(request, "/api/audience-warmup", { action: "unlock-start-warmup" });
-
-  const startedAt = Date.now();
-  while (Date.now() - startedAt < 15000) {
-    const snapshot = await (await request.get(`${BASE_URL}/api/state`)).json();
-    if (snapshot.sceneZero.unlock.status === "WARMING_AUDIENCE") return;
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-
-  throw new Error("projection did not reach WARMING_AUDIENCE");
-}
+// Layout has no dependency on the interactive BIOS/warmup protocol. Use its
+// public state contract and the actual game builder, while serving real media.
+const sceneZero = createInitialSceneZeroState();
+sceneZero.unlock = { ...sceneZero.unlock, status: "WARMING_AUDIENCE", bootComplete: true, bootProgress: 100, progress: 20 };
+const game = startGame({}, { requestedGame: "verdade-ou-bolo", source: "operator" }).gameState;
+let fixture = {
+  revision: 1, sceneZero, game: publicGameSnapshot(game), conversation: [], publicMessage: null,
+  audienceWarmup: { manualMode: true, phase: "complete" },
+  performance: { activities: [], events: [] }, projection: { windows: [] }
+};
 
 async function readLayout(page) {
   const message = page.getByLabel("Fala atual da Caixa Preta").locator("p").filter({ hasText: "rápido" });
@@ -90,14 +75,29 @@ const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext();
 
 try {
-  await post(context.request, "/api/operator", { command: "/reset" });
-  await prepareUnlockedProjection(context.request);
-  await post(context.request, "/api/audience-warmup", { action: "send", text: TEST_MESSAGE });
-  await post(context.request, "/api/operator", { command: "/game verdade-ou-bolo" });
-
+  await context.addInitScript(() => {
+    window.__layoutTestPorts = [];
+    window.SharedWorker = class {
+      constructor() {
+        this.port = { postMessage() {}, start() {}, close() {} };
+        window.__layoutTestPorts.push(this.port);
+      }
+    };
+  });
+  await context.route("**/api/**", async route => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname === "/api/game-assets") return route.continue();
+    await route.fulfill({ json: pathname === "/api/state" ? fixture : {} });
+  });
   const wide = await context.newPage();
   await wide.setViewportSize({ width: 1920, height: 1080 });
   await wide.goto(BASE_URL, { waitUntil: "domcontentloaded" });
+  await wide.waitForFunction(() => window.__layoutTestPorts.some(port => typeof port.onmessage === "function"));
+  const message = { id: "layout-message", role: "assistant", source: "operator", content: TEST_MESSAGE };
+  fixture = { ...fixture, revision: 2, conversation: [message], publicMessage: message };
+  await wide.evaluate(next => {
+    for (const port of window.__layoutTestPorts) port.onmessage?.({ data: { type: "payload", payload: { event: { type: "message" }, state: next } } });
+  }, fixture);
   const earlyCharacterX = await firstCharacterX(wide, 8);
   const laterCharacterX = await firstCharacterX(wide, 40);
   const wideLayout = await readLayout(wide);
@@ -129,6 +129,5 @@ try {
     compact: { stageHeight: compactLayout.stage.height, fontSize: compactLayout.fontSize }
   });
 } finally {
-  await context.request.post(`${BASE_URL}/api/operator`, { data: { command: "/reset" } }).catch(() => {});
   await browser.close();
 }

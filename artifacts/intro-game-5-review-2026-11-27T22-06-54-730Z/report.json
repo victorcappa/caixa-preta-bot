@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "routes": [
+    "/intro-game-5",
+    "/intro-game-5/acromatopsia",
+    "/intro-game-5/demo"
+  ],
+  "checks": [
+    "A VOZ PERMANECE first without boot/splash, enlarged 2 x 2 typed cards in desktop and short windows, pause, large level number, centered START/pilot bracket, no Edison playback",
+    "independent level 02, original 3D eye icon, no prelude or splash, START to black",
+    "demo with levels 03/04 locked; no Tea for Two music; five-second text hold, fade, centered cursor, typed continua, ten-second blinking hold"
+  ],
+  "errors": [],
+  "writes": [],
+  "failures": []
+}

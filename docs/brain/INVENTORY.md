@@ -37,18 +37,25 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `npm run references:assets` -> `node scripts/prepare-reference-island-assets.cjs`
 - `npm run memory:live` -> `node --no-warnings --env-file-if-exists=.env.local scripts/show-memory-live.js --live`
 - `npm run test:live-training` -> `node --no-warnings scripts/live-training-test.js`
+- `npm run test:training:web-search` -> `node --no-warnings scripts/training-web-search-test.js`
 - `npm run test:live-training:browser` -> `node --no-warnings scripts/live-training-browser-test.js`
+- `npm run test:live-training:audio` -> `node --no-warnings scripts/live-training-audio-browser-test.js`
 - `npm run test:modelo-3d` -> `node scripts/model-3d-test.cjs`
 - `npm run test:modelo-3d:local` -> `node scripts/model-3d-local-smoke.cjs`
 - `npm run test:modelo-3d:browser` -> `node scripts/model-3d-browser-test.cjs`
 - `npm run test:operator-preferences` -> `node --no-warnings scripts/operator-preferences-test.js`
 - `npm run test:operator-preferences:browser` -> `node --no-warnings scripts/operator-preferences-browser-test.js`
+- `npm run test:tarot:final` -> `node --no-warnings scripts/tarot-final-test.js`
+- `npm run test:tarot:final:browser` -> `node --no-warnings scripts/tarot-final-browser-test.js`
 - `npm run test:tarot` -> `node --no-warnings scripts/tarot-test.js`
+- `npm run test:tarot:memory` -> `node --no-warnings scripts/tarot-reading-memory-test.js`
+- `npm run test:tarot:memory:browser` -> `node --no-warnings scripts/tarot-reading-memory-browser-test.js`
 - `npm run test:tarot:references` -> `node --no-warnings scripts/tarot-references-test.js`
 - `npm run test:tarot:references:browser` -> `node --no-warnings scripts/tarot-references-browser-test.js`
 - `npm run test:tarot:references:live` -> `node --no-warnings --env-file-if-exists=.env.local scripts/tarot-references-browser-test.js --live`
 - `npm run test:tarot:experience` -> `node --no-warnings scripts/tarot-experience-test.js`
 - `npm run test:tarot:recovery:browser` -> `node --no-warnings scripts/tarot-analysis-recovery-browser-test.js`
+- `npm run test:tarot:restart:browser` -> `node --no-warnings scripts/tarot-server-restart-browser-test.js`
 - `npm run test:tarot:catalog` -> `node --no-warnings scripts/tarot-catalog-test.js`
 - `npm run test:tarot:vision` -> `node --no-warnings scripts/tarot-vision-test.js`
 - `npm run test:tarot:browser` -> `node --no-warnings scripts/tarot-browser-test.js`
@@ -81,6 +88,10 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `npm run test:public-realtime:browser` -> `node --no-warnings scripts/public-realtime-browser-test.js`
 - `npm run test:public-realtime:multiwindow` -> `node --no-warnings scripts/public-realtime-multiwindow-browser-test.js`
 - `npm run test:scene-zero` -> `node --no-warnings scripts/scene-zero-test.js`
+- `npm run test:scene-zero:navigation` -> `node --no-warnings scripts/scene-zero-navigation-test.js`
+- `npm run test:scene-zero:navigation:browser` -> `node --no-warnings scripts/scene-zero-navigation-browser-test.js`
+- `npm run test:scene-zero:hangman:flow` -> `node --no-warnings scripts/scene-zero-hangman-flow-browser-test.js`
+- `npm run test:scene-zero:hangman-reveal` -> `node --no-warnings scripts/scene-zero-hangman-reveal-test.js`
 - `npm run test:scene-zero:suitcases:browser` -> `node --no-warnings scripts/scene-zero-suitcases-browser-test.js`
 - `npm run test:scene-zero:suitcase-sounds:browser` -> `node --no-warnings scripts/scene-zero-suitcase-sounds-browser-test.js`
 - `npm run test:scene-one-sampler` -> `node --no-warnings scripts/scene-one-sampler-browser-test.js`
@@ -93,11 +104,14 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `npm run test:controller-audio:browser` -> `node --no-warnings scripts/controller-audio-output-browser-test.js`
 - `npm run test:sound-control:browser` -> `node --no-warnings scripts/sound-control-browser-test.js`
 - `npm run test:audience-warmup` -> `node --no-warnings scripts/audience-warmup-test.js`
+- `npm run test:scene-zero:opening-flow` -> `node --no-warnings scripts/scene-zero-opening-flow-test.js`
 - `npm run test:audience-warmup:transition` -> `node --no-warnings scripts/audience-warmup-transition-test.js`
 - `npm run test:audience-warmup:current-affairs` -> `node --no-warnings scripts/audience-warmup-current-affairs-test.js`
 - `npm run warmup:current-affairs` -> `node --no-warnings --env-file-if-exists=.env.local scripts/audience-warmup-current-affairs-refresh.js`
 - `npm run test:audience-sound-check:browser` -> `node --no-warnings scripts/audience-sound-check-browser-test.js`
 - `npm run test:audience-microphone` -> `node --no-warnings scripts/audience-microphone-meter-test.js`
+- `npm run test:controller-microphone` -> `node --no-warnings scripts/controller-microphone-test.js && node --no-warnings scripts/sound-check-recovery-test.js`
+- `npm run test:controller-microphone:browser` -> `node --no-warnings scripts/controller-microphone-recovery-browser-test.js`
 - `npm run test:audience-microphone:background` -> `node --no-warnings scripts/audience-microphone-background-browser-test.js`
 - `npm run test:audience-warmup:agreements:browser` -> `node --no-warnings scripts/audience-warmup-agreements-browser-test.js`
 - `npm run test:audience-warmup:browser` -> `node --no-warnings scripts/audience-warmup-browser-test.js`
@@ -123,6 +137,14 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `/forca-g-shaders-controller` -> `app/forca-g-shaders-controller/page.js`
 - `/forca-g-shaders` -> `app/forca-g-shaders/page.js`
 - `/glitch-controller` -> `app/glitch-controller/page.js`
+- `/intro-game-2` -> `app/intro-game-2/page.js`
+- `/intro-game-3` -> `app/intro-game-3/page.js`
+- `/intro-game-4` -> `app/intro-game-4/page.js`
+- `/intro-game-5/acromatopsia` -> `app/intro-game-5/acromatopsia/page.js`
+- `/intro-game-5/demo` -> `app/intro-game-5/demo/page.js`
+- `/intro-game-5` -> `app/intro-game-5/page.js`
+- `/intro-game` -> `app/intro-game/page.js`
+- `/lava-lamps` -> `app/lava-lamps/page.js`
 - `/modelo-3d` -> `app/modelo-3d/page.js`
 - `/operator` -> `app/operator/page.js`
 - `/` -> `app/page.js`
@@ -136,6 +158,8 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `/referencias` -> `app/referencias/page.js`
 - `/reliability-test/public-error` -> `app/reliability-test/public-error/page.js`
 - `/sound-control` -> `app/sound-control/page.js`
+- `/taro-final/controle` -> `app/taro-final/controle/page.js`
+- `/taro-final` -> `app/taro-final/page.js`
 - `/tea-for-two-controller` -> `app/tea-for-two-controller/page.js`
 - `/tea-for-two` -> `app/tea-for-two/page.js`
 - `/tecnologia-floresta-controller` -> `app/tecnologia-floresta-controller/page.js`
@@ -195,6 +219,8 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `GET /api/tarot/faces/[id]` -> `app/api/tarot/faces/[id]/route.js`
 - `GET, POST /api/tarot/faces` -> `app/api/tarot/faces/route.js`
 - `GET /api/tarot/faces/source` -> `app/api/tarot/faces/source/route.js`
+- `GET /api/tarot/readings/image/[file]` -> `app/api/tarot/readings/image/[file]/route.js`
+- `GET /api/tarot/readings` -> `app/api/tarot/readings/route.js`
 - `GET /api/tarot/reference/[id]` -> `app/api/tarot/reference/[id]/route.js`
 - `GET, POST /api/tarot/references` -> `app/api/tarot/references/route.js`
 - `GET, POST /api/tarot` -> `app/api/tarot/route.js`
@@ -212,6 +238,7 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `components/ControllerAudioOutput.js`
 - `components/ControllerBlackoutBar.js`
 - `components/ControllerGlobalVolume.js`
+- `components/ControllerMicrophone.js`
 - `components/ControllerSurface.js`
 - `components/DisplayBlackout.js`
 - `components/EditableCueController.js`
@@ -221,6 +248,12 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `components/ForcaGShadersController.js`
 - `components/GlitchOverlay.js`
 - `components/InstagramBrowserPanel.js`
+- `components/IntroGame.js`
+- `components/IntroGameDos3D.js`
+- `components/IntroGameDosArt.js`
+- `components/IntroGameDosPortrait.js`
+- `components/LavaLamps.js`
+- `components/LavaLampsScene.js`
 - `components/LiveTraining.js`
 - `components/LiveTrainingController.js`
 - `components/Model3DController.js`
@@ -247,6 +280,7 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `components/PublicErrorProbe.js`
 - `components/PublicGlitchLayer.js`
 - `components/PublicModule.js`
+- `components/PublicModuleLayoutHandles.js`
 - `components/PublicOperatorControls.js`
 - `components/PublicOperatorLayout.js`
 - `components/PublicOperatorPanel.js`
@@ -255,6 +289,7 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `components/ReferenceArchiveScene.js`
 - `components/ReferenceBooksScene.js`
 - `components/ReferenceExperiment.js`
+- `components/ResearchSources.js`
 - `components/RobotSoundControls.js`
 - `components/SceneAudioEffectsControls.js`
 - `components/SceneNotes.js`
@@ -266,11 +301,14 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `components/tarot/TarotCatalogEditor.js`
 - `components/tarot/TarotControls.js`
 - `components/tarot/TarotEffects.js`
+- `components/tarot/TarotFinalControls.js`
 - `components/tarot/TarotHallucinationControls.js`
 - `components/tarot/TarotMatrix.js`
 - `components/tarot/TarotReferenceControls.js`
 - `components/tarot/TarotTraining.js`
 - `components/tarot/useTarotCamera.js`
+- `components/TarotReadingArchive.js`
+- `components/TarotReadingScene.js`
 - `components/Terminal.js`
 - `components/TrainingConsole.js`
 - `components/useCountdownSound.js`
@@ -310,13 +348,17 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 > Names only. Values are intentionally never collected.
 
 - `BASE_URL`
+- `CAIXA_PRETA_AUDIO_BROWSER`
+- `CAIXA_PRETA_AUDIT_EXCLUDE_PATHS`
 - `CAIXA_PRETA_AUDIT_OUTPUT`
+- `CAIXA_PRETA_AUDIT_PORT`
 - `CAIXA_PRETA_BACKGROUND_MIC`
 - `CAIXA_PRETA_BLENDER_BIN`
 - `CAIXA_PRETA_FFMPEG_BIN`
 - `CAIXA_PRETA_FFPROBE_BIN`
 - `CAIXA_PRETA_IMAGINAR_ROOT`
 - `CAIXA_PRETA_INTERNET_VOICE`
+- `CAIXA_PRETA_MIC_BROWSER`
 - `CAIXA_PRETA_MODEL_3D_DIR`
 - `CAIXA_PRETA_MODEL_3D_RENDERER`
 - `CAIXA_PRETA_NEXT_DIST_DIR`
@@ -336,6 +378,8 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `CAIXA_PRETA_SHOW_RUNTIME_DIR`
 - `CAIXA_PRETA_TAROT_AUDIT_ROOT`
 - `CAIXA_PRETA_TAROT_FACE_DIR`
+- `CAIXA_PRETA_TAROT_FINAL_MOCK`
+- `CAIXA_PRETA_TAROT_FINAL_MOCK_DELAY_MS`
 - `CAIXA_PRETA_TAROT_MOCK`
 - `CAIXA_PRETA_TAROT_OUTPUT`
 - `CAIXA_PRETA_TAROT_TEST_URL`
@@ -345,10 +389,16 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `CLOUD_TEST_CONVERSIONS`
 - `CLOUD_TEST_FAILURE`
 - `CLOUD_TEST_REAL_CONVERTER`
+- `HANGMAN_AUDIT_CASES`
+- `HANGMAN_AUDIT_LABEL`
+- `HANGMAN_EXPECT_PROGRESS`
 - `INSTAGRAM_COMMENT_TYPE_DELAY_MS`
 - `INSTAGRAM_EMBEDDED`
 - `INSTAGRAM_ENABLED`
 - `INTERNET_VOICE_SCENARIO`
+- `INTRO_GAME_BASE_URL`
+- `INTRO_GAME_EXPORT_DIR`
+- `INTRO_GAME_PATH`
 - `MODEL3D_FIXTURE_CANCEL_FAIL`
 - `MODEL3D_FIXTURE_RENDER_FAIL`
 - `MODEL3D_FIXTURE_STARTUP_DENIED`
@@ -392,20 +442,33 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `scripts/audience-warmup-current-affairs-test.js`
 - `scripts/audience-warmup-test.js`
 - `scripts/audience-warmup-transition-test.js`
+- `scripts/baralho-morbido-browser-test.js`
 - `scripts/baralho-morbido-test.js`
 - `scripts/collective-memory-test.js`
 - `scripts/controller-audio-output-browser-test.js`
+- `scripts/controller-global-volume-browser-test.js`
+- `scripts/controller-microphone-recovery-browser-test.js`
+- `scripts/controller-microphone-test.js`
 - `scripts/controller-settings-test.js`
+- `scripts/editable-scenes-browser-test.js`
 - `scripts/forca-g-sampler-browser-test.js`
 - `scripts/forca-g-sampler-test.js`
 - `scripts/game-director-test.js`
 - `scripts/instagram-controller-test.js`
 - `scripts/internet-voice-test.js`
+- `scripts/intro-game-3-browser-test.js`
+- `scripts/intro-game-4-browser-test.js`
+- `scripts/intro-game-5-browser-test.js`
+- `scripts/intro-game-audio-continuity-browser-test.js`
+- `scripts/intro-game-browser-test.js`
+- `scripts/lava-lamps-browser-test.js`
+- `scripts/live-training-audio-browser-test.js`
 - `scripts/live-training-browser-test.js`
 - `scripts/live-training-test.js`
 - `scripts/live-training-typing-browser-test.js`
 - `scripts/live-training-typing-test.js`
 - `scripts/manual-sound-check-browser-test.js`
+- `scripts/operator-parameter-errors-browser-test.js`
 - `scripts/operator-preferences-browser-test.js`
 - `scripts/operator-preferences-test.js`
 - `scripts/operator-public-browser-test.js`
@@ -441,30 +504,45 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `scripts/scene-one-sampler-browser-test.js`
 - `scripts/scene-two-d-audio-effects-browser-test.js`
 - `scripts/scene-zero-balloon-start-test.js`
+- `scripts/scene-zero-hangman-flow-browser-test.js`
+- `scripts/scene-zero-hangman-reveal-test.js`
+- `scripts/scene-zero-hangman-theme-test.js`
 - `scripts/scene-zero-lighting-test.js`
+- `scripts/scene-zero-navigation-browser-test.js`
+- `scripts/scene-zero-navigation-test.js`
+- `scripts/scene-zero-opening-flow-test.js`
 - `scripts/scene-zero-suitcase-regression-browser-test.js`
 - `scripts/scene-zero-suitcase-sounds-browser-test.js`
 - `scripts/scene-zero-suitcases-browser-test.js`
 - `scripts/scene-zero-test.js`
 - `scripts/scene-zero-timer-shortcuts-browser-test.js`
 - `scripts/show-reliability-test.js`
+- `scripts/sound-check-recovery-test.js`
 - `scripts/sound-control-browser-test.js`
 - `scripts/suitcase-director-test.js`
 - `scripts/tarot-analysis-recovery-browser-test.js`
 - `scripts/tarot-browser-test.js`
+- `scripts/tarot-camera-permission-browser-test.js`
 - `scripts/tarot-card-effects-browser-test.js`
 - `scripts/tarot-catalog-test.js`
 - `scripts/tarot-experience-test.js`
+- `scripts/tarot-final-browser-test.js`
+- `scripts/tarot-final-test.js`
 - `scripts/tarot-hallucination-browser-test.js`
 - `scripts/tarot-hallucination-controls-browser-test.js`
 - `scripts/tarot-hallucination-test.js`
+- `scripts/tarot-reading-memory-browser-test.js`
+- `scripts/tarot-reading-memory-test.js`
 - `scripts/tarot-references-browser-test.js`
 - `scripts/tarot-references-test.js`
+- `scripts/tarot-server-restart-browser-test.js`
 - `scripts/tarot-test.js`
 - `scripts/tarot-typing-browser-test.js`
 - `scripts/tarot-typing-test.js`
 - `scripts/tarot-vision-test.js`
 - `scripts/timed-game-start-browser-test.js`
+- `scripts/timer-start-cue-test.js`
+- `scripts/training-web-search-test.js`
 - `scripts/verdade-ou-bolo-layout-browser-test.js`
 - `scripts/videomapping-browser-test.js`
 

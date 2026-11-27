@@ -29,10 +29,17 @@ try {
 const post=async(path,body)=>{const r=await fetch(base+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});const value=await r.json();assert(r.ok,JSON.stringify(value));return value;};
 browser=await chromium.launch({headless:true});
 const context=await browser.newContext({viewport:{width:1920,height:1080}});
+// Layout fixtures intercept page requests. Worker-owned state would bypass
+// those fixtures; worker transport is covered by the dedicated realtime suites.
+await context.addInitScript(() => Object.defineProperty(window, 'SharedWorker', { value: undefined, configurable: true }));
 const errors=[];
 context.on('page',page=>page.on('pageerror',e=>errors.push(e.message)));
 context.setDefaultTimeout(15000);
 const checks=[];
+ const poll=async(run,label)=>{const deadline=Date.now()+15000;while(Date.now()<deadline){if(await run())return;await new Promise(resolve=>setTimeout(resolve,65));}throw Error(`Timeout: ${label}`);};
+ const sameRect=(a,b)=>a&&b&&['x','y','width','height'].every(key=>Math.abs(a[key]-b[key])<.12);
+ const composition=async()=>(await (await fetch(base+'/api/state')).json()).operatorPublic.composition;
+ const moduleRect=(page,id)=>page.locator(`[data-public-module="${id}"]`).evaluate(element=>{const canvas=element.closest('main[data-response-id]').getBoundingClientRect(),r=element.getBoundingClientRect();return{x:(r.x-canvas.x)*100/canvas.width,y:(r.y-canvas.y)*100/canvas.height,width:r.width*100/canvas.width,height:r.height*100/canvas.height};});
  const state=await (await fetch(base+'/api/state')).json();
  const sessionId=state.reliability.sessionId;
  await post('/api/operator-public',{action:'patch',visible:false,composition:{modules:Object.fromEntries(Object.keys(state.operatorPublic.composition.modules).map(id=>[id,null]))}});
@@ -41,21 +48,96 @@ const checks=[];
  const tarot=await context.newPage();
  let fixtureText='Uma figura atravessa o limite.\n\nO passo transforma a dúvida em movimento.\n\nQuem escolhe a direção?';
  // Synthetic narrative only: no live model or camera request is required for layout QA.
- await tarot.route('**/api/events?*',route=>route.abort());
- await tarot.route('**/api/state*',async route=>{
-  const response=await route.fetch();const state=await response.json();
-  if(state.tarot)state.tarot.response={id:'layout-fixture',text:fixtureText,status:'complete',origin:'catalog',presentedChars:fixtureText.length,elements:[],segments:[]};
-  await route.fulfill({response,json:state});
- });
+ async function fixture(page){
+  await page.route('**/api/events?*',route=>route.abort());
+  await page.route('**/api/state*',async route=>{
+   const response=await route.fetch();const state=await response.json();
+   if(state.tarot)state.tarot.response={id:'layout-fixture',text:fixtureText,status:'complete',origin:'catalog',presentedChars:fixtureText.length,elements:[],segments:[]};
+   await route.fulfill({response,json:state});
+  });
+ }
+ await fixture(tarot);
  await tarot.goto(base+'/treinamento');
  await tarot.locator('[data-public-module="tarot-speech"] h2').filter({hasText:'Louco'}).waitFor();
  const speech=tarot.locator('[data-public-module="tarot-speech"]');
  const vision=tarot.locator('[data-public-module="tarot-vision"]');
- let a=await speech.boundingBox(),b=await vision.boundingBox();
- assert(a.y+a.height<=b.y+2,'reading must be above camera');
+ const elements=tarot.locator('[data-public-module="tarot-elements"]');
+ async function assertDefaultLayout(){
+  const a=await speech.boundingBox(),b=await vision.boundingBox(),c=await elements.boundingBox();
+  assert(a.x+a.width<=b.x+2 && a.x+a.width<=c.x+2,'reading must stay left of camera and elements');
+  assert(b.y+b.height<=c.y+2,'camera must be above the card elements');
+  assert(Math.abs(b.x-c.x)<2 && Math.abs(b.width-c.width)<2,'camera and elements must share the right column');
+  assert(a.y<=b.y+2 && a.y+a.height>=c.y+c.height-2,'reading must span the content height on the left');
+ }
+ await assertDefaultLayout();
  assert.equal(await speech.locator('[class*="speechText"]').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)),48);
- await tarot.screenshot({path:path.join(output,'tarot-top.png')});
- checks.push('Tarot: card name above synthetic reading, 48px text, reading above camera');
+ await tarot.screenshot({path:path.join(output,'tarot-left-reading.png')});
+ checks.push('Tarot: card name and 48px reading on the left; camera above elements in the right column');
+
+ const labels={'tarot-speech':'texto','tarot-vision':'câmera','tarot-elements':'elementos','tarot-header':'cabeçalho'};
+ const handles=page=>page.getByRole('button',{name:/^(Mover|Redimensionar) (texto|câmera|elementos|cabeçalho)$/});
+ const peer=await context.newPage();await fixture(peer);await peer.goto(base+'/treinamento');
+ await peer.locator('[data-public-module="tarot-speech"] h2').filter({hasText:'Louco'}).waitFor();
+ assert.equal(await handles(tarot).count(),0);assert.equal(await handles(peer).count(),0);
+ await tarot.getByRole('button',{name:'AJUSTAR LAYOUT',exact:true}).click();
+ for(const label of Object.values(labels)){
+  await tarot.getByRole('button',{name:`Mover ${label}`,exact:true}).waitFor();
+  await tarot.getByRole('button',{name:`Redimensionar ${label}`,exact:true}).waitFor();
+ }
+ assert.equal(await handles(peer).count(),0,'editing must stay local to the window being adjusted');
+ await tarot.evaluate(()=>{window.__tarotLayoutNodes={speech:document.querySelector('[data-public-module="tarot-speech"]'),text:document.querySelector('[class*="speechText"]'),video:document.querySelector('video')};});
+ const waitSaved=async(id,expected)=>{
+  await poll(async()=>sameRect((await composition()).modules[id],expected),`saved ${id} rectangle`);
+  await poll(async()=>sameRect(await moduleRect(peer,id),expected),`shared ${id} rectangle`);
+ };
+ async function gesture(id,resize,dx,dy){
+  const before=await moduleRect(tarot,id),canvas=await tarot.locator('main[data-response-id]').boundingBox();
+  const target=await tarot.getByRole('button',{name:`${resize?'Redimensionar':'Mover'} ${labels[id]}`,exact:true}).boundingBox();
+  assert(target,`Missing ${id} handle`);
+  const x=target.x+target.width/2,y=target.y+target.height/2;
+  await tarot.mouse.move(x,y);await tarot.mouse.down();await tarot.mouse.move(x+canvas.width*dx/100,y+canvas.height*dy/100,{steps:8});await tarot.mouse.up();
+  const expected={...before,...(resize?{width:before.width+dx,height:before.height+dy}:{x:before.x+dx,y:before.y+dy})};
+  await poll(async()=>sameRect(await moduleRect(tarot,id),expected),`${resize?'resize':'move'} ${id}`);
+  await waitSaved(id,expected);
+ }
+ await gesture('tarot-speech',true,-5,-6);await gesture('tarot-speech',false,2,2);
+ let before=await moduleRect(tarot,'tarot-vision');
+ await tarot.getByRole('button',{name:'Mover câmera',exact:true}).press('Shift+ArrowLeft');
+ await waitSaved('tarot-vision',{...before,x:before.x-5});
+ before=await moduleRect(tarot,'tarot-elements');
+ await tarot.getByRole('button',{name:'Redimensionar elementos',exact:true}).press('ArrowLeft');
+ await waitSaved('tarot-elements',{...before,width:before.width-1});
+ assert(await tarot.evaluate(()=>{const n=window.__tarotLayoutNodes;return n.speech===document.querySelector('[data-public-module="tarot-speech"]')&&n.text===document.querySelector('[class*="speechText"]')&&n.video===document.querySelector('video');}),'layout edits must preserve mounted camera and reading nodes');
+ assert.equal(await speech.locator('[class*="speechText"]').textContent(),fixtureText,'layout edits must preserve the reading');
+
+ const acknowledged=structuredClone((await composition()).modules['tarot-speech']);
+ let failLayoutOnce=true;
+ await tarot.route('**/api/operator-public',async route=>{
+  if(failLayoutOnce && route.request().method()==='POST' && route.request().postDataJSON()?.composition?.modules){failLayoutOnce=false;return route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Layout não salvo (auditoria).'})});}
+  return route.continue();
+ });
+ await tarot.getByRole('button',{name:'Mover texto',exact:true}).press('ArrowDown');
+ await tarot.getByRole('alert').waitFor();
+ assert.equal(failLayoutOnce,false,'the save failure must be exercised');
+ const pending=await moduleRect(tarot,'tarot-speech');
+ assert(sameRect(pending,{...acknowledged,y:acknowledged.y+1}),'save failure must retain the optimistic rectangle');
+ assert(sameRect((await composition()).modules['tarot-speech'],acknowledged),'failed save must leave the published rectangle unchanged');
+ assert(sameRect(await moduleRect(peer,'tarot-speech'),acknowledged),'peer must retain the last acknowledged rectangle');
+ await tarot.getByRole('button',{name:'TENTAR SALVAR NOVAMENTE',exact:true}).click();
+ await waitSaved('tarot-speech',pending);await tarot.unroute('**/api/operator-public');
+ await tarot.getByRole('button',{name:'SALVAR POSIÇÕES',exact:true}).click();
+ await tarot.getByText('Posições salvas.',{exact:true}).waitFor();
+ await tarot.getByRole('button',{name:'CONCLUIR AJUSTES',exact:true}).click();
+ assert.equal(await handles(tarot).count(),0);assert.equal(await handles(peer).count(),0);
+ await tarot.reload();await poll(async()=>sameRect(await moduleRect(tarot,'tarot-speech'),pending),'reload keeps saved Tarot positions');
+ assert.equal(await handles(tarot).count(),0,'reloading must leave editing disabled');
+ await tarot.getByRole('button',{name:'AJUSTAR LAYOUT',exact:true}).click();
+ await tarot.getByRole('button',{name:'RESTAURAR LAYOUT',exact:true}).click();
+ await poll(async()=>Object.keys((await composition()).modules).every(id=>!id.startsWith('tarot-')),'restore only Tarot module geometry');
+ await tarot.getByRole('button',{name:'CONCLUIR AJUSTES',exact:true}).click();
+ await assertDefaultLayout();await peer.close();
+ checks.push('Local Tarot handles: pointer move/resize, keyboard adjustments, stable camera/text nodes, failed save/retry, shared geometry, explicit save, reload and restore');
+
  await post('/api/projection',{action:'register',projectionWindowId:'rehearsal-projection',path:'/'});
  const operator=await context.newPage();await operator.goto(base+'/?menu');
  await operator.getByRole('complementary',{name:'Ajustes da projeção'}).waitFor();
@@ -69,8 +151,8 @@ const checks=[];
  await operator.getByLabel('Altura do componente',{exact:true}).fill('30');
  await operator.getByText('Composição sincronizada.',{exact:true}).waitFor();
  await tarot.waitForFunction(()=>document.querySelector('[data-public-module="tarot-speech"]').style.left==='8%');
- a=await speech.boundingBox();b=await vision.boundingBox();
- assert(Math.abs(a.x-1920*.08)<2);assert(Math.abs(a.width-1920*.8)<2);assert(b.y>a.y+a.height);
+ const a=await speech.boundingBox();
+ assert(Math.abs(a.x-1920*.08)<2);assert(Math.abs(a.width-1920*.8)<2);
  checks.push('Private controls update only selected public Tarot module through shared state');
  const selected=operator.locator('[data-composition-preview] [data-selected="true"]');
  await selected.scrollIntoViewIfNeeded();
@@ -168,6 +250,11 @@ const checks=[];
  });
  await bot.close();
  checks.push('A complete 60-word bot line remains inside its area at both resolutions and with a warmup result');
+ // A shorter custom rectangle makes the fit toggle observable even though the
+ // new default dedicates the full content height to the reading.
+ await operator.getByLabel('Altura do componente',{exact:true}).fill('65');
+ await operator.getByText('Composição sincronizada.',{exact:true}).waitFor();
+ await tarot.waitForFunction(()=>document.querySelector('[data-public-module="tarot-speech"]').style.height==='65%');
  await operator.getByLabel('Encaixar texto do bot e Tarô na área').uncheck();
  await tarot.waitForFunction(()=>{const e=document.querySelector('[data-public-module="tarot-speech"] [class*="speechText"]');return e && Math.abs(parseFloat(getComputedStyle(e).fontSize)-55.2)<.1 && e.scrollHeight>e.clientHeight;});
  await operator.getByLabel('Encaixar texto do bot e Tarô na área').check();
