@@ -494,7 +494,7 @@ async function main() {
   assert.equal(runningRetryHangman.retry.status, "running");
   assert.equal(runningRetryHangman.timer.status, "running");
   assert.equal(runningRetryHangman.timer.durationSeconds, 30);
-  assert.equal(morelBios.SCENE_ZERO_MOREL_BIOS_DURATION_MS, 30000);
+  assert.equal(morelBios.SCENE_ZERO_MOREL_BIOS_DURATION_MS, 45000);
   assert.match(morelBios.SCENE_ZERO_MOREL_BIOS_LINES.join(" "), /girando, girando/i);
   assert.match(morelBios.SCENE_ZERO_MOREL_BIOS_LINES.join(" "), /nossa vida não é apreciavelmente distinta da sobrevivência/i);
   assert.match(morelBios.SCENE_ZERO_MOREL_BIOS_LINES.join(" "), /STALL/);

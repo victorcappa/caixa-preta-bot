@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { SCENE_ZERO_HANGMAN_INSTRUCTION } from "../data/scene-zero-hangman-words.js";
+import { SCENE_ZERO_MOREL_BIOS_DURATION_MS } from "../data/scene-zero-morel.js";
 import { AUDIENCE_WARMUP_PROMPTS, AUDIENCE_WARMUP_REQUIRED_PROMPT_ID } from "../data/audience-warmup-prompts.js";
 import {
   SCENE_ZERO_FIRST_CHALLENGE,
@@ -430,7 +431,7 @@ try {
   state = await waitForState(
     context.request,
     (value) => Object.values(value.displayBlackout.targets || {}).every(Boolean),
-    35000
+    SCENE_ZERO_MOREL_BIOS_DURATION_MS + 5000
   );
   assert.equal(state.displayBlackout.updatedBy, "scene-zero-final");
   await projection.locator('[data-blackout-target="chatbot"]').waitFor();
