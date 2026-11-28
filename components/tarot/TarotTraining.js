@@ -42,6 +42,8 @@ export default function TarotTraining({readingMode="training"}){
   const [editingLayout,setEditingLayout]=useState(false);
   const savedLayout=usePublicCompositionLayout(state.operatorPublic?.composition);
   const layout={...savedLayout,editing:editingLayout,epoch:state.reliability?.sessionId};
+  const visionModule=readingMode==="final"?"tarot-final-vision":"tarot-vision";
+  const elementsModule=readingMode==="final"?"tarot-final-elements":"tarot-elements";
   const videoRef=useRef(null),digitalImageRef=useRef(null),textRef=useRef(null),stateRef=useRef(state),cursorRef=useRef(cursor);stateRef.current=state;cursorRef.current=cursor;
   const modeMatches=(state.tarot?.readingMode||"training")===readingMode;
   const tarot=modeMatches?state.tarot:null,response=tarot?.response,card=tarot?.currentCard,cards=tarot?readingCards(tarot):[],sessionId=state.reliability?.sessionId;
@@ -109,11 +111,11 @@ export default function TarotTraining({readingMode="training"}){
   const hallLevels=tarot?.hallucination?evaluate(tarot.hallucination,hallTime,hallPresent).levels:{};
   const focus=digital?[]:selectedGeometry?[selectedGeometry]:geometries;
   const view=selectedGeometry||geometries[0];
-  return <main className={styles.screen} data-public-layout-canvas data-bot-font={state.robotSound?.displayFont||"modern-dos-8x16"} data-response-id={response?.id||""} style={{"--tarot-text-size":`${visual.textSize}px`}}>
+  return <main className={styles.screen} data-reading-mode={readingMode} data-public-layout-canvas data-bot-font={state.robotSound?.displayFont||"modern-dos-8x16"} data-response-id={response?.id||""} style={{"--tarot-text-size":`${visual.textSize}px`}}>
     <ProjectionWindowClient/>
     <PublicModule as="header" id="tarot-header" className={styles.header} layout={layout} layoutLabel="cabeçalho"><h1>{readingMode==="final"?"TARÔ FINAL":<>TARÔ <span>/</span> TREINAMENTO</>}</h1><span className={styles.readingTitle}>{floorStage?phase==="complete"?"PRÓXIMO TREINAMENTO":phase==="await-reveal"?"MOSTRE A CARTA ESCOLHIDA":"AS CARTAS NO CHÃO":cards.length===2?"LEITURA EM CONJUNTO":readingMode==="final"?"POSSIBILIDADES DA PEÇA":""}</span><div className={styles.headerActions}><button type="button" className={styles.layoutButton} aria-pressed={editingLayout} onClick={()=>editingLayout?void finishLayout():setEditingLayout(true)}>AJUSTAR LAYOUT</button><button className={styles.interpretButton} disabled={!tarot?.active||tarot?.suspended||phase!=="idle"||Boolean(interpretation)||commandPending} onClick={()=>void interpretationCommand("interpretation-start")}>INTERPRETAR</button></div></PublicModule>
     <section className={styles.body}>
-      <PublicModule id="tarot-vision" className={styles.vision} layout={layout} layoutLabel="câmera">
+      <PublicModule id={visionModule} className={styles.vision} layout={layout} layoutLabel="câmera">
         <div className={styles.visionHeader}><span>{digital?"CARTA ESCOLHIDA PELO BOT":floorStage?"CARTAS VISÍVEIS · VERSOS":""}</span><span>{!floorStage?cards.map((c)=>`${String(c.number).padStart(2,"0")} / ${c.name.toUpperCase()}`).join(" + "):""}</span></div>
         <div className={styles.imageStage}>
           <video ref={videoRef} autoPlay muted playsInline className={digital?styles.hiddenVideo:styles.video} aria-label="Imagem das cartas" style={{filter:focus.length?`blur(${visual.blur}px) brightness(${1-visual.dimming}) saturate(.82)`:"none",transition:visual.animations?"filter 260ms ease":"none"}}/>
@@ -129,7 +131,7 @@ export default function TarotTraining({readingMode="training"}){
         </div>
         <footer className={styles.visionFooter}><span>{floorStage?phase==="scanning"?`${frame?.cards?.length||0} VERSOS RECONHECIDOS`:phase==="await-reveal"?"AGUARDANDO A FRENTE":"":geometries.length?"":"APRESENTE UMA CARTA"}</span><span>TARÔ DA HARMONIA · 22 ARCANOS</span></footer>
       </PublicModule>
-      <PublicModule as="aside" id="tarot-elements" className={styles.elements} layout={layout} layoutLabel="elementos"><h2>{floorStage?"ESCOLHA DO SISTEMA":"ELEMENTOS"}</h2><div className={styles.elementList}>
+      <PublicModule as="aside" id={elementsModule} className={styles.elements} layout={layout} layoutLabel="elementos"><h2>{floorStage?"ESCOLHA DO SISTEMA":"ELEMENTOS"}</h2><div className={styles.elementList}>
         {elements.length?elements.map((e)=>{
           const source=cards.find((c)=>c.id===e.cardId)||card;
           return <article key={e.id} data-element-id={e.id} data-active={activeIds.includes(e.id)}>
@@ -158,7 +160,7 @@ export default function TarotTraining({readingMode="training"}){
     </PublicModule>
     {editingLayout?<div className={styles.layoutToolbar} role="toolbar" aria-label="Ajustes do layout do Tarô">
       <p>Arraste os handles para mover e redimensionar. Setas: 1% · Shift + setas: 5%.</p>
-      <div><button type="button" onClick={()=>void savedLayout.flush()}>SALVAR POSIÇÕES</button><button type="button" onClick={()=>void savedLayout.reset()}>RESTAURAR LAYOUT</button><button type="button" onClick={()=>void finishLayout()}>CONCLUIR AJUSTES</button></div>
+      <div><button type="button" onClick={()=>void savedLayout.flush()}>SALVAR POSIÇÕES</button><button type="button" onClick={()=>void savedLayout.reset(["tarot-header","tarot-speech",visionModule,elementsModule])}>RESTAURAR LAYOUT</button><button type="button" onClick={()=>void finishLayout()}>CONCLUIR AJUSTES</button></div>
       <span role="status">{savedLayout.status}</span>
       {savedLayout.error?<p role="alert">{savedLayout.error} <button type="button" onClick={()=>void savedLayout.flush()}>TENTAR SALVAR NOVAMENTE</button></p>:null}
     </div>:null}

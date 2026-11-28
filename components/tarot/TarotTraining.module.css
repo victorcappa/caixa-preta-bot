@@ -101,6 +101,9 @@
 .speechHeader h2 { font-size: calc((clamp(24px,2.2vw,40px)) * var(--public-text-scale, 1)); letter-spacing: .04em; }
 .vision { grid-column: 2; grid-row: 2; }
 .elements { grid-column: 2; grid-row: 3; }
+.screen[data-reading-mode="final"] { grid-template-rows: 54px minmax(0,2fr) minmax(0,3fr); }
+.screen[data-reading-mode="final"] .elements { grid-row: 2; }
+.screen[data-reading-mode="final"] .vision { grid-row: 3; }
 .speechText { font-size: calc((var(--tarot-text-size,48px)) * var(--public-text-scale, 1)); color: var(--projection-ink, #d0dfd4); line-height: var(--projection-leading, 1.25); }
 .speechHeader h2, .questionDisplay p { color: var(--projection-ink, inherit); }
 .speech[data-question-mode=true] { grid-template-rows: auto auto minmax(0,1fr); }
@@ -108,6 +111,8 @@
 .speech[data-question-mode=true][data-has-sources=true] { grid-template-rows: auto auto minmax(0,1fr) auto; }
 @media(max-width:800px) { .screen { grid-template-rows: 48px minmax(0,3fr) minmax(0,2fr); } .speechText { font-size: calc((min(var(--tarot-text-size,48px),36px)) * var(--public-text-scale, 1)); } }
 @media(max-width:540px) { .screen { grid-template-columns: 1fr; grid-template-rows: 44px minmax(190px,38fr) minmax(0,42fr) 100px; } .speech { grid-row: 2; } .vision { grid-column: 1; grid-row: 3; } .elements { grid-column: 1; grid-row: 4; } .speechText { font-size: calc((min(var(--tarot-text-size,48px),30px)) * var(--public-text-scale, 1)); } }
+@media(max-width:800px) { .screen[data-reading-mode="final"] { grid-template-rows: 48px minmax(0,2fr) minmax(0,3fr); } }
+@media(max-width:540px) { .screen[data-reading-mode="final"] { grid-template-rows: 44px minmax(190px,38fr) 100px minmax(0,42fr); } .screen[data-reading-mode="final"] .elements { grid-row: 3; } .screen[data-reading-mode="final"] .vision { grid-row: 4; } }
 
 .headerActions { display:flex; align-items:center; gap:12px; }
 .layoutButton { border:1px solid var(--line); background:#020705; color:var(--muted); font:11px "Courier New",monospace; padding:8px; cursor:pointer; }

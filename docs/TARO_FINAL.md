@@ -38,4 +38,6 @@ Sessão, SSE, catálogo, câmera, áudio, layout e histórico permanecem na arqu
 
 O controle usa uma área rolável e a projeção encaixa o texto entre 24 px e o tamanho escolhido; desativar o encaixe nas opções de composição continua respeitado. Servidor com controller anterior à versão 13 retorna `TAROT_RUNTIME_RESTART_REQUIRED`; reinicie em um ponto seguro conforme `docs/brain/OPERATIONS.md` e inicie o modo desejado.
 
+Na projeção do Final, os elementos da carta ficam acima da câmera na coluna direita; o texto continua à esquerda. As posições desses dois blocos usam `tarot-final-elements` e `tarot-final-vision`, independentes das posições do prólogo. **AJUSTAR LAYOUT** salva e restaura esses blocos do Final; o outro Tarô conserva câmera acima e elementos abaixo.
+
 Verificação: `npm run test:tarot:final`, `npm run test:tarot:final:browser`, testes existentes de experiência, preferências e acervo, lint direcionado e checks do brain. A auditoria usa tracker real, câmera sintética e modelo simulado em servidor isolado. A fidelidade e o tom de uma leitura de modelo real, câmera/Safari físicos, projeção e som exigem ensaio próprio.
