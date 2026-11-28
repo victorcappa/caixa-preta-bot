@@ -2,6 +2,8 @@
 
 A aba **Tarô Final** abre o controle privado `/taro-final/controle`; **ABRIR PROJEÇÃO** abre `/taro-final`. Abrir as páginas não inicia leitura nem muda o modo ativo. **INICIAR TARÔ FINAL** habilita o reconhecimento local e troca a rodada. **INICIAR PRÓLOGO**, na aba TARÔ, retorna ao modo original.
 
+**CHAMAR ATENÇÃO**, no cabeçalho do controle, dispara o mesmo sinal sonoro duplo do bot, pela saída de áudio compartilhada e com o volume atual. Funciona também com a leitura parada; não inicia nem interrompe a interpretação. Se o navegador bloquear o áudio, o controle informa a falha para permitir uma nova tentativa ou reconexão.
+
 ## Perfil próprio
 
 Como no prólogo, cada leitura revela apenas parte da dramaturgia, relacionada à carta tirada, em **um ou dois parágrafos curtos**. Prefere um parágrafo; o segundo só desenvolve a mesma ponte entre imagem, ação cênica e reflexão. O bot interpreta o futuro da peça, suas tensões e possibilidades, sem ficar apenas no relato dos acontecimentos. O padrão é **Reflexivo e interpretativo**, **Liberdade interpretativa 65**, até **60%** para a associação com a carta, **1 cena por leitura**, **1 ação ou dispositivo por cena** e **até 100 palavras**. **USAR LEITURA BREVE** restaura esse perfil sem apagar o percurso já apresentado. Os ajustes podem ser preparados antes de iniciar o Final.

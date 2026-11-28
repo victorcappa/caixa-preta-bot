@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { tarotCommand } from "@/lib/tarot/client";
+import { robotSoundEngine } from "@/lib/robot-sound/RobotSoundEngine";
 import { DEFAULT_FINAL_SETTINGS, normalizeFinalSettings, FINAL_SCENE_IDS } from "@/lib/tarot/final-settings";
 import styles from "./TarotControls.module.css";
 
@@ -11,6 +12,7 @@ export default function TarotFinalControls() {
   const [selected, setSelected] = useState(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const tarot = snapshot?.tarot;
   const current = tarot?.readingMode === "final";
   const active = current && tarot.active;
@@ -43,11 +45,26 @@ export default function TarotFinalControls() {
     finally { setPending(false); }
   }
 
+  async function callAttention() {
+    setError(""); setNotice("");
+    try {
+      if (!(await robotSoundEngine.unlock())) {
+        setError("ÁUDIO BLOQUEADO · INTERAJA COM A JANELA E TENTE NOVAMENTE");
+        return;
+      }
+      robotSoundEngine.attention();
+      setNotice("SINAL DE ATENÇÃO DISPARADO");
+    } catch {
+      setError("Não foi possível disparar o sinal. Tente reconectar o áudio.");
+    }
+  }
+
   return <section className={styles.controls} aria-label="Controle do Tarô Final">
     <header className={styles.controlHeader}>
       <div><h1>TARÔ FINAL</h1><p>Uma carta abre uma possibilidade para a continuação da peça.</p></div>
       <div className={styles.actions}>
         <button disabled={!tarot || pending} onClick={() => command("start")}>INICIAR TARÔ FINAL</button>
+        <button type="button" onClick={callAttention}>CHAMAR ATENÇÃO</button>
         <button disabled={!active || pending} onClick={() => command("interrupt")}>PAUSAR LEITURA</button>
         <button disabled={!active || pending} onClick={() => command("resume-speech")}>RETOMAR LEITURA</button>
         <button disabled={!active || pending} onClick={() => command("end")}>ENCERRAR TARÔ FINAL</button>
@@ -60,6 +77,7 @@ export default function TarotFinalControls() {
       <p>Como no prólogo, cada carta revela parte da dramaturgia e abre uma interpretação do bot sobre o futuro da peça. Imagem, ação cênica e reflexão se encontram em um ou dois parágrafos curtos, com até 100 palavras no padrão.</p>
       <p>Trechos futuros de “Próximas etapas da peça”: malas e ilha virtual, galos Vivo e Morto, borboleta e precipício, corpo em pixel e bicicleta voadora. A cena atual fica fora da leitura.</p>
       <p role="status">{!tarot ? "CONECTANDO À SESSÃO" : active ? `TARÔ FINAL ATIVO · ${tarot.suspended ? "PAUSADO" : tarot.generation === "pending" ? "INTERPRETANDO" : "AGUARDANDO CARTA"}` : current ? "TARÔ FINAL EM ESPERA" : "TARÔ FINAL EM ESPERA · INICIE PARA TROCAR A LEITURA"}</p>
+      {notice ? <p role="status">{notice}</p> : null}
       {error ? <p role="alert" className={styles.error}>{error}</p> : null}
     </div>
     {tarot ? <>
