@@ -57,7 +57,7 @@ export default function TarotFinalControls() {
     <div className={styles.content}>
     <div className={styles.section}>
       <h2>CONTINUAÇÕES POSSÍVEIS</h2>
-      <p>A carta abre uma apresentação concreta da continuação escrita. No padrão objetivo, cada leitura descreve três cenas de “Próximas etapas da peça”, com ações, personagens e objetos do documento, em cerca de 120 a 180 palavras.</p>
+      <p>Como no prólogo, cada carta revela parte da dramaturgia e abre uma interpretação do bot sobre o futuro da peça. Imagem, ação cênica e reflexão se encontram em um ou dois parágrafos curtos, com até 100 palavras no padrão.</p>
       <p>Memória e reencenação, espelhos, aviador em videoclipe, Pietà, malas e ilha virtual, galos Vivo e Morto, borboleta e precipício, corpo em pixel e bicicleta voadora.</p>
       <p role="status">{!tarot ? "CONECTANDO À SESSÃO" : active ? `TARÔ FINAL ATIVO · ${tarot.suspended ? "PAUSADO" : tarot.generation === "pending" ? "INTERPRETANDO" : "AGUARDANDO CARTA"}` : current ? "TARÔ FINAL EM ESPERA" : "TARÔ FINAL EM ESPERA · INICIE PARA TROCAR A LEITURA"}</p>
       {error ? <p role="alert" className={styles.error}>{error}</p> : null}
@@ -66,25 +66,25 @@ export default function TarotFinalControls() {
       <details open><summary>PERSONALIDADE DO TARÔ FINAL</summary><div className={styles.section}>
         <p className={styles.hint}>Perfil próprio desta parte. As configurações valem para a próxima leitura; use INTERPRETAR CARTA ATUAL para reapresentar a carta com os novos ajustes.</p>
         <label>Tom da leitura<select aria-label="Tom do Tarô Final" value={settings.tone} disabled={pending} onChange={event=>command("final-settings",{settings:{tone:event.target.value}})}>
-          <option value="descriptive">Descritivo e objetivo</option><option value="narrative">Narração de acontecimentos</option><option value="poetic">Poético, ancorado nas cenas</option>
+          <option value="reflective">Reflexivo e interpretativo</option><option value="descriptive">Descritivo e objetivo</option><option value="narrative">Narrativo</option><option value="poetic">Poético, ancorado nas cenas</option>
         </select></label>
         <FinalRange label="Liberdade interpretativa" value={settings.interpretation} max={100} disabled={pending} onCommit={value=>command("final-settings",{settings:{interpretation:value}})}/>
-        <p className={styles.hint}>0: somente ações e possibilidades escritas. Valores maiores permitem associações breves, sempre apoiadas no documento.</p>
-        <FinalRange label="Espaço para associação com a carta" value={settings.cardShare} max={30} disabled={pending} onCommit={value=>command("final-settings",{settings:{cardShare:value}})}/>
-        <p className={styles.hint}>Percentual máximo da leitura dedicado à associação com a carta. O restante apresenta a dramaturgia.</p>
-        <div className={styles.actions}><button disabled={pending} onClick={()=>command("final-settings",{settings:DEFAULT_FINAL_SETTINGS})}>USAR LEITURA OBJETIVA</button></div>
+        <p className={styles.hint}>0: relações diretas com as ações escritas. Valores maiores ampliam as reflexões e hipóteses do bot sobre a continuação, apoiadas na carta e no documento.</p>
+        <FinalRange label="Espaço para associação com a carta" value={settings.cardShare} max={70} disabled={pending} onCommit={value=>command("final-settings",{settings:{cardShare:value}})}/>
+        <p className={styles.hint}>Espaço para desenvolver a ponte entre a carta e as ações da peça. A imagem conduz a revelação do trecho escolhido.</p>
+        <div className={styles.actions}><button disabled={pending} onClick={()=>command("final-settings",{settings:DEFAULT_FINAL_SETTINGS})}>USAR LEITURA BREVE</button></div>
       </div></details>
       <details open><summary>PERCURSO PELO DOCUMENTO</summary><div className={styles.section}>
         <label>Percurso<select aria-label="Percurso pelo documento" value={settings.coverageMode} disabled={pending} onChange={event=>command("final-settings",{settings:{coverageMode:event.target.value}})}>
           <option value="panorama">Panorama: início, meio e fim</option><option value="chronological">Seguir a ordem das cenas</option><option value="affinity">Priorizar afinidade com a carta</option>
         </select></label>
         <div className={styles.configGrid}>
-          <label>Cenas por leitura<select aria-label="Cenas por leitura" value={settings.scenesPerReading} disabled={pending} onChange={event=>command("final-settings",{settings:{scenesPerReading:Number(event.target.value)}})}>{[2,3,4].map(value=><option key={value} value={value}>{value}</option>)}</select></label>
-          <label>Detalhes por cena<select aria-label="Detalhes por cena" value={settings.detailsPerScene} disabled={pending} onChange={event=>command("final-settings",{settings:{detailsPerScene:Number(event.target.value)}})}>{[2,3].map(value=><option key={value} value={value}>{value} ações ou dispositivos</option>)}</select></label>
+          <label>Cenas por leitura<select aria-label="Cenas por leitura" value={settings.scenesPerReading} disabled={pending} onChange={event=>command("final-settings",{settings:{scenesPerReading:Number(event.target.value)}})}>{[1,2].map(value=><option key={value} value={value}>{value}</option>)}</select></label>
+          <label>Detalhes por cena<select aria-label="Detalhes por cena" value={settings.detailsPerScene} disabled={pending} onChange={event=>command("final-settings",{settings:{detailsPerScene:Number(event.target.value)}})}>{[1,2].map(value=><option key={value} value={value}>{value} ações ou dispositivos</option>)}</select></label>
         </div>
         <p role="status" aria-label="Cobertura da dramaturgia">{FINAL_SCENE_IDS.filter(id=>coverage[id]>0).length}/9 cenas apresentadas · {tarot.finalReading?.completedReadings||0} leituras concluídas</p>
         <div className={styles.configGrid}>{FINAL_SCENE_IDS.map((id,index)=><span key={id} data-final-scene={id}>{coverage[id]>0?"✓":"○"} {id} · {sceneNames[index]} {coverage[id]>0?`(${coverage[id]}×)`:""}</span>)}</div>
-        <p className={styles.hint}>{settings.coverageMode==="affinity"?"A carta orienta a escolha das cenas. Essa opção pode voltar aos mesmos trechos.":"Cenas menos apresentadas entram primeiro. Com três cenas por leitura, três leituras completas percorrem as nove cenas. Uma nova apresentação da carta avança o percurso; movimentos contínuos não disparam leituras extras."}</p>
+        <p className={styles.hint}>{settings.coverageMode==="affinity"?"A carta orienta a escolha do trecho revelado. Essa opção pode voltar às mesmas cenas.":"Cenas menos apresentadas entram primeiro, sempre ligadas à carta em um ou dois parágrafos. Uma nova apresentação avança o percurso; movimentos contínuos não disparam leituras extras."}</p>
         <button disabled={pending} onClick={()=>command("final-coverage-reset")}>REINICIAR PERCURSO</button>
       </div></details>
     </> : null}
@@ -103,8 +103,8 @@ export default function TarotFinalControls() {
         <label className={styles.check}><input type="checkbox" checked={tarot.camera.automatic} disabled={pending} onChange={event => command("camera", { automatic: event.target.checked })}/>Reconhecimento automático</label>
         <label className={styles.check}><input type="checkbox" checked={tarot.config.autoAnalyze} disabled={pending} onChange={event => command("config", { config: { autoAnalyze: event.target.checked } })}/>Interpretar ao reconhecer a carta</label>
         {settings.coverageMode==="affinity"?<label className={styles.check}><input type="checkbox" checked={tarot.config.repeatOnReturn} disabled={pending} onChange={event => command("config", { config: { repeatOnReturn: event.target.checked } })}/>Gerar outra leitura quando a carta retorna</label>:null}
-        <label>Limite de palavras por leitura<select aria-label="Palavras por leitura" value={tarot.config.finalMaxWords ?? 180} disabled={pending} onChange={event => command("config", { config: { finalMaxWords: Number(event.target.value) } })}>
-          {[...new Set([120, 160, 180, 220, 240, tarot.config.finalMaxWords ?? 180])].sort((a,b) => a-b).map(value => <option key={value} value={value}>{value}</option>)}
+        <label>Limite de palavras por leitura<select aria-label="Palavras por leitura" value={tarot.config.finalMaxWords ?? 100} disabled={pending} onChange={event => command("config", { config: { finalMaxWords: Number(event.target.value) } })}>
+          {[...new Set([40, 60, 80, 100, 120, tarot.config.finalMaxWords ?? 100])].sort((a,b) => a-b).map(value => <option key={value} value={value}>{value}</option>)}
         </select></label>
         <label>Carta / correção manual<select value={selected} onChange={event => setSelected(Number(event.target.value))}>{cards.map(card => <option key={card.id} value={card.id}>{card.number} · {card.name}</option>)}</select></label>
         <button disabled={pending || !active} onClick={() => command("select", { cardId: selected, source: "manual-camera" })}>CONFIRMAR CARTA NA CÂMERA</button>

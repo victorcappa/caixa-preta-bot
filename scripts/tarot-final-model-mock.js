@@ -3,30 +3,25 @@ import fs from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 
 const descriptions = {
-  7: "O Piloto e o Copiloto repetem a conversa das medalhas, das fotos no celular e dos quatis; o ensaio passa a incorporar dança, corridas e sangue no rosto. A tentativa de recuperar a memória muda de forma quando os participantes alteram o diálogo e propõem ações corporais. O Piloto entra em bug e se fragmenta no espelho. Depois senta no colo da Geógrafa, até um estrondo vindo do teto interromper a experiência.",
-  8: "O Piloto aparece projetado em looping sobre várias camas de espelhos, e a Geógrafa relaciona a permanência dessas imagens ao funcionamento dos motores. O corpo surge multiplicado, enquanto cortinas imóveis e um biombo cercam o lugar. A conversa entre os personagens descreve esse espaço como encantado e afirma que o Piloto não consegue sair. O documento aproxima esse mecanismo da repetição das imagens e da máquina de Morel.",
-  9: "O Piloto apresenta sua história num videoclipe paródico: canta que é aviador e mostra a medalha e o isqueiro Zippo. Na mesma canção aparecem a mãe, a cumulonimbus e a cabine que explodiu. Enquanto afirma que seu braço não cairá, ele amarra o braço. A cena mistura a apresentação musical da própria vida com os objetos já mostrados e as referências ao acidente, sem encerrar o percurso do personagem.",
-  10: "A Geógrafa sustenta o Piloto no colo e os dois compõem a Pietà durante uma live ritual ligada à morte dele. A posição dos corpos retoma uma imagem que a peça já havia ensaiado em outros momentos. Aqui a figura se realiza: a Geógrafa ocupa a posição de quem segura, enquanto o Piloto permanece sustentado. Essa é a ação descrita no roteiro para o ritual, sem uma reação posterior já definida para os personagens.",
-  11: "Os Técnicos apresentam suas malas de ferramentas e a proposta de escanear a plateia para formar uma ilha virtual inspirada em Morel. Cada mala serve para explicar os próximos passos materiais da criação. O escaneamento é previsto ao longo da temporada e seus registros seriam uma chave de acesso à ilha. O documento apresenta estratégias e um projeto para as pessoas da plateia; não afirma que esses registros já foram produzidos.",
-  12: "Duas caixas escondem os galos robóticos Vivo e Morto, montados com motores, olhos e restos orgânicos; o sistema apresenta histórico de vitórias e odds crescentes. Um sorteio determina a entrada das caixas e a apresentação passa a expor a disputa entre os galos. A aparência e o histórico entram como critérios do jogo cênico, enquanto as odes apresentam os competidores. Os nomes Vivo e Morto não antecipam o vencedor da rinha.",
-  13: "A Gamer conduz o Piloto por coordenadas e comandos; ele come a Borboleta, passa mal e retorna por respawn, embora devesse conversar com ela. O trajeto traz árvore, rio, fogo e fumaça, e Tea for Two volta a tocar. A Borboleta pede acesso à caixa. O Piloto chama a visão de precipício e desenha um buraco negro. A Gamer manda voltar ao acidente, mas ele pergunta que acidente foi esse.",
-  14: "Um glitch anuncia Você morreu e o roteiro pergunta se o Piloto encontrará a caixa para ouvir sua própria voz gravada. A audição aparece como último sentido restante, junto das formas e sinestesias anteriores. O texto mantém abertas as possibilidades de um portal, da dissolução em pixels e de cemitérios digitais. Não há uma resposta definida para a reação do Piloto ao registro da própria voz nem para a forma de sua passagem final.",
-  15: "Uma bicicleta autômato poderia sair voando com alguém da plateia; rodas alinhadas, equilíbrio e aceleração aproximam essa máquina do avião. A proposta inclui dois sóis, marés e máquinas, e lembra a relação entre a mecânica das bicicletas e a invenção do aeroplano. O corpo de uma pessoa da plateia participa dessa imagem de voo. O documento apresenta esse dispositivo como parte do futuro da peça, sem determinar quem será a pessoa escolhida."
+  7: "o Piloto e o Copiloto repetem a conversa das medalhas, das fotografias no celular e dos quatis. O ensaio incorpora dança, corridas e sangue; o Piloto entra em bug até um estrondo vindo do teto interromper a experiência.",
+  8: "o Piloto aparece em looping em camas de espelhos. A Geógrafa relaciona a permanência das imagens aos motores, enquanto cortinas e um biombo cercam o lugar encantado.",
+  9: "o Piloto canta sua história num videoclipe paródico, com medalha e isqueiro Zippo. A canção traz a cumulonimbus e a cabine explodida, enquanto ele amarra o braço.",
+  10: "a Geógrafa sustenta o Piloto no colo e os dois compõem a Pietà durante uma live ritual. A posição dos corpos retoma uma imagem anterior, ligada à morte dele.",
+  11: "os Técnicos apresentam malas de ferramentas e propõem escanear a plateia ao longo da temporada. Os registros seriam uma chave para a ilha virtual inspirada em Morel.",
+  12: "duas caixas escondem os galos robóticos Vivo e Morto, montados com motores, olhos e restos orgânicos. O sistema apresenta histórico de vitórias e odds crescentes antes da rinha.",
+  13: "a Gamer conduz o Piloto por coordenadas e comandos. Ele come a Borboleta quando deveria conversar com ela, passa mal e retorna por respawn; ela pede acesso à caixa.",
+  14: "um glitch anuncia Você morreu, e a audição aparece como último sentido do Piloto. O roteiro pergunta se ele encontrará a caixa e ouvirá sua própria voz gravada, enquanto permanece aberta a dissolução em pixels.",
+  15: "uma bicicleta autômato poderia sair voando com alguém da plateia. Rodas alinhadas, equilíbrio e aceleração aproximam essa máquina do avião, junto da proposta de dois sóis e marés."
 };
 
 export function buildFinalMockReading(continuation, elements) {
-  const groups = { observation:[], interpretation:[], association:[], sceneIds:continuation.plannedSceneIds };
-  continuation.plannedSceneIds.forEach((id,index)=>{
-    const key=index===0?"observation":index===1?"interpretation":"association";
-    const prefix=index===0?elements.map(element=>element.name).join(" e ")+". Na continuação prevista, ":"";
-    groups[key].push({text:prefix+descriptions[id],elementIds:index===0?elements.map(element=>element.id):[]});
-  });
-  // Two selected scenes still use the established three-paragraph presentation.
-  if(!groups.association.length){
-    const sentences=[...new Intl.Segmenter("pt",{granularity:"sentence"}).segment(groups.interpretation[0].text)].map(item=>item.segment.trim());
-    groups.association=[{text:sentences.splice(2).join(" "),elementIds:[]}];groups.interpretation[0].text=sentences.join(" ");
-  }
-  return groups;
+  return {
+    paragraphs:continuation.plannedSceneIds.map((id,index)=>[{
+      text:(index===0?elements.map(element=>element.name).join(" e ")+" cria uma ponte visual com a transformação do Piloto na continuação prevista: ":"")+descriptions[id]+(index===0?" A carta sugere que repetir uma imagem talvez também transforme quem tenta guardá-la.":""),
+      elementIds:index===0?elements.map(element=>element.id):[]
+    }]),
+    sceneIds:continuation.plannedSceneIds
+  };
 }
 const fixture=process.env.CAIXA_PRETA_TAROT_FINAL_MOCK;
 if(fixture){

@@ -5,8 +5,8 @@ import { createTarotController } from "../lib/tarot/controller.js";
 import { createTarotState, publicTarotSnapshot, normalizeNarrative, normalizeTarotConfig, tarotWordLimit, tarotNarrativeVersion } from "../lib/tarot/state.js";
 import { generateValidatedNarrative } from "../lib/tarot/narrative.js";
 import { readCatalog } from "../lib/tarot/catalog.js";
-import { TAROT_FINAL_SOURCE, TAROT_FINAL_SCENES, tarotFinalContext, validateTarotFinalNarrative } from "../lib/tarot/final-reading.js";
-import { createFinalReadingState, normalizeFinalSettings, finalReadingSettingsKey } from "../lib/tarot/final-settings.js";
+import { TAROT_FINAL_SOURCE, TAROT_FINAL_SCENES, tarotFinalContext, validateTarotFinalNarrative, tarotFinalSystemPrompt, tarotFinalNarrativeInstructions } from "../lib/tarot/final-reading.js";
+import { createFinalReadingState, normalizeFinalSettings, finalReadingSettingsKey, DEFAULT_FINAL_SETTINGS } from "../lib/tarot/final-settings.js";
 import { readFinalSceneSources } from "../lib/tarot/final-source.js";
 import { extractOperatorPreferences, applyOperatorPreferences } from "../lib/operatorPreferences.js";
 import { buildFinalMockReading } from "./tarot-final-model-mock.js";
@@ -38,26 +38,45 @@ const controller = createTarotController({ get: () => state, set: next => { stat
   addMessage: (role, content, source) => { const message = { id: `m${messages.length}`, role, content, source }; messages.push(message); return message; },
   saveReading: reading => saved.push(reading) });
 const card = catalog[16];
-const narrative = normalizeNarrative({ observation: [{ text: "A torre perde seu contorno.", elementIds: [card.elements[0].id] }],
-  interpretation: [{ text: "Talvez o corpo também deixe de caber na imagem.", elementIds: [] }],
-  association: [{ text: "O piloto poderia virar pixels e ouvir sua voz dentro da caixa.", elementIds: [] }] }, card.elements);
+const finalOptions={maxWords:100,readingMode:"final"};
+const shortReading={paragraphs:[[{text:"A torre cai junto ao Piloto.",elementIds:[card.elements[0].id]}]],sceneIds:[14]};
+const narrative = normalizeNarrative(buildFinalMockReading(tarotFinalContext([card]),[card.elements[0]]),card.elements,finalOptions);
 narrative.narrativeVersion=tarotNarrativeVersion("final");
-assert.equal(tarotWordLimit({maxWords:60}, "final"), 180);
+assert.equal(tarotWordLimit({maxWords:60}, "final"), 100);
 assert.equal(tarotWordLimit({maxWords:60,finalMaxWords:240}, "training"), 60);
-assert.equal(tarotWordLimit({finalMaxWords:80}, "final"), 120);
-assert.equal(normalizeTarotConfig({finalMaxWords:999}).finalMaxWords, 240);
-assert.throws(() => validateTarotFinalNarrative(narrative), /TAROT_FINAL_TOO_SHORT/);
+assert.equal(tarotWordLimit({finalMaxWords:80}, "final"), 80);
+assert.equal(normalizeTarotConfig({finalMaxWords:999}).finalMaxWords, 120);
+assert.throws(() => validateTarotFinalNarrative(normalizeNarrative(shortReading,card.elements,finalOptions)), /TAROT_FINAL_TOO_SHORT/);
 assert.throws(() => validateTarotFinalNarrative({text:"Ney e Robinson repetem a conversa."}), /TAROT_FINAL_ACTOR_NAMES/);
 assert.throws(() => validateTarotFinalNarrative({text:"Uma memória encontra outro arquivo."}), /TAROT_FINAL_CHARACTER_MISSING/);
-const expanded = {observation:[{text:"Uma torre se desfaz e o Piloto poderia perder o contorno da própria imagem diante da Geógrafa.",elementIds:[card.elements[0].id]}],
-  interpretation:[{text:"Talvez a Geógrafa segure o Piloto no colo enquanto a imagem da Pietà retorna ao palco. Em seguida ele poderia reaparecer em várias camas de espelhos, repetido em looping por motores que sustentam a projeção. O abraço oferece amparo, mas as cópias não garantem que sua memória volte nem que o corpo encontre uma saída.",elementIds:[]}],
-  association:[{text:"Se o Piloto alcançar a caixa, ouvir a própria voz gravada talvez revele uma pista do acidente. A Gamer poderia conduzi-lo de volta à floresta, entre coordenadas, borboleta e precipício, para tentar outro caminho. Mas o áudio também pode repetir a mesma falha: o arquivo conserva a voz enquanto a imagem do corpo se dissolve em pixels.",elementIds:[]}]};
+assert.throws(() => normalizeNarrative({paragraphs:[...shortReading.paragraphs,...shortReading.paragraphs,...shortReading.paragraphs]},card.elements,finalOptions),/TAROT_NARRATIVE_INVALID/);
+assert.throws(() => normalizeNarrative({observation:shortReading.paragraphs[0],interpretation:shortReading.paragraphs[0],association:shortReading.paragraphs[0]},card.elements,finalOptions),/TAROT_NARRATIVE_INVALID/);
+assert.throws(() => validateTarotFinalNarrative({text:"O Piloto caminha.\n\nO Piloto retorna.\n\nO Piloto canta."}),/TAROT_FINAL_PARAGRAPH_LIMIT/);
+assert.throws(() => validateTarotFinalNarrative({...narrative,segments:[]},{cards:[card]}),/TAROT_FINAL_CARD_MISSING/);
+const continuation=tarotFinalContext([card]);
+assert.equal(continuation.settings.tone,"reflective");
+assert(tarotFinalSystemPrompt(continuation).includes("Voz reflexiva e curiosa do bot"));
+assert(tarotFinalSystemPrompt(continuation).includes("sempre como hipóteses"));
+assert(tarotFinalNarrativeInstructions({continuation}).includes("acrescente a interpretação do bot"));
 let attempts=0;
-const repaired=await generateValidatedNarrative({cards:[card],maxWords:180,validate:validateTarotFinalNarrative,generate:async({repairReason})=>{
-  attempts++;if(attempts===1)return {observation:[{text:"Uma torre.",elementIds:[card.elements[0].id]}],interpretation:[{text:"O Piloto hesita.",elementIds:[]}],association:[{text:"Talvez o Piloto encontre a caixa.",elementIds:[]}]};
-  assert.equal(repairReason,"TAROT_FINAL_TOO_SHORT");return expanded;
+const repaired=await generateValidatedNarrative({cards:[card],...finalOptions,validate:validateTarotFinalNarrative,generate:async({repairReason})=>{
+  attempts++;if(attempts===1)return shortReading;
+  assert.equal(repairReason,"TAROT_FINAL_TOO_SHORT");return buildFinalMockReading(continuation,[card.elements[0]]);
 }});
-assert.equal(attempts,2);assert(repaired.text.split(/\s+/).length>=120);assert(repaired.text.split(/\s+/).length<=180);
+assert.equal(attempts,2);assert(repaired.text.split(/\s+/).length>=40);assert(repaired.text.split(/\s+/).length<=100);
+assert.equal(repaired.text.split("\n\n").length,1);
+const twoSceneContext=tarotFinalContext([card],{finalReading:createFinalReadingState({scenesPerReading:2})});
+const twoSceneGenerated=buildFinalMockReading(twoSceneContext,[card.elements[0]]);
+const twoParagraphs=normalizeNarrative(twoSceneGenerated,card.elements,finalOptions);
+validateTarotFinalNarrative(twoParagraphs,{continuation:twoSceneContext,generated:twoSceneGenerated,cards:[card]});
+assert.equal(twoParagraphs.text.split("\n\n").length,2);
+// Prologue keeps its existing three-paragraph contract.
+const prologue=normalizeNarrative({observation:shortReading.paragraphs[0],interpretation:[{text:"Um gesto retorna.",elementIds:[]}],association:[{text:"A memória permanece aberta.",elementIds:[]}]},card.elements);
+assert.equal(prologue.text.split("\n\n").length,3);
+const oldPreferences={tarot:{finalReading:{settings:{tone:"descriptive",interpretation:0,cardShare:10,coverageMode:"panorama",scenesPerReading:3,detailsPerScene:2}}}};
+const migrated={tarot:createTarotState()};applyOperatorPreferences(migrated,oldPreferences);
+assert.deepEqual(migrated.tarot.finalReading.settings,DEFAULT_FINAL_SETTINGS);
+assert.notDeepEqual(tarotFinalContext([catalog[0]]).plannedSceneIds,tarotFinalContext([catalog[16]]).plannedSceneIds,"the drawn card determines the default excerpt");
 const select = () => controller.control("select", { card, source: "manual-camera" });
 controller.control("start"); select();
 const stale = controller.begin();
@@ -82,7 +101,7 @@ assert.equal(state.autonomy.status, "off");
 assert.throws(() => controller.control("floor-start"), /TAROT_FINAL_READING_ONLY/);
 assert.throws(() => controller.control("autonomy-start"), /TAROT_FINAL_READING_ONLY/);
 const finalMessage = messages.at(-1);
-assert.throws(() => controller.control("restore-presentation", {message:{...finalMessage,tarot:{...finalMessage.tarot,narrativeVersion:3}}}), /TAROT_NARRATIVE_OUTDATED/);
+assert.throws(() => controller.control("restore-presentation", {message:{...finalMessage,tarot:{...finalMessage.tarot,narrativeVersion:5}}}), /TAROT_NARRATIVE_OUTDATED/);
 controller.control("start"); select();
 assert.equal(state.readingMode, "training");
 assert.throws(() => controller.control("restore-presentation", { message: finalMessage }), /TAROT_READING_MODE_CHANGED/);
@@ -94,25 +113,26 @@ assert.equal(state.active, false);
 
 assert.equal(normalizeFinalSettings({interpretation:999,cardShare:-2,scenesPerReading:9}).interpretation,100);
 assert.equal(normalizeFinalSettings({cardShare:-2}).cardShare,0);
-assert.equal(normalizeFinalSettings({scenesPerReading:9}).scenesPerReading,4);
+assert.equal(normalizeFinalSettings({scenesPerReading:9}).scenesPerReading,2);
 assert.notEqual(finalReadingSettingsKey({tone:"narrative"}),finalReadingSettingsKey({tone:"descriptive"}));
 assert.notEqual(finalReadingSettingsKey({},180),finalReadingSettingsKey({},240));
 
 let broad=createTarotState();const broadMessages=[];
 const c=createTarotController({get:()=>broad,set:value=>{broad=value;},emit:()=>{},sessionId:()=>"broad",runTurn:async()=>{},
   addMessage:(role,content,source)=>{const message={id:`b${broadMessages.length}`,role,content,source};broadMessages.push(message);return message;}});
+c.control("final-settings",{settings:{coverageMode:"panorama"}});
 c.control("start",{readingMode:"final"});c.control("claim-camera",{owner:"broad-camera"});
 const seen=[];
-for(let index=0;index<3;index++){
+for(let index=0;index<9;index++){
   const card=catalog[6],elements=[card.elements[0]];
   const continuation=tarotFinalContext([card],{finalReading:broad.finalReading});
-  assert.deepEqual(continuation.plannedSceneIds,[[7,10,13],[8,11,14],[9,12,15]][index]);
+  assert.deepEqual(continuation.plannedSceneIds,[[7],[10],[13],[8],[11],[14],[9],[12],[15]][index]);
   assert(continuation.sourceExcerpts.every(excerpt=>excerpt.text.length>200));
   const generated=buildFinalMockReading(continuation,elements);
-  const reading=normalizeNarrative(generated,elements,{maxWords:180});
+  const reading=normalizeNarrative(generated,elements,finalOptions);
   validateTarotFinalNarrative(reading,{continuation,generated});reading.narrativeVersion=tarotNarrativeVersion("final");
   assert.throws(()=>validateTarotFinalNarrative(reading,{continuation,generated:{...generated,sceneIds:[7,8]}}),/TAROT_FINAL_SCENES_MISSING/);
-  const abstract={text:"O Piloto atravessa um vínculo com a Geógrafa. "+"Uma relação subjetiva permanece em aberto. ".repeat(20)};
+  const abstract={text:"O Piloto atravessa um vínculo com a Geógrafa. "+"Uma relação subjetiva permanece em aberto. ".repeat(6)};
   assert.throws(()=>validateTarotFinalNarrative(abstract,{continuation,generated}),/TAROT_FINAL_DETAILS_MISSING/);
   c.control("select",{card,source:"manual-camera"});const job=c.begin();assert(c.finish(job,reading,elements));
   assert.equal(broad.finalReading.completedReadings,index,"generation alone cannot advance coverage");
@@ -125,22 +145,22 @@ assert.equal(new Set(seen).size,9);assert(Object.values(broad.finalReading.cover
 assert.equal(publicTarotSnapshot(broad).finalReading,undefined);
 assert.equal(publicTarotSnapshot(broad).presentation.repeatOnReturn,true,"returning the same card advances the panorama");
 const affinitySettings=normalizeFinalSettings({coverageMode:"affinity"});
-const affinityState={...broad,finalReading:{...broad.finalReading,settings:affinitySettings},response:{...broad.response,finalReading:{...broad.response.finalReading,settingsKey:finalReadingSettingsKey(affinitySettings,180)}}};
+const affinityState={...broad,finalReading:{...broad.finalReading,settings:affinitySettings},response:{...broad.response,finalReading:{...broad.response.finalReading,settingsKey:finalReadingSettingsKey(affinitySettings,100)}}};
 assert.equal(publicTarotSnapshot(affinityState).presentation.repeatOnReturn,false);
 affinityState.finalReading.settings={...affinitySettings,tone:"narrative"};
 assert.equal(publicTarotSnapshot(affinityState).presentation.repeatOnReturn,true,"changed settings re-arm a returning card without exposing private settings");
 const pending=c.begin();c.control("final-settings",{settings:{tone:"narrative",interpretation:15}});
-assert(pending.controller.signal.aborted);assert.equal(broad.finalReading.completedReadings,3);
+assert(pending.controller.signal.aborted);assert.equal(broad.finalReading.completedReadings,9);
 const preferences=extractOperatorPreferences({tarot:broad});
 assert.equal(preferences.tarot.finalReading.settings.tone,"narrative");
 assert.equal(preferences.tarot.finalReading.coverage,undefined);
 assert.equal(preferences.tarot.finalReading.completedReadings,undefined);
 const fresh={tarot:createTarotState()};applyOperatorPreferences(fresh,preferences);
 assert.equal(fresh.tarot.finalReading.settings.tone,"narrative");assert.equal(fresh.tarot.finalReading.completedReadings,0);
-c.control("final-coverage-reset");assert.equal(broad.finalReading.completedReadings,0);assert.equal(broadMessages.length,3);
+c.control("final-coverage-reset");assert.equal(broad.finalReading.completedReadings,0);assert.equal(broadMessages.length,9);
 assert.equal(broad.finalReading.settings.tone,"narrative");
 c.control("reset");assert.equal(broad.finalReading.settings.tone,"narrative");
-assert.deepEqual(tarotFinalContext([],{finalReading:createFinalReadingState({coverageMode:"chronological"})}).plannedSceneIds,[7,8,9]);
+assert.deepEqual(tarotFinalContext([],{finalReading:createFinalReadingState({coverageMode:"chronological"})}).plannedSceneIds,[7]);
 c.control("start",{readingMode:"final"});
 c.control("claim-camera",{owner:"broad-camera"});
 c.control("select",{card,source:"camera",owner:"broad-camera"});
@@ -167,4 +187,4 @@ c.control("tracking-resumed",{owner:"broad-camera",signature:speechJob.signature
 assert.equal(broad.response.status,"presenting");
 assert.equal(broad.response.id,responseId,"tracking resumes the same interpretation");
 c.cancel();
-console.log(JSON.stringify({ ok: true, checks: ["PDF hash; complete scene excerpts span all 12 pages", "independent profile and normalized settings", "panorama covers all nine scenes in three complete readings, even for the same card", "claimed scene IDs without concrete details are rejected", "one correction for underdeveloped output; actor names rejected", "coverage advances only after presentation, once per reading", "settings persist while coverage resets; old history stays intact", "pending generation cancels when Final settings change", "independent budget; cross-mode and legacy cache rejected"] }, null, 2));
+console.log(JSON.stringify({ ok: true, checks: ["PDF hash; complete scene excerpts span all 12 pages", "independent profile and normalized settings", "optional panorama covers all nine scenes with brief readings, even for the same card", "claimed scene IDs without concrete details are rejected", "one/two paragraphs; card evidence required; single repair; prologue contract preserved; legacy profile migrated", "coverage advances only after presentation, once per reading", "settings persist while coverage resets; old history stays intact", "pending generation cancels when Final settings change", "independent budget; cross-mode and legacy cache rejected"] }, null, 2));
