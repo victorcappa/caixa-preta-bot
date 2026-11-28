@@ -30,7 +30,17 @@ assert(source.find(scene=>scene.scene===13).text.includes("SÍNDROME DE TOURETTE
 assert(source.find(scene=>scene.scene===15).text.includes("Mcluhan"));
 assert.throws(()=>readFinalSceneSources("wrong-hash"),/TAROT_FINAL_SOURCE_CHANGED/);
 const catalog = await readCatalog();
-for (const card of catalog) assert(tarotFinalContext([card]).scenes.some(scene => scene.affinity.startsWith("ponte editorial")), `No suggested bridge for ${card.name}`);
+for (const card of catalog) {
+  const context=tarotFinalContext([card]);
+  assert(context.scenes.some(scene=>scene.affinity.startsWith("ponte editorial")),`No future bridge for ${card.name}`);
+  assert.deepEqual(context.scenes.map(scene=>scene.scene),[11,12,13,14,15]);
+  assert(!/piet[àáa]/iu.test(JSON.stringify(context)),"the current scene is absent from the source context");
+  for(const coverageMode of ["panorama","chronological","affinity"]){
+    const future=tarotFinalContext([card],{finalReading:createFinalReadingState({coverageMode,scenesPerReading:2})});
+    assert(future.plannedSceneIds.every(id=>id>10),"no route may plan a current or earlier scene");
+    assert(future.sourceExcerpts.every(scene=>scene.scene>10));
+  }
+}
 
 let state = createTarotState();
 const messages = [], saved = [];
@@ -47,6 +57,7 @@ assert.equal(tarotWordLimit({maxWords:60,finalMaxWords:240}, "training"), 60);
 assert.equal(tarotWordLimit({finalMaxWords:80}, "final"), 80);
 assert.equal(normalizeTarotConfig({finalMaxWords:999}).finalMaxWords, 120);
 assert.throws(() => validateTarotFinalNarrative(normalizeNarrative(shortReading,card.elements,finalOptions)), /TAROT_FINAL_TOO_SHORT/);
+assert.throws(() => validateTarotFinalNarrative({text:"A Geógrafa e o Piloto realizam a Pietà."}),/TAROT_FINAL_CURRENT_SCENE/);
 assert.throws(() => validateTarotFinalNarrative({text:"Ney e Robinson repetem a conversa."}), /TAROT_FINAL_ACTOR_NAMES/);
 assert.throws(() => validateTarotFinalNarrative({text:"Uma memória encontra outro arquivo."}), /TAROT_FINAL_CHARACTER_MISSING/);
 assert.throws(() => normalizeNarrative({paragraphs:[...shortReading.paragraphs,...shortReading.paragraphs,...shortReading.paragraphs]},card.elements,finalOptions),/TAROT_NARRATIVE_INVALID/);
@@ -63,7 +74,15 @@ const repaired=await generateValidatedNarrative({cards:[card],...finalOptions,va
   attempts++;if(attempts===1)return shortReading;
   assert.equal(repairReason,"TAROT_FINAL_TOO_SHORT");return buildFinalMockReading(continuation,[card.elements[0]]);
 }});
-assert.equal(attempts,2);assert(repaired.text.split(/\s+/).length>=40);assert(repaired.text.split(/\s+/).length<=100);
+assert.equal(attempts,2);
+let currentAttempts=0;
+const futureReading=await generateValidatedNarrative({cards:[card],...finalOptions,validate:validateTarotFinalNarrative,generate:async({repairReason})=>{
+  currentAttempts++;
+  if(currentAttempts===1)return {paragraphs:[[{text:"A Geógrafa e o Piloto realizam a Pietà.",elementIds:[card.elements[0].id]}]],sceneIds:[14]};
+  assert.equal(repairReason,"TAROT_FINAL_CURRENT_SCENE");return buildFinalMockReading(continuation,[card.elements[0]]);
+}});
+assert.equal(currentAttempts,2);assert(!/piet[àáa]/iu.test(futureReading.text));
+assert(repaired.text.split(/\s+/).length>=40);assert(repaired.text.split(/\s+/).length<=100);
 assert.equal(repaired.text.split("\n\n").length,1);
 const twoSceneContext=tarotFinalContext([card],{finalReading:createFinalReadingState({scenesPerReading:2})});
 const twoSceneGenerated=buildFinalMockReading(twoSceneContext,[card.elements[0]]);
@@ -101,7 +120,7 @@ assert.equal(state.autonomy.status, "off");
 assert.throws(() => controller.control("floor-start"), /TAROT_FINAL_READING_ONLY/);
 assert.throws(() => controller.control("autonomy-start"), /TAROT_FINAL_READING_ONLY/);
 const finalMessage = messages.at(-1);
-assert.throws(() => controller.control("restore-presentation", {message:{...finalMessage,tarot:{...finalMessage.tarot,narrativeVersion:5}}}), /TAROT_NARRATIVE_OUTDATED/);
+assert.throws(() => controller.control("restore-presentation", {message:{...finalMessage,tarot:{...finalMessage.tarot,narrativeVersion:6}}}), /TAROT_NARRATIVE_OUTDATED/);
 controller.control("start"); select();
 assert.equal(state.readingMode, "training");
 assert.throws(() => controller.control("restore-presentation", { message: finalMessage }), /TAROT_READING_MODE_CHANGED/);
@@ -123,10 +142,10 @@ const c=createTarotController({get:()=>broad,set:value=>{broad=value;},emit:()=>
 c.control("final-settings",{settings:{coverageMode:"panorama"}});
 c.control("start",{readingMode:"final"});c.control("claim-camera",{owner:"broad-camera"});
 const seen=[];
-for(let index=0;index<9;index++){
+for(let index=0;index<5;index++){
   const card=catalog[6],elements=[card.elements[0]];
   const continuation=tarotFinalContext([card],{finalReading:broad.finalReading});
-  assert.deepEqual(continuation.plannedSceneIds,[[7],[10],[13],[8],[11],[14],[9],[12],[15]][index]);
+  assert.deepEqual(continuation.plannedSceneIds,[[11],[13],[15],[12],[14]][index]);
   assert(continuation.sourceExcerpts.every(excerpt=>excerpt.text.length>200));
   const generated=buildFinalMockReading(continuation,elements);
   const reading=normalizeNarrative(generated,elements,finalOptions);
@@ -141,7 +160,7 @@ for(let index=0;index<9;index++){
   c.control("presented",{owner:"broad-camera",responseId:broad.response.id,chars:broad.response.text.length});
   assert.equal(broad.finalReading.completedReadings,index+1,"duplicate acknowledgements cannot count twice");
 }
-assert.equal(new Set(seen).size,9);assert(Object.values(broad.finalReading.coverage).every(count=>count===1));
+assert.equal(new Set(seen).size,5);assert(Object.values(broad.finalReading.coverage).every(count=>count===1));
 assert.equal(publicTarotSnapshot(broad).finalReading,undefined);
 assert.equal(publicTarotSnapshot(broad).presentation.repeatOnReturn,true,"returning the same card advances the panorama");
 const affinitySettings=normalizeFinalSettings({coverageMode:"affinity"});
@@ -150,17 +169,17 @@ assert.equal(publicTarotSnapshot(affinityState).presentation.repeatOnReturn,fals
 affinityState.finalReading.settings={...affinitySettings,tone:"narrative"};
 assert.equal(publicTarotSnapshot(affinityState).presentation.repeatOnReturn,true,"changed settings re-arm a returning card without exposing private settings");
 const pending=c.begin();c.control("final-settings",{settings:{tone:"narrative",interpretation:15}});
-assert(pending.controller.signal.aborted);assert.equal(broad.finalReading.completedReadings,9);
+assert(pending.controller.signal.aborted);assert.equal(broad.finalReading.completedReadings,5);
 const preferences=extractOperatorPreferences({tarot:broad});
 assert.equal(preferences.tarot.finalReading.settings.tone,"narrative");
 assert.equal(preferences.tarot.finalReading.coverage,undefined);
 assert.equal(preferences.tarot.finalReading.completedReadings,undefined);
 const fresh={tarot:createTarotState()};applyOperatorPreferences(fresh,preferences);
 assert.equal(fresh.tarot.finalReading.settings.tone,"narrative");assert.equal(fresh.tarot.finalReading.completedReadings,0);
-c.control("final-coverage-reset");assert.equal(broad.finalReading.completedReadings,0);assert.equal(broadMessages.length,9);
+c.control("final-coverage-reset");assert.equal(broad.finalReading.completedReadings,0);assert.equal(broadMessages.length,5);
 assert.equal(broad.finalReading.settings.tone,"narrative");
 c.control("reset");assert.equal(broad.finalReading.settings.tone,"narrative");
-assert.deepEqual(tarotFinalContext([],{finalReading:createFinalReadingState({coverageMode:"chronological"})}).plannedSceneIds,[7]);
+assert.deepEqual(tarotFinalContext([],{finalReading:createFinalReadingState({coverageMode:"chronological"})}).plannedSceneIds,[11]);
 c.control("start",{readingMode:"final"});
 c.control("claim-camera",{owner:"broad-camera"});
 c.control("select",{card,source:"camera",owner:"broad-camera"});
@@ -187,4 +206,4 @@ c.control("tracking-resumed",{owner:"broad-camera",signature:speechJob.signature
 assert.equal(broad.response.status,"presenting");
 assert.equal(broad.response.id,responseId,"tracking resumes the same interpretation");
 c.cancel();
-console.log(JSON.stringify({ ok: true, checks: ["PDF hash; complete scene excerpts span all 12 pages", "independent profile and normalized settings", "optional panorama covers all nine scenes with brief readings, even for the same card", "claimed scene IDs without concrete details are rejected", "one/two paragraphs; card evidence required; single repair; prologue contract preserved; legacy profile migrated", "coverage advances only after presentation, once per reading", "settings persist while coverage resets; old history stays intact", "pending generation cancels when Final settings change", "independent budget; cross-mode and legacy cache rejected"] }, null, 2));
+console.log(JSON.stringify({ ok: true, checks: ["PDF hash; complete scene excerpts span all 12 pages", "independent profile and normalized settings", "all routes reveal only scenes after the current Pietà; optional panorama covers the five future scenes", "claimed scene IDs without concrete details are rejected", "one/two paragraphs; card evidence required; single repair; prologue contract preserved; legacy profile migrated", "coverage advances only after presentation, once per reading", "settings persist while coverage resets; old history stays intact", "pending generation cancels when Final settings change", "independent budget; cross-mode and legacy cache rejected"] }, null, 2));

@@ -103,9 +103,12 @@ try {
   assert(firstFinal.text.includes("Gamer")&&firstFinal.text.includes("Piloto"));
   assert.equal((await requests()).length, 2);
   const request = (await requests())[1], payload = JSON.parse(request.input.at(-1).content);
-  assert.equal(request.tools, undefined); assert.equal(payload.continuation.scenes.length, 9);
+  assert.equal(request.tools, undefined); assert.equal(payload.continuation.scenes.length, 5);
   assert.deepEqual(payload.continuation.plannedSceneIds,[13]);
   assert.equal(payload.continuation.sourceExcerpts.length,1);
+  assert(payload.continuation.scenes.every(scene=>scene.scene>10));
+  assert(!/piet[àáa]/iu.test(JSON.stringify(payload.continuation)));
+  assert(request.input.some(message=>message.content.includes("A Pietà já está acontecendo")));
   assert(payload.continuation.sourceExcerpts[0].text.includes("BORBOLETA"));
   assert.equal(payload.continuation.settings.interpretation,65);
   assert.equal(request.input.length,3,"no inherited dialogue or host examples");
@@ -149,8 +152,8 @@ try {
   checks.push("independent objective controls save without changing the shared profile; selected scenes use integral source excerpts, concrete details and bounded public text");
   await finalPage.evaluate(() => window.__useCard(16));
   await poll(async () => { const { tarot } = await state(); return tarot.currentCard?.id === 16 && tarot.response?.status === "complete"; }, "second card opens another possibility");
-  assert.deepEqual((await state()).tarot.response.finalReading.sceneIds,[9]);
-  assert((await state()).tarot.response.text.includes("videoclipe")); assert.equal((await requests()).length, 3);
+  assert.deepEqual((await state()).tarot.response.finalReading.sceneIds,[14]);
+  assert((await state()).tarot.response.text.includes("glitch")); assert.equal((await requests()).length, 3);
   await finalPage.screenshot({ path: path.join(output, "tarot-final-pixels.png") });
   await post("/api/tarot",{action:"config",config:{repeatOnReturn:true}});
   await finalPage.evaluate(() => window.__useCard(0));
@@ -158,7 +161,7 @@ try {
   assert.notEqual((await state()).tarot.response.id,firstFinal.id);assert.equal((await requests()).length,4);
   assert.deepEqual((await state()).tarot.response.finalReading.sceneIds,[15]);
   assert.equal(Object.values((await state()).tarot.finalReading.coverage).filter(count=>count>0).length,3);
-  await poll(async()=>(await control.getByLabel("Cobertura da dramaturgia").innerText()).includes("3/9"),"coverage board tracks only the selected excerpts");
+  await poll(async()=>(await control.getByLabel("Cobertura da dramaturgia").innerText()).includes("3/5"),"coverage board tracks only the selected excerpts");
   await new Promise(resolve=>setTimeout(resolve,1200));assert.equal((await requests()).length,4,"stationary card cannot consume another coverage step");
   await control.screenshot({path:path.join(output,"tarot-final-cobertura-completa.png")});
   const snapshot = await (await fetch(base + "/api/state")).json();

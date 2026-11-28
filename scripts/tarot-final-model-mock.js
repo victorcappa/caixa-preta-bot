@@ -3,10 +3,6 @@ import fs from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 
 const descriptions = {
-  7: "o Piloto e o Copiloto repetem a conversa das medalhas, das fotografias no celular e dos quatis. O ensaio incorpora dança, corridas e sangue; o Piloto entra em bug até um estrondo vindo do teto interromper a experiência.",
-  8: "o Piloto aparece em looping em camas de espelhos. A Geógrafa relaciona a permanência das imagens aos motores, enquanto cortinas e um biombo cercam o lugar encantado.",
-  9: "o Piloto canta sua história num videoclipe paródico, com medalha e isqueiro Zippo. A canção traz a cumulonimbus e a cabine explodida, enquanto ele amarra o braço.",
-  10: "a Geógrafa sustenta o Piloto no colo e os dois compõem a Pietà durante uma live ritual. A posição dos corpos retoma uma imagem anterior, ligada à morte dele.",
   11: "os Técnicos apresentam malas de ferramentas e propõem escanear a plateia ao longo da temporada. Os registros seriam uma chave para a ilha virtual inspirada em Morel.",
   12: "duas caixas escondem os galos robóticos Vivo e Morto, montados com motores, olhos e restos orgânicos. O sistema apresenta histórico de vitórias e odds crescentes antes da rinha.",
   13: "a Gamer conduz o Piloto por coordenadas e comandos. Ele come a Borboleta quando deveria conversar com ela, passa mal e retorna por respawn; ela pede acesso à caixa.",

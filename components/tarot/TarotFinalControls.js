@@ -15,7 +15,7 @@ export default function TarotFinalControls() {
   const current = tarot?.readingMode === "final";
   const active = current && tarot.active;
   const settings=normalizeFinalSettings(tarot?.finalReading?.settings),coverage=tarot?.finalReading?.coverage||{};
-  const sceneNames=["Reencenação / quati","Quarto dos espelhos","Videoclipe do aviador","Ritual / Pietà","Malas técnicas / ilha virtual","Galos Vivo e Morto","Borboleta / precipício","Você morreu / pixels","Bicicleta / dois sóis"];
+  const sceneNames=["Malas técnicas / ilha virtual","Galos Vivo e Morto","Borboleta / precipício","Você morreu / pixels","Bicicleta / dois sóis"];
   const refresh = useCallback(async () => {
     const response = await fetch("/api/tarot", { cache: "no-store" });
     const result = await response.json();
@@ -58,7 +58,7 @@ export default function TarotFinalControls() {
     <div className={styles.section}>
       <h2>CONTINUAÇÕES POSSÍVEIS</h2>
       <p>Como no prólogo, cada carta revela parte da dramaturgia e abre uma interpretação do bot sobre o futuro da peça. Imagem, ação cênica e reflexão se encontram em um ou dois parágrafos curtos, com até 100 palavras no padrão.</p>
-      <p>Memória e reencenação, espelhos, aviador em videoclipe, Pietà, malas e ilha virtual, galos Vivo e Morto, borboleta e precipício, corpo em pixel e bicicleta voadora.</p>
+      <p>Trechos futuros de “Próximas etapas da peça”: malas e ilha virtual, galos Vivo e Morto, borboleta e precipício, corpo em pixel e bicicleta voadora. A cena atual fica fora da leitura.</p>
       <p role="status">{!tarot ? "CONECTANDO À SESSÃO" : active ? `TARÔ FINAL ATIVO · ${tarot.suspended ? "PAUSADO" : tarot.generation === "pending" ? "INTERPRETANDO" : "AGUARDANDO CARTA"}` : current ? "TARÔ FINAL EM ESPERA" : "TARÔ FINAL EM ESPERA · INICIE PARA TROCAR A LEITURA"}</p>
       {error ? <p role="alert" className={styles.error}>{error}</p> : null}
     </div>
@@ -82,7 +82,7 @@ export default function TarotFinalControls() {
           <label>Cenas por leitura<select aria-label="Cenas por leitura" value={settings.scenesPerReading} disabled={pending} onChange={event=>command("final-settings",{settings:{scenesPerReading:Number(event.target.value)}})}>{[1,2].map(value=><option key={value} value={value}>{value}</option>)}</select></label>
           <label>Detalhes por cena<select aria-label="Detalhes por cena" value={settings.detailsPerScene} disabled={pending} onChange={event=>command("final-settings",{settings:{detailsPerScene:Number(event.target.value)}})}>{[1,2].map(value=><option key={value} value={value}>{value} ações ou dispositivos</option>)}</select></label>
         </div>
-        <p role="status" aria-label="Cobertura da dramaturgia">{FINAL_SCENE_IDS.filter(id=>coverage[id]>0).length}/9 cenas apresentadas · {tarot.finalReading?.completedReadings||0} leituras concluídas</p>
+        <p role="status" aria-label="Cobertura da dramaturgia">{FINAL_SCENE_IDS.filter(id=>coverage[id]>0).length}/{FINAL_SCENE_IDS.length} cenas apresentadas · {tarot.finalReading?.completedReadings||0} leituras concluídas</p>
         <div className={styles.configGrid}>{FINAL_SCENE_IDS.map((id,index)=><span key={id} data-final-scene={id}>{coverage[id]>0?"✓":"○"} {id} · {sceneNames[index]} {coverage[id]>0?`(${coverage[id]}×)`:""}</span>)}</div>
         <p className={styles.hint}>{settings.coverageMode==="affinity"?"A carta orienta a escolha do trecho revelado. Essa opção pode voltar às mesmas cenas.":"Cenas menos apresentadas entram primeiro, sempre ligadas à carta em um ou dois parágrafos. Uma nova apresentação avança o percurso; movimentos contínuos não disparam leituras extras."}</p>
         <button disabled={pending} onClick={()=>command("final-coverage-reset")}>REINICIAR PERCURSO</button>
