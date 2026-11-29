@@ -52,12 +52,13 @@ async function fixture() {
   await fs.writeFile(tool, `#!/usr/bin/env node
     const fs=require('node:fs'),path=require('node:path');
     const name=path.basename(process.argv[1]);
+    if(process.argv.includes('-version')){console.log('fixture tool');process.exit(0);}
     if(name==='blender'){
       if(process.env.MODEL3D_FIXTURE_RENDER_FAIL==='1')process.exit(1);
       const cfg=JSON.parse(fs.readFileSync(process.argv.at(-1),'utf8'));fs.mkdirSync(cfg.output,{recursive:true});
       console.log('CP3D_FRAME:600');
     }else if(name==='ffmpeg')fs.writeFileSync(process.argv.at(-1),'fixture MP4');
-    else console.log(JSON.stringify({streams:[{codec_type:'video',codec_name:'h264',pix_fmt:'yuv420p',width:1920,height:1080,nb_frames:'600'}],format:{duration:'20.000000'}}));
+    else console.log(JSON.stringify({streams:[{codec_type:'video',codec_name:'h264',pix_fmt:'yuv420p',width:1920,height:1080,nb_frames:'600',r_frame_rate:'30/1'}],format:{duration:'20.000000'}}));
   `, { mode: 0o700 });
   for (const name of ['blender', 'ffmpeg', 'ffprobe']) await fs.symlink(tool, path.join(root, name));
   process.env.CAIXA_PRETA_MODEL_3D_DIR = path.join(root, 'tasks');

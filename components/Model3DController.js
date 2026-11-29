@@ -31,8 +31,10 @@ const errors = {
   LOCAL_SPLAT_OUT_OF_MEMORY: 'O Mac ficou sem memória para esta conversão. Feche aplicativos pesados e retome a tarefa.',
   LOCAL_SPLAT_TIMEOUT: 'A conversão local excedeu 30 minutos e foi interrompida. Você pode retomar a tarefa.',
   IMAGE_DIMENSIONS_TOO_LARGE: 'Use uma imagem de até 40 megapixels.',
+  LOCAL_SPLAT_VIDEO_FAILED: 'O vídeo local falhou. O splat está salvo; use Retomar vídeo para repetir apenas a renderização.',
+  DOWNLOADS_SAVE_FAILED: 'O MP4 está pronto, mas não foi possível salvá-lo em Downloads. Confira a permissão da pasta e retome a tarefa; o vídeo também pode ser baixado aqui.',
 };
-const labels = { queued: 'Na fila', preparing: 'Preparando imagem', generating: 'Gerando modelo 3D', rendering: 'Renderizando vídeo', encoding: 'Montando MP4', done: 'Concluído', failed: 'Falhou', cancelled: 'Cancelado', interrupted: 'Processo interrompido' };
+const labels = { queued: 'Na fila', preparing: 'Preparando imagem', generating: 'Gerando modelo 3D', rendering: 'Renderizando vídeo', encoding: 'Montando MP4', saving: 'Salvando em Downloads', done: 'Concluído', failed: 'Falhou', cancelled: 'Cancelado', interrupted: 'Processo interrompido' };
 const stages = { QUEUED: 'Aguardando processamento', PREPROCESSING: 'Preparando a imagem', 'STARTING GPU': 'Iniciando a GPU sob demanda. Essa etapa pode levar alguns minutos.', 'LOADING MODEL': 'Carregando o gerador', 'GENERATING 3D': 'Construindo a geometria 3D', TEXTURING: 'Aplicando as texturas', EXPORTING: 'Exportando o modelo', POSTPROCESSING: 'Finalizando o modelo', OPTIMIZING: 'Otimizando o arquivo', 'ANALYZING GEOMETRY': 'Conferindo a geometria', UPLOADING: 'Recebendo os arquivos gerados', VALIDATING: 'Validando o modelo', DONE: 'Modelo 3D gerado' };
 const message = code => errors[code] || `A tarefa parou (${code}). Consulte o diagnóstico abaixo. Nenhum novo envio é feito automaticamente.`;
 const pendingKey = 'caixa-preta:model-3d-request';
@@ -130,7 +132,8 @@ export default function Model3DController() {
           <div className={styles.estimate} aria-label="Previsão de tempo"><strong>Previsão: {estimateText(diagnostic?.estimate)}</strong>
             <p>{diagnostic?.estimate?.basis === 'measured' ? `Baseada em ${diagnostic.estimate.samples} conversão(ões) neste Mac. O tempo varia com o uso da máquina.` : 'Estimativa inicial; será ajustada após as primeiras conversões neste Mac.'}</p></div>
           <p className={styles.note}>SHARP da Apple · sem RunPod e sem cobrança de GPU na nuvem. Após a instalação, a imagem e o processamento ficam neste computador. O Mac deve permanecer ligado; você pode fechar esta aba.</p>
-          <p className={styles.note}>Saída: Gaussian Splat (.ply e .splat), com prévia 3D. Uma foto permite explorar profundidade e vistas próximas; não reconstrói um verso confiável para um giro de 360°.</p>
+          <p className={styles.note}>Gera o Gaussian Splat e um MP4 em loop: giro de 360° no eixo Y · fundo preto · 1920×1080 · 30 fps · 20 segundos · sem áudio. O vídeo é salvo automaticamente na pasta Downloads deste Mac.</p>
+          <p className={styles.note}>O giro mostra a reconstrução da foto. As áreas ocultas e o verso podem apresentar lacunas e distorções.</p>
           <p className={styles.note}>O modelo SHARP tem licença para pesquisa não comercial. <a href="https://github.com/apple-aiml-research/ml-sharp/blob/main/LICENSE_MODEL" target="_blank" rel="noreferrer">Termos da Apple</a>.</p>
         </> : <><p className={styles.note}>MP4: 1920×1080 · 30 fps · 20 segundos · sem áudio. O fundo do vídeo será sempre preto. Você pode fechar esta aba e voltar depois.</p>
         <label className={styles.check}><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />Autorizar esta geração no RunPod, com cobrança de GPU na conta configurada.</label></>}
@@ -146,6 +149,7 @@ export default function Model3DController() {
           <p>{task.engine === 'sharp-local' ? 'Neste Mac · Gaussian Splat' : 'RunPod · GLB + vídeo'}</p>
           <p role="status">{({ 'LOADING LOCAL MODEL': 'Carregando SHARP na memória do Mac', 'GENERATING LOCAL SPLAT': 'Gerando Gaussian Splat neste Mac', 'EXPORTING LOCAL SPLAT': 'Salvando o Gaussian Splat' })[task.detail] || stages[task.detail] || task.detail}</p>
           {task.engine === 'sharp-local' && <p>{taskTiming(task)}</p>}
+          {task.savedToDownloads && <p>Salvo em Downloads: {task.downloadName}</p>}
           {task.status === 'rendering' && <><progress value={task.frame} max={task.frames} aria-label="Renderização do vídeo" /><small>{task.frame} / {task.frames} quadros</small></>}
           {task.error && <p className={styles.error}>{message(task.error)}</p>}
           {task.failedStage && <p className={styles.error}>Fase interrompida: {stages[task.failedStage] || task.failedStage}</p>}
@@ -157,7 +161,8 @@ export default function Model3DController() {
             {task.videoUrl && <a href={`${task.videoUrl}?download`}>Baixar vídeo MP4</a>}
             {task.plyUrl && <a href={`${task.plyUrl}?download`}>Baixar Gaussian PLY</a>}
             {task.splatUrl && <a href={`${task.splatUrl}?download`}>Baixar SPLAT</a>}
-            {task.canResume && <button type="button" disabled={busy} onClick={() => act(task.id, 'resume')}>{task.modelReady ? 'Retomar vídeo' : 'Retomar tarefa'}</button>}
+            {task.canMakeVideo && <button type="button" disabled={busy || active} onClick={() => act(task.id, 'render-video')}>Gerar vídeo 360°</button>}
+            {task.canResume && <button type="button" disabled={busy} onClick={() => act(task.id, 'resume')}>{task.modelReady || task.splatUrl ? 'Retomar vídeo' : 'Retomar tarefa'}</button>}
             {task.canCancel && <button type="button" disabled={busy} onClick={() => act(task.id, 'cancel')}>Cancelar tarefa</button>}
           </div>
         </article>)}

@@ -27,15 +27,20 @@ async function localFixture(output) {
       fs.writeFileSync(path.join(dest,'model.splat'),b);
       fs.writeFileSync(path.join(dest,'model.ply'),'ply\\n'+ 'fixture '.repeat(30));
       fs.writeFileSync(path.join(dest,'splat-info.json'),JSON.stringify({count:n,fovY:55,aspect:1.5,depth:2,device:'mps'}));
+      fs.writeFileSync(path.join(dest,'predictor-runs'),String(Number(fs.existsSync(path.join(dest,'predictor-runs'))?fs.readFileSync(path.join(dest,'predictor-runs'),'utf8'):0)+1));
+      // This fixture simulates prediction plus a previously validated render.
+      fs.writeFileSync(path.join(dest,'loop.mp4'),'fixture MP4');
+      fs.writeFileSync(path.join(dest,'splat-video-info.json'),JSON.stringify({profile:'splat-turntable-360-v1'}));
       console.log('CP3D_SHARP:'+JSON.stringify({stage:'DONE',device:'mps'}));
     }
   `, { mode: 0o700 });
   process.env.CAIXA_PRETA_SHARP_DIR = directory; process.env.CAIXA_PRETA_SHARP_PYTHON = python;
+  process.env.CAIXA_PRETA_MODEL_3D_DOWNLOADS = path.join(output, 'downloads');
   return output;
 }
 async function main() {
   const host = { cpu: 'fixture', memoryGiB: 24 };
-  const sample = durationSeconds => ({ engine: 'sharp-local', status: 'done', localDevice: 'mps', hardware: host, durationSeconds });
+  const sample = durationSeconds => ({ engine: 'sharp-local', status: 'done', localDevice: 'mps', hardware: host, durationSeconds, fullPipeline: true, videoProfile: 'splat-turntable-360-v1', savedToDownloads: true });
   const prediction = sharp.estimateFor([sample(40), sample(60), { ...sample(900), localDevice: 'cpu' }, { ...sample(900), hardware: { cpu: 'other' } }], 'mps', host);
   assert.equal(prediction.samples, 2); assert.equal(prediction.minSeconds, 35); assert.equal(prediction.maxSeconds, 90);
   const output = await localFixture();
@@ -51,7 +56,13 @@ async function main() {
   assert.equal((await service.create(request)).id, task.id, 'duplicate upload is idempotent');
   await assert.rejects(service.create({ ...request, engine: 'trellis-runpod' }), /REQUEST_CONFLICT/);
   const done = await waitFor(task.id, 'done');
-  const view = await store.publicTask(done); assert(view.plyUrl); assert(view.splatUrl); assert(!view.modelUrl); assert(!view.videoUrl);
+  const view = await store.publicTask(done); assert(view.plyUrl); assert(view.splatUrl); assert(!view.modelUrl); assert(view.videoUrl); assert(view.savedToDownloads);
+  assert.equal(await fs.readFile(path.join(process.env.CAIXA_PRETA_MODEL_3D_DOWNLOADS, view.downloadName), 'utf8'), 'fixture MP4');
+  const downloads = require('../lib/model-3d/downloads.cjs');
+  assert.equal(await downloads.saveVideo(done, store.file(done.id, 'loop.mp4')), done.downloadName, 'retry reuses an identical download');
+  const other = store.file(done.id, 'other.mp4'); await fs.writeFile(other, 'different video');
+  const alternate = await downloads.saveVideo(done, other); assert.notEqual(alternate, done.downloadName);
+  assert.equal(await fs.readFile(path.join(downloads.directory(), done.downloadName), 'utf8'), 'fixture MP4', 'never overwrite an existing download');
   assert(done.durationSeconds > 0); assert.equal((await sharp.diagnostics()).estimate.basis, 'measured');
   const failed = await service.create({ ...request, id: randomUUID(), buffer: Buffer.from('fail') });
   const failure = await waitFor(failed.id, 'failed'); assert.equal(failure.error, 'LOCAL_SPLAT_OUT_OF_MEMORY');
@@ -59,9 +70,19 @@ async function main() {
   const slow = await service.create({ ...request, id: randomUUID(), buffer: Buffer.from('slow') });
   await assert.rejects(service.action(failed.id, 'resume'), /TASK_ACTIVE/, 'resume shares admission with new tasks');
   await service.action(slow.id, 'cancel'); await waitFor(slow.id, 'cancelled');
+  const destination = process.env.CAIXA_PRETA_MODEL_3D_DOWNLOADS;
+  const blocker = path.join(output, 'not-a-directory'); await fs.writeFile(blocker, 'block');
+  // Start from a saved splat, like results created before automatic video.
+  const old = await store.read(done.id); old.savedToDownloads = false; old.downloadName = null; await store.save(old);
+  process.env.CAIXA_PRETA_MODEL_3D_DOWNLOADS = blocker;
+  await service.action(done.id, 'render-video');
+  assert.equal((await waitFor(done.id, 'failed')).error, 'DOWNLOADS_SAVE_FAILED');
+  process.env.CAIXA_PRETA_MODEL_3D_DOWNLOADS = destination;
+  await service.action(done.id, 'resume'); await waitFor(done.id, 'done');
+  assert.equal(await fs.readFile(store.file(done.id, 'predictor-runs'), 'utf8'), '1', 'video/download recovery never repeats inference');
   await assert.rejects(service.create({ ...request, id: randomUUID(), engine: 'unknown' }), /INVALID_OPTIONS/);
   console.log(JSON.stringify({ ok: true, output, checks: ['offline engine bypasses broken cloud configuration', 'idempotency separates engines',
-    'PLY/SPLAT results and measured estimate', 'safe memory failure and recovery', 'cancellation and admission', 'no provider credentials in local environment'], scope: 'simulated predictor; real inference measured separately' }, null, 2));
+    'PLY/SPLAT/video results and measured total estimate', 'Downloads copy, conflict protection and recovery without inference', 'safe memory failure and recovery', 'cancellation and admission', 'no provider credentials in local environment'], scope: 'simulated predictor/video; real inference/render measured separately' }, null, 2));
 }
 if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });
 module.exports = { localFixture };

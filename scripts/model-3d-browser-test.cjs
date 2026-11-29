@@ -55,7 +55,10 @@ async function main() {
     const box = await preview.boundingBox(); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down(); await page.mouse.move(box.x + box.width * .7, box.y + box.height * .6, { steps: 5 }); await page.mouse.up();
     await page.getByText(/Baseada em 1 conversão/).waitFor();
+    await page.getByText(/Salvo em Downloads:/).waitFor();
     const localTask = (await (await fetch(base + '/api/modelo-3d')).json()).tasks[0];
+    assert(localTask.savedToDownloads); assert(localTask.videoUrl);
+    assert.equal(await fs.readFile(path.join(process.env.CAIXA_PRETA_MODEL_3D_DOWNLOADS, localTask.downloadName), 'utf8'), 'fixture MP4');
     const ply = await fetch(base + localTask.plyUrl + '?download'); assert.match(ply.headers.get('content-disposition'), /modelo-3d.ply/);
     assert.equal((await fetch(base + localTask.splatUrl, { headers: { Range: 'bytes=0-31' } })).status, 206);
     await page.screenshot({ path: path.join(output, 'modelo-3d-local-desktop.png'), fullPage: true });
