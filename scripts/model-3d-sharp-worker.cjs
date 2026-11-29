@@ -1,0 +1,76 @@
+const fs = require('node:fs/promises');
+const { spawn } = require('node:child_process');
+const store = require('../lib/model-3d/store.cjs');
+const sharp = require('../lib/model-3d/localSharp.cjs');
+const exists = file => fs.access(file).then(() => true, () => false);
+
+async function main(id) {
+  const release = await store.claim(id);
+  if (!release) return;
+  const task = await store.read(id);
+  let updates = Promise.resolve();
+  const save = () => { updates = updates.then(() => store.save(task)); return updates; };
+  const cancelled = () => exists(store.file(id, 'cancel'));
+  try {
+    if (task.engine !== 'sharp-local') throw Error('INVALID_OPTIONS');
+    if (await cancelled()) throw Error('CANCELLED');
+    task.status = 'generating'; task.detail = 'LOADING LOCAL MODEL'; task.error = null;
+    task.startedAt = new Date().toISOString(); task.hardware = sharp.hardware();
+    await save();
+    await new Promise((resolve, reject) => {
+      const child = spawn(sharp.python(), [sharp.script(), '--input', store.file(id, 'input'), '--output', store.directory(id),
+        '--checkpoint', sharp.checkpoint()], { env: sharp.environment(), stdio: ['ignore', 'pipe', 'ignore'] });
+      let buffer = '', failure, stopping = false, killTimer, polling = false;
+      const stop = code => {
+        if (stopping) return;
+        stopping = true; failure = code; child.kill('SIGTERM');
+        killTimer = setTimeout(() => child.kill('SIGKILL'), 5000);
+      };
+      const timeout = setTimeout(() => stop('LOCAL_SPLAT_TIMEOUT'), 30 * 60000);
+      const timer = setInterval(async () => {
+        if (polling) return;
+        polling = true;
+        try { if (await cancelled()) stop('CANCELLED'); else await save(); }
+        catch { stop('LOCAL_STORAGE_FAILED'); }
+        finally { polling = false; }
+      }, 1000);
+      function cleanup() { clearInterval(timer); clearTimeout(timeout); clearTimeout(killTimer); }
+      child.stdout.on('data', data => {
+        buffer = (buffer + data).slice(-16000);
+        const lines = buffer.split('\n'); buffer = lines.pop();
+        for (const line of lines) {
+          if (!line.startsWith('CP3D_SHARP:')) continue;
+          try {
+            const event = JSON.parse(line.slice(11));
+            if (['LOCAL_SPLAT_FAILED', 'LOCAL_SPLAT_OUT_OF_MEMORY', 'IMAGE_DIMENSIONS_TOO_LARGE'].includes(event.error)) failure = event.error;
+            if (['LOADING LOCAL MODEL', 'PREPROCESSING', 'GENERATING LOCAL SPLAT', 'EXPORTING LOCAL SPLAT', 'DONE'].includes(event.stage)) task.detail = event.stage;
+            if (['mps', 'cpu'].includes(event.device)) task.localDevice = event.device;
+            save();
+          } catch { failure = 'LOCAL_SPLAT_FAILED'; }
+        }
+      });
+      child.once('error', () => { cleanup(); reject(Error('LOCAL_SPLAT_UNAVAILABLE')); });
+      child.once('exit', code => { cleanup(); code === 0 && !stopping ? resolve() : reject(Error(failure || 'LOCAL_SPLAT_FAILED')); });
+    });
+    await updates;
+    if (await cancelled()) throw Error('CANCELLED');
+    const info = JSON.parse(await fs.readFile(store.file(id, 'splat-info.json'), 'utf8'));
+    const model = await fs.stat(store.file(id, 'model.ply')), splat = await fs.stat(store.file(id, 'model.splat'));
+    if (!(info.count > 0) || splat.size !== info.count * 32 || model.size < 100) throw Error('LOCAL_SPLAT_FAILED');
+    task.splatReady = true; task.localDevice = info.device; task.splatInfo = info;
+    task.durationSeconds = Math.round((Date.now() - Date.parse(task.startedAt)) / 10) / 100;
+    task.finishedAt = new Date().toISOString(); task.status = 'done'; task.detail = 'Gaussian Splat pronto';
+    await save();
+  } catch (error) {
+    await updates;
+    const safe = new Set(['CANCELLED', 'INVALID_OPTIONS', 'LOCAL_STORAGE_FAILED', 'LOCAL_SPLAT_UNAVAILABLE', 'LOCAL_SPLAT_TIMEOUT',
+      'LOCAL_SPLAT_FAILED', 'LOCAL_SPLAT_OUT_OF_MEMORY', 'IMAGE_DIMENSIONS_TOO_LARGE']);
+    task.error = safe.has(error.message) ? error.message : 'LOCAL_SPLAT_FAILED';
+    task.status = task.error === 'CANCELLED' ? 'cancelled' : 'failed';
+    if (task.status === 'cancelled') task.error = null;
+    task.detail = task.status === 'cancelled' ? 'Conversão local cancelada' : 'A conversão local parou';
+    await save();
+  } finally { await release(); }
+}
+if (require.main === module) main(store.validId(process.argv[2])).then(() => process.exit(0)).catch(() => process.exit(1));
+module.exports = { main };

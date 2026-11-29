@@ -168,7 +168,7 @@ Mic checks: `test:audience-microphone` (RMS); `test:controller-microphone` (reco
 
 ## Bot parameters
 
-The adjacent **modelo-3D** tab (`/modelo-3d`) owns private image uploads, TRELLIS generation and local black-background turntable MP4s. Configuration, per-generation cost authorization, recovery, checks and the unresolved live-provider acceptance boundary: `docs/MODELO_3D.md`.
+**modelo-3D** (`/modelo-3d`): offline Mac SHARP splats/preview/ETA by default; RunPod GLB/MP4 is a separate choice with cost consent. Install: `npm run modelo-3d:sharp:setup`. Setup, license, recovery and checks: `docs/MODELO_3D.md`.
 
 `/operator` exposes only typing speed (5–60 characters/s), punctuation pause (0–2 s), minimum gap between lines (0–10 s), font, typing click frequency, the four personality sliders and model selection. Conversation, preview, games, projection controls and diagnostics stay out of this tab. The right-menu launcher still opens the public conversation.
 

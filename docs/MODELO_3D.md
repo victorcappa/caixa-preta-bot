@@ -1,6 +1,30 @@
-# Imagem → modelo 3D → vídeo
+# Imagem → Gaussian Splat local ou modelo GLB + vídeo
 
 Abra a aba **modelo-3D** no cabeçalho dos controles (ao lado de Operator), em `/modelo-3d`.
+
+## Neste Mac · Gaussian Splat
+
+A opção local vem selecionada. Envie PNG, JPEG ou WebP (até 20 MB e 40 megapixels) e clique em **Gerar 3D neste Mac**. O SHARP oficial da Apple infere uma representação de Gaussian Splats usando Metal/MPS no Apple Silicon; se Metal não estiver disponível, usa CPU. A tarefa continua em processo separado ao fechar a aba. O Mac precisa continuar ligado. Há uma tarefa ativa por vez, compartilhada com a opção RunPod; cancelamento, retomada após falha e recarga da lista são privados.
+
+O resultado oferece **Abrir prévia 3D**, **Baixar Gaussian PLY** e **Baixar SPLAT**. A prévia projeta covariâncias anisotrópicas em perspectiva, ordenadas por profundidade; arrastar permite pequenos deslocamentos da câmera. A prévia usa amostragem uniforme de até 200 mil Gaussianas e tela de até 640 pixels por dimensão para conter o custo de navegação; os downloads preservam todas as Gaussianas. Não é uma malha GLB. Uma única foto permite profundidade e vistas próximas, sem um verso confiável para uma volta de 360°. Esta opção não gera o vídeo de giro completo do fluxo TRELLIS. O renderizador de vídeo fornecido pelo próprio SHARP exige CUDA e não é chamado.
+
+Instalação única, sem serviços pagos:
+
+```bash
+npm run modelo-3d:sharp:setup
+```
+
+O comando usa Python 3.13, cria um ambiente isolado em `.runtime/model-3d-local/sharp/`, instala o código Apple fixado na revisão `aed6527499ef91cba3b54c18d49a870f25947190` e baixa aproximadamente 2,8 GB de pesos. Depois, clique em **Verificar novamente**. `CAIXA_PRETA_SHARP_DIR` altera esse diretório e `CAIXA_PRETA_SHARP_PYTHON` permite indicar seu Python já preparado. O código e os pesos têm [termos próprios da Apple](https://github.com/apple-aiml-research/ml-sharp/blob/main/LICENSE_MODEL), que restringem o modelo a pesquisa não comercial; a instalação não concede licença para outros usos.
+
+Após essa preparação, a inferência lê apenas o checkpoint local e bloqueia conexões de rede no Python. O processo recebe um ambiente mínimo, sem credenciais do RunPod/OpenAI/Studio. Abrir a opção local, consultar diagnóstico e gerar não consulta nem ativa o RunPod; bloqueios do provedor e ausência do ImaginAR não impedem a conversão local.
+
+Antes de gerar, a aba mostra uma faixa estimada. Sem medições, usa uma previsão provisória de **30 s a 3 min em Metal** ou **3 a 15 min em CPU**; não é um benchmark. Após conversões concluídas, calcula uma faixa de 70% a 180% da mediana das últimas oito execuções no mesmo processador e dispositivo. O tempo inclui carga do Python/modelo, inferência e exportação, excluindo instalação/download inicial. Durante a tarefa mostra tempo decorrido e previsão restante; se ultrapassar a faixa, informa o atraso sem inventar progresso. O limite de execução é 30 minutos; cancelar encerra o processo local.
+
+**OBSERVADO em 29/11/2026:** a imagem local `assets/intro-game-2/multiview/elisa-branco/views/00.png` (512×512) produziu PLY e SPLAT com **1.179.648 Gaussianas em 39,79 s**, incluindo o processo Python, num **Apple M4 Pro / 24 GB**, usando MPS. Uma única amostra calibra a previsão em aproximadamente 28–72 s; imagens/carga da máquina podem variar. Evidência privada: `.runtime/model-3d/_validation/sharp-local-2026-11-29/result.json`. Isso confirma inferência e exportação locais, sem RunPod; qualidade visual de outras imagens requer avaliação própria.
+
+Arquivos privados por tarefa: `.runtime/model-3d/<id>/input`, `task.json`, `model.ply`, `model.splat` e `splat-info.json`. Não entram em `showState`, SSE, projeção ou reset do espetáculo. A prévia só baixa o splat quando aberta.
+
+## RunPod · modelo GLB + vídeo
 
 1. Envie uma imagem PNG, JPEG ou WebP de até 20 MB. Prefira o objeto inteiro e bem iluminado. A remoção de fundo é opcional; o fundo do vídeo é sempre preto.
 2. Use **Rápida (512)**, selecionada por padrão, ou escolha Padrão (1024)/Alta (1536) para maior resolução e tempo de processamento.
@@ -11,7 +35,7 @@ O MP4 usa H.264/yuv420p, 1920×1080, 30 fps, 600 quadros/20 segundos, sem áudio
 
 ## Execução e recuperação
 
-O servidor precisa estar neste computador, com Node 22.15+/24, Chromium do Playwright (`npx playwright install chromium`), Blender, FFmpeg e FFprobe instalados. A geração usa o pipeline **TRELLIS** já existente no checkout local do ImaginAR; não usa o SPAR3D nem troca de motor automaticamente. Não é necessário abrir o Studio ou pedir a um agente que rode comandos para cada imagem.
+Para a opção RunPod, o servidor precisa estar neste computador, com Node 22.15+/24, Chromium do Playwright (`npx playwright install chromium`), Blender, FFmpeg e FFprobe instalados. A geração usa o pipeline **TRELLIS** já existente no checkout local do ImaginAR; não usa o SPAR3D nem troca de motor automaticamente. Não é necessário abrir o Studio ou pedir a um agente que rode comandos para cada imagem.
 
 O vídeo usa Three.js/WebGL e a GPU local, com captura dos 600 ângulos e normalização para 30 fps. A captura H.264 sem quadros reordenados é aproveitada sem nova compressão; outros codecs são convertidos pelo FFmpeg. O servidor temporário fica somente em `127.0.0.1`, com rotas limitadas ao modelo e bibliotecas locais; requisições externas do navegador são bloqueadas. O Chromium recebe apenas variáveis do sistema, sem credenciais do provedor. Se a captura falhar ou perder quadros, o mesmo GLB passa ao Blender Eevee, sem nova inferência. Nesse caminho, Y glTF corresponde a Z no Blender.
 
@@ -57,8 +81,9 @@ O render integrado completo foi medido separadamente, sem GPU RunPod, em 11/11/2
 
 ## Verificação
 
+- `npm run test:modelo-3d:sharp`: preditor simulado, sem baixar pesos nem executar inferência; diagnóstico e geração independentes de configuração cloud quebrada, idempotência entre motores, PLY/SPLAT, previsão baseada em medições, falha de memória, retomada, cancelamento, admissão compartilhada e ambiente sem credenciais.
 - `npm run test:modelo-3d`: orquestração com provedor local simulado, idempotência, falha do vídeo, retomada, cancelamento, submissão incerta, admissão concorrente, falha de startup/GHCR, cancelamento pendente, ativação com leitura antiga e reconciliação limitada de rejeições explícitas, sem repetir envios incertos ou já aceitos.
 - `npm run test:modelo-3d:local`: preparação real do ImaginAR sem acesso ao provedor, alternativa Blender em 320×180/12 quadros e exportação WebGL/FFmpeg completa de um GLB sintético em 1920×1080/600 quadros/30 fps/20 segundos. Confere fundo, enquadramento, rotação, codificação e emenda do loop. Não envia jobs RunPod.
-- `npm run build`: compilação da aplicação. `npm run test:modelo-3d:browser` cria seu próprio build em `.runtime/model-3d/_validation/` usando `CAIXA_PRETA_NEXT_DIST_DIR`, sem disputar `.next` com a apresentação ou outras sessões. Usa navegador na porta isolada 3321, provedor/vídeo simulados, upload, autorização, perfil rápido padrão, recuperação da lista, downloads, byte ranges, separação pública/privada e bloqueio de outra origem. Não usa nem reseta a porta 3000.
+- `npm run build`: compilação da aplicação. `npm run test:modelo-3d:browser` cria seu próprio build em `.runtime/model-3d/_validation/` usando `CAIXA_PRETA_NEXT_DIST_DIR`, sem disputar `.next` com a apresentação ou outras sessões. Usa navegador na porta isolada 3321 (`CAIXA_PRETA_MODEL_3D_TEST_PORT` altera), preditor local/provedor/vídeo simulados, upload local sem consentimento de custo, prévia anisotrópica, PLY/SPLAT, autorização RunPod, perfil rápido padrão, recuperação da lista, downloads, byte ranges, separação pública/privada e bloqueio de outra origem. Não usa nem reseta a porta 3000.
 
 Build, testes simulados e render local não validam inferência paga nem qualidade de um novo modelo inferido. Para validar o fluxo real, envie uma imagem pela aba e autorize uma geração com o custo correspondente. A conta RunPod e a máquina local devem continuar disponíveis durante o processamento.

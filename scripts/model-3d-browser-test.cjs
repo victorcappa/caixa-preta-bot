@@ -5,9 +5,12 @@ const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
 const { chromium } = require('playwright');
 const { fixture, waitFor } = require('./model-3d-test.cjs');
-const base = 'http://127.0.0.1:3321';
+const { localFixture } = require('./model-3d-sharp-test.cjs');
+const port = Number(process.env.CAIXA_PRETA_MODEL_3D_TEST_PORT || 3321);
+const base = `http://127.0.0.1:${port}`;
 async function main() {
   const output = await fixture();
+  await localFixture(output);
   // Do not share .next with the running show or concurrent build/dev sessions.
   const buildDirectory = path.join('.runtime/model-3d/_validation', path.basename(output) + '-build');
   const testEnv = { ...process.env, OPENAI_API_KEY: '', CAIXA_PRETA_SHOW_RUNTIME_DIR: path.join(output, 'show'), CAIXA_PRETA_NEXT_DIST_DIR: buildDirectory };
@@ -17,9 +20,9 @@ async function main() {
   const buildCode = await new Promise((resolve, reject) => { build.once('exit', resolve); build.once('error', reject); });
   await fs.writeFile(path.join(output, 'browser-build.log'), buildLog);
   assert.equal(buildCode, 0, `Browser test build failed; see ${path.join(output, 'browser-build.log')}`);
-  const available = await new Promise(resolve => { const s = net.createServer(); s.once('error', () => resolve(false)); s.listen(3321, '127.0.0.1', () => s.close(() => resolve(true))); });
-  assert(available, 'Port 3321 occupied; no process was stopped');
-  const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--port', '3321', '--hostname', '127.0.0.1'], {
+  const available = await new Promise((resolve, reject) => { const s = net.createServer(); s.once('error', error => error.code === 'EADDRINUSE' ? resolve(false) : reject(error)); s.listen(port, '127.0.0.1', () => s.close(() => resolve(true))); });
+  assert(available, `Port ${port} occupied; no process was stopped`);
+  const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--port', String(port), '--hostname', '127.0.0.1'], {
     env: testEnv, stdio: ['ignore', 'pipe', 'pipe'],
   });
   let log = '', browser;
@@ -36,9 +39,28 @@ async function main() {
     browser = await chromium.launch({ headless: true });
     const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
     const errors = []; page.on('pageerror', e => errors.push(e.message));
-    await page.route('**/api/modelo-3d?diagnostico', route => route.fulfill({ json: { ready: true, checks: [{ label: 'Provedor simulado para teste', ok: true }] } }));
+    page.on('console', event => { if (event.type() === 'error' && /THREE|WebGL|shader/i.test(event.text())) errors.push(event.text()); });
+    await page.route('**/api/modelo-3d?diagnostico*', route => route.request().url().includes('engine=sharp-local') ? route.continue() : route.fulfill({ json: { ready: true, checks: [{ label: 'Provedor simulado para teste', ok: true }] } }));
     await page.goto(base + '/operator'); await page.getByRole('link', { name: 'modelo-3D', exact: true }).click();
     await page.getByRole('heading', { name: 'modelo-3D', exact: true }).waitFor();
+    const localGenerate = page.getByRole('button', { name: 'Gerar 3D neste Mac' });
+    assert(await page.getByLabel('Neste Mac · Gaussian Splat', { exact: true }).isChecked());
+    await page.getByLabel('Imagem de referência', { exact: false }).setInputFiles({ name: 'gaussian-local.png', mimeType: 'image/png', buffer: Buffer.from('fixture image') });
+    await localGenerate.click();
+    await page.getByRole('link', { name: 'Baixar Gaussian PLY' }).waitFor();
+    await page.getByRole('button', { name: 'Abrir prévia 3D' }).click();
+    await page.getByRole('img', { name: 'Prévia 3D Gaussian Splat', exact: false }).waitFor();
+    const preview = page.locator('[data-gaussians]');
+    assert.equal(await preview.getAttribute('data-gaussians'), '1200');
+    const box = await preview.boundingBox(); await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down(); await page.mouse.move(box.x + box.width * .7, box.y + box.height * .6, { steps: 5 }); await page.mouse.up();
+    await page.getByText(/Baseada em 1 conversão/).waitFor();
+    const localTask = (await (await fetch(base + '/api/modelo-3d')).json()).tasks[0];
+    const ply = await fetch(base + localTask.plyUrl + '?download'); assert.match(ply.headers.get('content-disposition'), /modelo-3d.ply/);
+    assert.equal((await fetch(base + localTask.splatUrl, { headers: { Range: 'bytes=0-31' } })).status, 206);
+    await page.screenshot({ path: path.join(output, 'modelo-3d-local-desktop.png'), fullPage: true });
+    await page.getByRole('button', { name: 'Fechar prévia 3D' }).click();
+    await page.getByLabel('RunPod · modelo GLB + vídeo', { exact: true }).check();
     const generate = page.getByRole('button', { name: 'Gerar modelo + vídeo' }); assert(await generate.isDisabled());
     assert.equal(await page.getByRole('combobox').inputValue(), 'draft');
     await page.locator('input[type=file]').setInputFiles({ name: 'objeto-teste.png', mimeType: 'image/png', buffer: Buffer.from('fixture image') });
@@ -47,8 +69,8 @@ async function main() {
     const submitted = page.waitForResponse(response => response.url() === base + '/api/modelo-3d' && response.request().method() === 'POST');
     await generate.click();
     const accepted = await submitted; assert.equal(accepted.status(), 202, await accepted.text());
-    await page.getByText('Concluído', { exact: true }).waitFor();
-    const tasks = (await (await fetch(base + '/api/modelo-3d')).json()).tasks; assert.equal(tasks.length, 1);
+    await page.getByRole('link', { name: 'Baixar modelo GLB' }).waitFor();
+    const tasks = (await (await fetch(base + '/api/modelo-3d')).json()).tasks; assert.equal(tasks.length, 2);
     const task = tasks[0]; await waitFor(task.id, 'done');
     const model = await fetch(base + task.modelUrl + '?download'); assert.match(model.headers.get('content-disposition'), /attachment/); assert.equal(await model.text(), 'fixture GLB');
     const video = await fetch(base + task.videoUrl, { headers: { Range: 'bytes=0-3' } }); assert.equal(video.status, 206); assert.equal(await video.text(), 'fixt');
@@ -56,7 +78,7 @@ async function main() {
     assert.equal((await fetch(base + task.modelUrl.replace('/modelo', '/task.json'))).status, 404);
     const cross = await fetch(base + '/api/modelo-3d', { method: 'POST', headers: { origin: 'https://invalid.example', 'Content-Type': 'application/json' }, body: JSON.stringify({ id: task.id, action: 'cancel' }) }); assert.equal(cross.status, 403);
     await page.reload(); await page.getByRole('link', { name: 'Baixar modelo GLB' }).waitFor();
-    assert.equal((await (await fetch(base + '/api/modelo-3d')).json()).tasks.length, 1);
+    assert.equal((await (await fetch(base + '/api/modelo-3d')).json()).tasks.length, 2);
     const state = JSON.stringify(await (await fetch(base + '/api/state')).json()); assert(!state.includes('objeto-teste.png'), 'private tasks must not enter public showState');
     await page.screenshot({ path: path.join(output, 'modelo-3d-desktop.png'), fullPage: true });
     assert.deepEqual(errors, []);

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useControllerSettings } from '@/lib/useControllerSettings';
 import styles from './Model3DController.module.css';
+import Model3DSplatPreview from './Model3DSplatPreview';
 
 const errors = {
   INVALID_IMAGE: 'Envie uma imagem PNG, JPEG ou WebP válida.', IMAGE_TOO_LARGE: 'A imagem deve ter no máximo 20 MB.',
@@ -25,20 +26,37 @@ const errors = {
   RUNPOD_ADMISSION_PAUSED: 'O serviço de execução ainda vê o endpoint pausado após a ativação. A geração não foi enviada.',
   RUNPOD_ADMISSION_UNVERIFIED: 'Não foi possível confirmar a ativação no serviço de execução. A geração não foi enviada.',
   TRELLIS_STAGE_TIMEOUT: 'A fase de geração excedeu o limite local de tempo e o job foi cancelado. Não houve nova inferência.',
+  LOCAL_SPLAT_UNAVAILABLE: 'O SHARP local não está pronto. Confira a instalação no diagnóstico e verifique novamente.',
+  LOCAL_SPLAT_FAILED: 'A conversão local falhou. Tente uma imagem menor ou retome a tarefa.',
+  LOCAL_SPLAT_OUT_OF_MEMORY: 'O Mac ficou sem memória para esta conversão. Feche aplicativos pesados e retome a tarefa.',
+  LOCAL_SPLAT_TIMEOUT: 'A conversão local excedeu 30 minutos e foi interrompida. Você pode retomar a tarefa.',
+  IMAGE_DIMENSIONS_TOO_LARGE: 'Use uma imagem de até 40 megapixels.',
 };
 const labels = { queued: 'Na fila', preparing: 'Preparando imagem', generating: 'Gerando modelo 3D', rendering: 'Renderizando vídeo', encoding: 'Montando MP4', done: 'Concluído', failed: 'Falhou', cancelled: 'Cancelado', interrupted: 'Processo interrompido' };
 const stages = { QUEUED: 'Aguardando processamento', PREPROCESSING: 'Preparando a imagem', 'STARTING GPU': 'Iniciando a GPU sob demanda. Essa etapa pode levar alguns minutos.', 'LOADING MODEL': 'Carregando o gerador', 'GENERATING 3D': 'Construindo a geometria 3D', TEXTURING: 'Aplicando as texturas', EXPORTING: 'Exportando o modelo', POSTPROCESSING: 'Finalizando o modelo', OPTIMIZING: 'Otimizando o arquivo', 'ANALYZING GEOMETRY': 'Conferindo a geometria', UPLOADING: 'Recebendo os arquivos gerados', VALIDATING: 'Validando o modelo', DONE: 'Modelo 3D gerado' };
 const message = code => errors[code] || `A tarefa parou (${code}). Consulte o diagnóstico abaixo. Nenhum novo envio é feito automaticamente.`;
 const pendingKey = 'caixa-preta:model-3d-request';
+function duration(seconds) { return seconds < 120 ? `${Math.ceil(seconds)} s` : `${Math.ceil(seconds / 60)} min`; }
+function estimateText(estimate) { return estimate ? `${duration(estimate.minSeconds)} a ${duration(estimate.maxSeconds)}` : 'Calculando…'; }
+function taskTiming(task) {
+  if (task.durationSeconds) return `Tempo real: ${duration(task.durationSeconds)}.`;
+  if (!task.startedAt || ['failed', 'cancelled'].includes(task.status)) return `Previsão: ${estimateText(task.estimate)}.`;
+  const elapsed = Math.max(0, (Date.now() - Date.parse(task.startedAt)) / 1000);
+  if (!task.estimate) return `Decorrido: ${duration(elapsed)}.`;
+  const remaining = task.estimate.maxSeconds - elapsed;
+  return `Decorrido: ${duration(elapsed)}. ${remaining > 0 ? `Previsão restante: ${estimateText({ minSeconds: Math.max(0, task.estimate.minSeconds - elapsed), maxSeconds: remaining })}.` : 'Acima da previsão inicial; o processamento continua.'}`;
+}
 
 export default function Model3DController() {
   const [image, setImage] = useState(null), [preview, setPreview] = useState('');
   const [tasks, setTasks] = useState([]), [diagnostic, setDiagnostic] = useState(null);
+  const [engine, setEngine] = useState('sharp-local');
+  const local = engine === 'sharp-local';
   const preferences = useControllerSettings('model-3d');
   const { preset, removeBackground } = preferences.settings;
   const [confirmed, setConfirmed] = useState(false), [busy, setBusy] = useState(false), [checking, setChecking] = useState(false);
   const [error, setError] = useState(''), [connectionError, setConnectionError] = useState('');
-  const requestRef = useRef(null), uploadInput = useRef(null);
+  const requestRef = useRef(null), uploadInput = useRef(null), diagnosticRequest = useRef(0);
   const refresh = useCallback(async () => {
     try {
       const response = await fetch('/api/modelo-3d', { cache: 'no-store' });
@@ -47,15 +65,18 @@ export default function Model3DController() {
     } catch { setConnectionError('Sem conexão com as tarefas. Tentando novamente; não reenvie a geração.'); }
   }, []);
   const check = useCallback(async () => {
+    const serial = ++diagnosticRequest.current;
     setChecking(true);
     try {
-      const response = await fetch('/api/modelo-3d?diagnostico', { cache: 'no-store' });
+      const response = await fetch(`/api/modelo-3d?diagnostico&engine=${engine}`, { cache: 'no-store' });
       const data = await response.json(); if (!response.ok) throw Error(data.error);
-      setDiagnostic(data);
-    } catch { setDiagnostic({ ready: false, checks: [{ label: 'Servidor', ok: false, message: 'Não foi possível obter o diagnóstico.' }] }); }
-    finally { setChecking(false); }
-  }, []);
-  useEffect(() => { refresh(); check(); const timer = setInterval(refresh, 2500); return () => clearInterval(timer); }, [refresh, check]);
+      if (serial === diagnosticRequest.current) setDiagnostic(data);
+    } catch { if (serial === diagnosticRequest.current) setDiagnostic({ ready: false, checks: [{ label: 'Servidor', ok: false, message: 'Não foi possível obter o diagnóstico.' }] }); }
+    finally { if (serial === diagnosticRequest.current) setChecking(false); }
+  }, [engine]);
+  const localCompleted = tasks.filter(t => t.engine === 'sharp-local' && t.status === 'done').length;
+  useEffect(() => { refresh(); const timer = setInterval(refresh, 2500); return () => clearInterval(timer); }, [refresh]);
+  useEffect(() => { check(); }, [check, localCompleted]);
   useEffect(() => {
     if (!image) { setPreview(''); return; }
     const url = URL.createObjectURL(image); setPreview(url); return () => URL.revokeObjectURL(url);
@@ -65,14 +86,14 @@ export default function Model3DController() {
     setBusy(true); setError('');
     try {
       // Persist before HTTP: retrying a lost response reuses the same request.
-      const fingerprint = `${image.name}:${image.size}:${image.lastModified}:${preset}:${removeBackground}`;
+      const fingerprint = `${engine}:${image.name}:${image.size}:${image.lastModified}:${local ? '' : `${preset}:${removeBackground}`}`;
       let saved;
       try { saved = JSON.parse(localStorage.getItem(pendingKey)); } catch { saved = null; }
       const id = requestRef.current || (saved?.fingerprint === fingerprint ? saved.id : crypto.randomUUID());
       requestRef.current = id;
       localStorage.setItem(pendingKey, JSON.stringify({ id, fingerprint }));
       const form = new FormData(); form.set('image', image); form.set('requestId', id); form.set('preset', preset);
-      form.set('removeBackground', removeBackground ? 'yes' : 'no'); form.set('confirmCost', confirmed ? 'yes' : 'no');
+      form.set('engine', engine); form.set('removeBackground', !local && removeBackground ? 'yes' : 'no'); form.set('confirmCost', confirmed ? 'yes' : 'no');
       const response = await fetch('/api/modelo-3d', { method: 'POST', body: form });
       const data = await response.json(); if (!response.ok) throw Error(data.error);
       requestRef.current = null; localStorage.removeItem(pendingKey); setImage(null); setConfirmed(false);
@@ -91,19 +112,29 @@ export default function Model3DController() {
   }
   const active = tasks.some(t => t.canCancel || !['done', 'failed', 'cancelled'].includes(t.status));
   return <main className={styles.main}>
-    <header><span className={styles.eyebrow}>PRODUÇÃO · CAIXA PRETA</span><h1>modelo-3D</h1><p>Uma imagem vira um modelo 3D e um vídeo com fundo preto, girando em loop no eixo Y.</p></header>
+    <header><span className={styles.eyebrow}>PRODUÇÃO · CAIXA PRETA</span><h1>modelo-3D</h1><p>Envie uma imagem e transforme em 3D neste Mac com Gaussian Splatting.</p></header>
     <div className={styles.columns}>
       <form className={styles.card} onSubmit={submit}>
         <h2>Nova geração</h2>
+        <fieldset className={styles.engines}><legend>Onde gerar</legend>
+          <label><input type="radio" name="engine" value="sharp-local" checked={local} onChange={() => { setEngine('sharp-local'); setDiagnostic(null); requestRef.current = null; setConfirmed(false); }} />Neste Mac · Gaussian Splat</label>
+          <label><input type="radio" name="engine" value="trellis-runpod" checked={!local} onChange={() => { setEngine('trellis-runpod'); setDiagnostic(null); requestRef.current = null; setConfirmed(false); }} />RunPod · modelo GLB + vídeo</label>
+        </fieldset>
         <label className={styles.upload}>Imagem de referência<input ref={uploadInput} type="file" accept="image/png,image/jpeg,image/webp" onChange={e => { setImage(e.target.files?.[0] || null); requestRef.current = null; setError(''); }} required /><small>PNG, JPEG ou WebP · até 20 MB. Prefira um objeto inteiro e bem iluminado.</small></label>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {preview && <img className={styles.preview} src={preview} alt="Imagem de referência selecionada" />}
-        <label>Qualidade<select value={preset} disabled={!preferences.ready} onChange={e => { preferences.change({ preset: e.target.value }); requestRef.current = null; }}><option value="draft">Rápida · 512 · recomendada</option><option value="standard">Padrão · 1024 · mais demorada</option><option value="high">Alta · 1536 · mais demorada</option></select></label>
-        <label className={styles.check}><input type="checkbox" checked={removeBackground} disabled={!preferences.ready} onChange={e => { preferences.change({ removeBackground: e.target.checked }); requestRef.current = null; }} />Remover o fundo da imagem antes de gerar</label>
+        {!local && <><label>Qualidade<select value={preset} disabled={!preferences.ready} onChange={e => { preferences.change({ preset: e.target.value }); requestRef.current = null; }}><option value="draft">Rápida · 512 · recomendada</option><option value="standard">Padrão · 1024 · mais demorada</option><option value="high">Alta · 1536 · mais demorada</option></select></label>
+        <label className={styles.check}><input type="checkbox" checked={removeBackground} disabled={!preferences.ready} onChange={e => { preferences.change({ removeBackground: e.target.checked }); requestRef.current = null; }} />Remover o fundo da imagem antes de gerar</label></>}
         {preferences.error ? <p role="alert">{preferences.error}</p> : null}
-        <p className={styles.note}>MP4: 1920×1080 · 30 fps · 20 segundos · sem áudio. O fundo do vídeo será sempre preto. Você pode fechar esta aba e voltar depois.</p>
-        <label className={styles.check}><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />Autorizar esta geração no RunPod, com cobrança de GPU na conta configurada.</label>
-        <button type="submit" disabled={!image || !confirmed || busy || active || !diagnostic?.ready}>{busy ? 'Enviando…' : 'Gerar modelo + vídeo'}</button>
+        {local ? <>
+          <div className={styles.estimate} aria-label="Previsão de tempo"><strong>Previsão: {estimateText(diagnostic?.estimate)}</strong>
+            <p>{diagnostic?.estimate?.basis === 'measured' ? `Baseada em ${diagnostic.estimate.samples} conversão(ões) neste Mac. O tempo varia com o uso da máquina.` : 'Estimativa inicial; será ajustada após as primeiras conversões neste Mac.'}</p></div>
+          <p className={styles.note}>SHARP da Apple · sem RunPod e sem cobrança de GPU na nuvem. Após a instalação, a imagem e o processamento ficam neste computador. O Mac deve permanecer ligado; você pode fechar esta aba.</p>
+          <p className={styles.note}>Saída: Gaussian Splat (.ply e .splat), com prévia 3D. Uma foto permite explorar profundidade e vistas próximas; não reconstrói um verso confiável para um giro de 360°.</p>
+          <p className={styles.note}>O modelo SHARP tem licença para pesquisa não comercial. <a href="https://github.com/apple-aiml-research/ml-sharp/blob/main/LICENSE_MODEL" target="_blank" rel="noreferrer">Termos da Apple</a>.</p>
+        </> : <><p className={styles.note}>MP4: 1920×1080 · 30 fps · 20 segundos · sem áudio. O fundo do vídeo será sempre preto. Você pode fechar esta aba e voltar depois.</p>
+        <label className={styles.check}><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />Autorizar esta geração no RunPod, com cobrança de GPU na conta configurada.</label></>}
+        <button type="submit" disabled={!image || (!local && !confirmed) || busy || active || checking || !diagnostic?.ready}>{busy ? 'Enviando…' : local ? 'Gerar 3D neste Mac' : 'Gerar modelo + vídeo'}</button>
         {active && <p className={styles.note}>Uma tarefa por vez. Acompanhe o andamento ao lado.</p>}
         {!diagnostic?.ready && <p className={styles.note}>A geração será liberada quando o diagnóstico estiver pronto.</p>}
       </form>
@@ -112,15 +143,20 @@ export default function Model3DController() {
         {!tasks.length && <p className={styles.note}>Os modelos e vídeos gerados aparecerão aqui.</p>}
         {tasks.map(task => <article className={styles.task} key={task.id}>
           <div className={styles.taskHeading}><strong>{task.name}</strong><span>{labels[task.status] || task.status}</span></div>
-          <p role="status">{stages[task.detail] || task.detail}</p>
+          <p>{task.engine === 'sharp-local' ? 'Neste Mac · Gaussian Splat' : 'RunPod · GLB + vídeo'}</p>
+          <p role="status">{({ 'LOADING LOCAL MODEL': 'Carregando SHARP na memória do Mac', 'GENERATING LOCAL SPLAT': 'Gerando Gaussian Splat neste Mac', 'EXPORTING LOCAL SPLAT': 'Salvando o Gaussian Splat' })[task.detail] || stages[task.detail] || task.detail}</p>
+          {task.engine === 'sharp-local' && <p>{taskTiming(task)}</p>}
           {task.status === 'rendering' && <><progress value={task.frame} max={task.frames} aria-label="Renderização do vídeo" /><small>{task.frame} / {task.frames} quadros</small></>}
           {task.error && <p className={styles.error}>{message(task.error)}</p>}
           {task.failedStage && <p className={styles.error}>Fase interrompida: {stages[task.failedStage] || task.failedStage}</p>}
           {task.submissionRejection && <p className={styles.error}>Resposta do serviço: {task.submissionRejection.reason} · HTTP {task.submissionRejection.httpStatus}</p>}
           {task.videoUrl && <video className={styles.video} src={task.videoUrl} controls loop muted playsInline preload="metadata" />}
+          {task.splatUrl && <Model3DSplatPreview task={task} />}
           <div className={styles.actions}>
             {task.modelUrl && <a href={`${task.modelUrl}?download`}>Baixar modelo GLB</a>}
             {task.videoUrl && <a href={`${task.videoUrl}?download`}>Baixar vídeo MP4</a>}
+            {task.plyUrl && <a href={`${task.plyUrl}?download`}>Baixar Gaussian PLY</a>}
+            {task.splatUrl && <a href={`${task.splatUrl}?download`}>Baixar SPLAT</a>}
             {task.canResume && <button type="button" disabled={busy} onClick={() => act(task.id, 'resume')}>{task.modelReady ? 'Retomar vídeo' : 'Retomar tarefa'}</button>}
             {task.canCancel && <button type="button" disabled={busy} onClick={() => act(task.id, 'cancel')}>Cancelar tarefa</button>}
           </div>
@@ -129,7 +165,7 @@ export default function Model3DController() {
     </div>
     {error && <p className={styles.error} role="alert">{error}</p>}
     <section className={styles.card} aria-label="Diagnóstico da geração"><div className={styles.taskHeading}><h2>Diagnóstico</h2><button type="button" onClick={check} disabled={checking}>{checking ? 'Verificando…' : 'Verificar novamente'}</button></div>
-      <p className={styles.note}>Esta verificação não envia uma geração nem ativa uma GPU. Acesso à imagem privada do worker só é confirmado na inicialização dele.</p>
+      <p className={styles.note}>{local ? 'Verifica a instalação local e consulta os tempos medidos. Nenhuma imagem é enviada para um serviço externo.' : 'Esta verificação não envia uma geração nem ativa uma GPU. Acesso à imagem privada do worker só é confirmado na inicialização dele.'}</p>
       {diagnostic?.checks.map(item => <p className={styles.diagnostic} key={item.label} data-ok={item.ok}><strong>{item.ok ? '✓' : '!'} {item.label}</strong>{item.message && <span>{item.message}</span>}</p>)}
     </section>
   </main>;

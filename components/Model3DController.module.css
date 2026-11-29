@@ -27,4 +27,13 @@
 .diagnostic strong { color: #91ecc8; }
 .diagnostic[data-ok="false"] strong { color: #ffb2a8; }
 .diagnostic span { color: #aab6c7; }
+.engines { border: 1px solid #3a495c; border-radius: 8px; padding: 15px; margin: 0 0 20px; }
+.engines legend { padding: 0 6px; font-size: 13px; color: #aab6c7; }
+.main .engines label { flex-direction: row; align-items: center; margin: 8px 0; cursor: pointer; }
+.engines input { accent-color: #91ecc8; }
+.estimate { background: #182b25; border-radius: 8px; padding: 16px; margin-bottom: 18px; }
+.estimate strong { color: #c9ffe9; }
+.estimate p { color: #aab6c7; font-size: 13px; line-height: 1.5; margin-bottom: 0; }
+.splatPreview { width: 100%; background: #000; margin-top: 16px; overflow: hidden; border-radius: 6px; }
+.note a { color: #91ecc8; }
 @media (max-width: 900px) { .columns { grid-template-columns: 1fr; } .main { padding: 24px 16px; } }

@@ -41,6 +41,8 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `npm run test:live-training:browser` -> `node --no-warnings scripts/live-training-browser-test.js`
 - `npm run test:live-training:audio` -> `node --no-warnings scripts/live-training-audio-browser-test.js`
 - `npm run test:modelo-3d` -> `node scripts/model-3d-test.cjs`
+- `npm run test:modelo-3d:sharp` -> `node scripts/model-3d-sharp-test.cjs`
+- `npm run modelo-3d:sharp:setup` -> `python3.13 scripts/model-3d-sharp-setup.py`
 - `npm run test:modelo-3d:local` -> `node scripts/model-3d-local-smoke.cjs`
 - `npm run test:modelo-3d:browser` -> `node scripts/model-3d-browser-test.cjs`
 - `npm run test:operator-preferences` -> `node --no-warnings scripts/operator-preferences-test.js`
@@ -257,6 +259,7 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `components/LiveTraining.js`
 - `components/LiveTrainingController.js`
 - `components/Model3DController.js`
+- `components/Model3DSplatPreview.js`
 - `components/OperatorBotSettings.js`
 - `components/OperatorConsole.js`
 - `components/OperatorLivePreview.js`
@@ -361,6 +364,7 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `CAIXA_PRETA_MIC_BROWSER`
 - `CAIXA_PRETA_MODEL_3D_DIR`
 - `CAIXA_PRETA_MODEL_3D_RENDERER`
+- `CAIXA_PRETA_MODEL_3D_TEST_PORT`
 - `CAIXA_PRETA_NEXT_DIST_DIR`
 - `CAIXA_PRETA_OPENAI_AUDIT_MOCK`
 - `CAIXA_PRETA_OPERATOR_AUDIT_ROOT`
@@ -375,6 +379,8 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `CAIXA_PRETA_RESEARCH_BUDGET`
 - `CAIXA_PRETA_RESEARCH_ENABLED`
 - `CAIXA_PRETA_SEGMENTATION_MODELS`
+- `CAIXA_PRETA_SHARP_DIR`
+- `CAIXA_PRETA_SHARP_PYTHON`
 - `CAIXA_PRETA_SHOW_RUNTIME_DIR`
 - `CAIXA_PRETA_TAROT_AUDIT_ROOT`
 - `CAIXA_PRETA_TAROT_FACE_DIR`

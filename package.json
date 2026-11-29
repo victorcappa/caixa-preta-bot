@@ -36,6 +36,8 @@
     "test:live-training:browser": "node --no-warnings scripts/live-training-browser-test.js",
     "test:live-training:audio": "node --no-warnings scripts/live-training-audio-browser-test.js",
     "test:modelo-3d": "node scripts/model-3d-test.cjs",
+    "test:modelo-3d:sharp": "node scripts/model-3d-sharp-test.cjs",
+    "modelo-3d:sharp:setup": "python3.13 scripts/model-3d-sharp-setup.py",
     "test:modelo-3d:local": "node scripts/model-3d-local-smoke.cjs",
     "test:modelo-3d:browser": "node scripts/model-3d-browser-test.cjs",
     "test:operator-preferences": "node --no-warnings scripts/operator-preferences-test.js",
