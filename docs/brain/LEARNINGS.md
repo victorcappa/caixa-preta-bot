@@ -24,8 +24,8 @@ Advance by position, not history length: `[2, 3]` ends at Mala 3. Final instruct
 
 - Problem: the attention/timer/success/failure agreements appeared only when the suitcase game began, after the audience had already received the required play-dead challenge.
 - Cause: the agreements were attached to the first suitcase selection instead of the existing human-verification handoff.
-- Working response: publish them through the audience warmup system sequence after the questions introduction, use source/effect metadata to trigger the existing attention, countdown, error, and success presentation, then stop on an operator-only `START`/`GAME OVER` choice. The selected animation, authored sarcastic response, and `questions-start` are separate pending transitions in manual mode; automatic mode consumes them after their reading delays.
-- Prevent regression: verify the authored order in both automatic and manual modes, lock the real five-second timer demo until it finishes, expose the choice buttons only after `Podemos começar?` finishes typing, hold the selected choice long enough to animate on both public and operator screens, require the selected sarcastic comment before `play-dead-30`, and never generate the suitcase explanation during participant selection.
+- Working response: publish them through the audience warmup system sequence after the questions introduction, using source/effect metadata for the attention, countdown, error, and success presentation. Every agreement waits for `→` in manual mode, including the last success line; automatic mode consumes the reading delays. Register START when advancing to `play-dead-30`, without a separate choice or comment.
+- Prevent regression: `test:scene-zero:opening-flow` verifies both modes, the final reading lock, and that typing acknowledgement plus a full minute cannot advance the last agreement in manual mode. Keep the five-second timer demo locked until it finishes, and never generate the suitcase explanation during participant selection.
 
 ## Suitcase explanation must finish before its draw
 

@@ -6,6 +6,7 @@ import { registerHooks } from "node:module";
 import { mock } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { AUDIENCE_WARMUP_AGREEMENTS } from "../data/audience-warmup-prompts.js";
+import { PLAY_UNLOCK_CONFIG } from "../data/scene-zero-unlock.js";
 
 const repository = process.cwd();
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), "caixa-opening-flow-"));
@@ -51,6 +52,47 @@ mock.timers.enable({ apis: ["Date", "setTimeout"], now: new Date("2026-11-25T20:
 try {
   for (const manualMode of [true, false]) {
     const state = structuredClone(initial);
+    state.sceneZero.unlock.status = "BOOT_FAILED";
+    assert.equal(showState.restoreFromRecovery({ storeVersion: showState._storeVersion, state }).ok, true);
+    action("set-manual-mode", { manualMode });
+    assert.equal(showState.controlPlayUnlock("end-bios").ok, true);
+    assert.equal(showState.snapshot().sceneZero.unlock.bootProgress, 100);
+    assert.equal(showState.snapshot().sceneZero.unlock.status, "BOOT_FAILED", "a BIOS deve permanecer visível durante sua conclusão");
+    assert.equal(showState.snapshot().publicMessage, null, "Olá, mundo não pode começar por trás da BIOS");
+    assert.equal(warmup().pendingAdvance, null, "a leitura só começa quando a saudação for publicada");
+    mock.timers.tick(PLAY_UNLOCK_CONFIG.bootCompletionDurationMs - 1);
+    assert.equal(showState.snapshot().publicMessage, null);
+    mock.timers.tick(1);
+    const greeting = structuredClone(showState.snapshot().publicMessage);
+    assert.equal(showState.snapshot().sceneZero.unlock.status, "SOUND_CHECK");
+    assert.equal(showState.snapshot().sceneZero.unlock.handoffUntil, null, "a troca não pode depender do relógio defasado da projeção");
+    assert.equal(greeting.content, PLAY_UNLOCK_CONFIG.soundCheck.greeting);
+    assert.equal(warmup().pendingAdvance.kind, "sound-check-listen");
+    const readingMs = Date.parse(warmup().pendingAdvance.dueAt) - Date.now();
+    assert(readingMs >= PLAY_UNLOCK_CONFIG.soundCheck.greetingDurationMs);
+    mock.timers.tick(readingMs - 1);
+    assert.equal(showState.snapshot().publicMessage.id, greeting.id, "a saudação mantém seu tempo de leitura após a troca de tela");
+    mock.timers.tick(1);
+    if (manualMode) {
+      assert.equal(showState.snapshot().publicMessage.id, greeting.id);
+      action("primary-next");
+    }
+    assert.equal(showState.snapshot().publicMessage.content, PLAY_UNLOCK_CONFIG.soundCheck.question);
+    assert.equal(showState.snapshot().conversation.filter(({ id }) => id === greeting.id).length, 1);
+    console.log(`PASS BIOS → saudação visível → leitura (${manualMode ? "manual" : "automático"})`);
+  }
+  {
+    const state = structuredClone(initial);
+    state.sceneZero.unlock.status = "BOOT_FAILED";
+    assert.equal(showState.restoreFromRecovery({ storeVersion: showState._storeVersion, state }).ok, true);
+    assert.equal(showState.controlPlayUnlock("end-bios").ok, true);
+    assert.equal(showState.controlPlayUnlock("reset").ok, true);
+    mock.timers.tick(PLAY_UNLOCK_CONFIG.bootCompletionDurationMs + 1);
+    assert.equal(showState.snapshot().sceneZero.unlock.status, "STANDBY");
+    assert.equal(showState.snapshot().publicMessage, null, "reiniciar a BIOS cancela a saudação pendente");
+  }
+  for (const manualMode of [true, false]) {
+    const state = structuredClone(initial);
     state.sceneZero.unlock.status = "HUMAN_VERIFICATION";
     state.audienceWarmup.pendingAdvance = {
       id: "begin-agreements", kind: "system-sequence", dueAt: new Date().toISOString(),
@@ -66,12 +108,20 @@ try {
       assert(pending);
       const last = index === AUDIENCE_WARMUP_AGREEMENTS.length - 1;
       if (last) {
-        assert.equal(pending.forceAutomatic, true, "START deve ser automático também no modo manual");
-        assert.equal(warmup().awaitingOperator, false);
+        assert.equal(warmup().awaitingOperator, manualMode, "o último combinado também deve respeitar o modo manual");
+        assert.equal(showState.controlAudienceWarmup("primary-next").ok, false, "a última fala deve concluir sua leitura antes de aceitar a seta");
       }
       mock.timers.tick(Math.max(0, Date.parse(pending.dueAt) - Date.now()));
-      if (manualMode && !last) {
-        assert.equal(showState.snapshot().publicMessage.content, line.text, "os demais combinados continuam manuais");
+      if (manualMode) {
+        if (last) {
+          const messageId = showState.snapshot().publicMessage.id;
+          showState.completeSceneZeroMessageTyping(messageId);
+          mock.timers.tick(60000);
+          assert.equal(showState.snapshot().publicMessage.id, messageId, "terminar a digitação e esperar não pode trocar a última fala");
+          assert.equal(warmup().previewPromptId, null, "o primeiro desafio deve esperar a seta após o último combinado");
+          assert.equal(warmup().startChoice.selectedId, null);
+        }
+        assert.equal(showState.snapshot().publicMessage.content, line.text, "todos os combinados devem esperar a seta no modo manual");
         action("primary-next");
       }
     }
