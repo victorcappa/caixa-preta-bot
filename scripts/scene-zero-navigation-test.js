@@ -322,6 +322,39 @@ try {
   assert.deepEqual(view(), recoveredSuitcase, "manual suitcase recovery must invalidate the abandoned model reply too");
   assert.equal(view().sceneZero.suitcaseGame.currentSuitcase, 3);
 
+  marker = prepare(state => {
+    state.sceneZero.stage = "suitcases";
+    state.sceneZero.unlock.status = "UNLOCKED";
+    state.sceneZero.unlock.progress = 100;
+    Object.assign(state.sceneZero.suitcaseGame, {
+      currentSuitcase: 3, openedSuitcases: [2, 1, 3], status: "finished", cuePhase: "complete"
+    });
+  });
+  const finalBios = (await post("morel-bios-start")).sceneZero.suitcaseGame.morelBios;
+  assert.equal(Date.parse(finalBios.endsAt) - Date.parse(finalBios.startedAt), 150000,
+    "the operator end time must include the full 2:30");
+  let elapsed = 0;
+  for (const [at, level] of [[0, "glitch-1"], [30000, "glitch-2"], [60000, "glitch-3"],
+    [90000, "glitch-4"], [120000, "glitch-4"], [140000, "glitch-4"], [149999, "glitch-4"]]) {
+    mock.timers.tick(at - elapsed);
+    elapsed = at;
+    assert.equal(showState.snapshot().sceneZero.glitchLevel, level, `glitch progression at ${at}ms`);
+    assert.equal(Object.values(showState.snapshot().displayBlackout.targets).some(Boolean), false,
+      `the final BIOS cannot black out early at ${at}ms`);
+  }
+  mock.timers.tick(1);
+  assert.equal(showState.snapshot().sceneZero.glitchLevel, "normal");
+  assert.equal(Object.values(showState.snapshot().displayBlackout.targets).every(Boolean), true,
+    "all projections must black out exactly at 2:30");
+  await post("morel-bios-stop");
+  assert.equal(Object.values(showState.snapshot().displayBlackout.targets).some(Boolean), false);
+  await post("morel-bios-start");
+  await navigate("boot");
+  mock.timers.tick(150000);
+  assert.equal(Object.values(showState.snapshot().displayBlackout.targets).some(Boolean), false,
+    "leaving the final BIOS must cancel its pending blackout");
+  assertPreserved(marker);
+
   marker = prepare();
   for (const target of ["cake", "collapse", "airport", "collection", "tea", "boot"]) {
     await navigate(target);
@@ -363,7 +396,7 @@ try {
   assert.deepEqual(view(), beforeLateBrowser, "late browser cleanup cannot overwrite the later navigation");
   assertPreserved(marker);
   retireInstagramController();
-  console.log(`PASS scene navigation: ${assertions} isolated API requests, every stage from standby, forward/back jumps, legacy overlap recovery, BIOS/warmup/minigame/Mala 2/Tea/structured-game cancellation, invalid/idempotent destinations, stale callbacks/model replies, hung browser deadline and preserved session/history/preferences (mock model, no live server)`);
+  console.log(`PASS scene navigation: ${assertions} isolated API requests, every stage from standby, forward/back jumps, legacy overlap recovery, 150s final BIOS/glitch/blackout, BIOS/warmup/minigame/Mala 2/Tea/structured-game cancellation, invalid/idempotent destinations, stale callbacks/model replies, hung browser deadline and preserved session/history/preferences (mock model, no live server)`);
 } finally {
   delete globalThis.__sceneZeroNavigationModelGate;
   showState.startNewPresentation();

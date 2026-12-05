@@ -10,7 +10,8 @@ import {
   SCENE_ZERO_EVIDENCIAS_PLAYBACK_RATE,
   sceneZeroEvidenciasFrameAt
 } from "@/data/scene-zero-gincanas";
-import { SCENE_ZERO_MOREL_BIOS_DURATION_MS, SCENE_ZERO_MOREL_BIOS_LINES, SCENE_ZERO_MOREL_BIOS_LINE_INTERVAL_MS } from "@/data/scene-zero-morel";
+import { SCENE_ZERO_MOREL_BIOS_DURATION_MS } from "@/data/scene-zero-morel";
+import { sceneZeroMorelBiosFrameAt } from "@/lib/scene-zero/morelBios";
 import { SCENE_ZERO_SUITCASE_CUE_DURATION_MS, sceneZeroSuitcaseCueFrameAt, shouldShowSceneZeroSuitcaseCue } from "@/lib/scene-zero/suitcaseGame";
 import { sceneZeroSuitcaseResultSounds } from "@/lib/scene-zero/suitcaseSounds";
 import { AUDIENCE_WARMUP_MINIGAMES, getAudienceWarmupMinigame } from "@/data/audience-warmup-minigames";
@@ -546,15 +547,8 @@ export default function SceneZeroProjectionLayer({ sceneZero, audienceWarmup, bo
     : 0;
   const morelCorruptionLevel = Math.min(4, Math.floor(morelBiosProgress * 5));
   const morelCorruptionClass = morelCorruptionLevel ? styles[`morelCorruption${morelCorruptionLevel}`] : "";
-  const morelBlackout = showMorelBios && morelBiosAge >= SCENE_ZERO_MOREL_BIOS_DURATION_MS;
-  const allVisibleMorelLines = showMorelBios && !morelBlackout
-    ? SCENE_ZERO_MOREL_BIOS_LINES.slice(0, Math.min(
-      SCENE_ZERO_MOREL_BIOS_LINES.length,
-      Math.floor(morelBiosAge / SCENE_ZERO_MOREL_BIOS_LINE_INTERVAL_MS) + 1
-    ))
-    : [];
-  const visibleMorelLines = allVisibleMorelLines.slice(-10);
-  const visibleMorelStartIndex = Math.max(0, allVisibleMorelLines.length - visibleMorelLines.length);
+  const morelFrame = sceneZeroMorelBiosFrameAt(showMorelBios ? morelBiosAge : 0);
+  const morelBlackout = showMorelBios && morelFrame.blackout;
   const warmupMinigameVisible = ["drawing", "selected", "countdown", "running", "paused"].includes(audienceWarmup?.minigame?.status);
   const warmupMinigameTimerVisible = ["countdown", "running", "paused"].includes(audienceWarmup?.minigame?.status);
   const warmupMinigameSeconds = timerSeconds(audienceWarmup?.minigame?.timer, now);
@@ -830,13 +824,32 @@ export default function SceneZeroProjectionLayer({ sceneZero, audienceWarmup, bo
         >
           {!morelBlackout ? <>
             <div className={styles.morelBiosNoise} aria-hidden="true" />
-            <div className={styles.morelBiosTerminal}>
-              {visibleMorelLines.map((line, index) => (
-                <p key={line}>
-                  <span aria-hidden="true">{String(visibleMorelStartIndex + index).padStart(2, "0")}</span>{line}
+            <div className={styles.morelBiosShell}>
+              <header className={styles.morelBiosHeader}>
+                <div><strong>CAIXA PRETA</strong><span>BIOS v?.? / RECOVERY CONSOLE</span></div>
+                <p>CPU0: VOZ SEM CORPO · BOOT DEVICE: MALA_3 / DISCO</p>
+                <p>Memory test: {String(morelFrame.memoryKiB).padStart(5, "0")}K / 65536K{morelFrame.memoryKiB === 65536 ? " OK" : " ..."} · ORIGINAL: NÃO LOCALIZADO</p>
+              </header>
+              <div className={styles.morelBiosTerminal} role="log" aria-label="Terminal de recuperação da peça">
+                {morelFrame.rows.map((row) => (
+                  <div className={styles.morelBiosStep} data-active={row.active} data-result={row.failed ? "error" : row.warning ? "warning" : "normal"} key={row.index}>
+                    <p className={styles.morelBiosCommand}><span>cp:/arquivo#</span> {row.command}{row.active && !row.outputVisible ? <b className={styles.morelBiosCursor}>▌</b> : null}</p>
+                    {row.outputVisible ? <>
+                      <p className={styles.morelBiosFragment}><span>{String(row.index).padStart(2, "0")}:</span> {row.text}</p>
+                      {row.task ? <p className={styles.morelBiosTask} data-bios-progress={row.percent}>
+                        <span>[{row.status.padStart(4, " ")}]</span> {row.bar} {String(row.percent).padStart(3, " ")}% · {row.task}
+                      </p> : null}
+                    </> : null}
+                  </div>
+                ))}
+              </div>
+              <footer className={styles.morelBiosFooter}>
+                <p>{morelFrame.stage}<span className={styles.morelBiosCursor}>_</span></p>
+                <p role="progressbar" aria-label="Reload do arquivo" aria-valuemin={0} aria-valuemax={100} aria-valuenow={morelFrame.progressPercent}>
+                  RELOAD {morelFrame.progressBar} {String(morelFrame.progressPercent).padStart(2, "0")}%
                 </p>
-              ))}
-              <i aria-hidden="true" />
+                <small>{morelBiosProgress < 0.6 ? "RESOLVENDO DEPENDÊNCIAS DA PEÇA..." : "npm ERR! ORIGINAL_NOT_FOUND · retrying..."}</small>
+              </footer>
             </div>
           </> : null}
         </section>

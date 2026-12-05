@@ -18,9 +18,5 @@ yarn-error.log*
 /bot-old/
 /assets/audios/uba-hey.aup3
 
-# Reproducible local Operator/audio audit output.
-/artifacts/operator-public-*/
-/artifacts/operator-settings-*/
-/artifacts/operator-typing-*/
-/artifacts/operator-handles-*/
-/artifacts/microphone-background-*/
+# Generated previews, recordings, renders and audit output stay local.
+/artifacts/

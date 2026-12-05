@@ -14,6 +14,7 @@ async function main() {
   const emergence = await import("../data/scene-zero-emergence.js");
   const suitcaseHangman = await import("../lib/scene-zero/suitcaseHangman.js");
   const morelBios = await import("../data/scene-zero-morel.js");
+  const { sceneZeroMorelBiosFrameAt } = await import("../lib/scene-zero/morelBios.js");
   const messageTiming = await import("../lib/messageTiming.js");
   const dataCollectionPrompt = await import("../prompts/dataCollection.js");
   const sceneZeroControllerSource = fs.readFileSync(path.join(process.cwd(), "components", "SceneZeroController.js"), "utf8");
@@ -503,7 +504,31 @@ async function main() {
   assert.equal(runningRetryHangman.retry.status, "running");
   assert.equal(runningRetryHangman.timer.status, "running");
   assert.equal(runningRetryHangman.timer.durationSeconds, 30);
-  assert.equal(morelBios.SCENE_ZERO_MOREL_BIOS_DURATION_MS, 45000);
+  assert.equal(morelBios.SCENE_ZERO_MOREL_BIOS_DURATION_MS, 150000);
+  const terminalStart = sceneZeroMorelBiosFrameAt(0);
+  assert.equal(terminalStart.rows[0].command, "");
+  assert.equal(terminalStart.rows[0].outputVisible, false);
+  const terminalLoading = sceneZeroMorelBiosFrameAt(1200).rows[0];
+  assert.equal(terminalLoading.outputVisible, true);
+  assert(terminalLoading.percent > 0 && terminalLoading.percent < 100, "the active operation must visibly load");
+  const terminalNext = sceneZeroMorelBiosFrameAt(2500);
+  assert.equal(terminalNext.rows[0].percent, 100);
+  assert.equal(terminalNext.rows[0].status, "OK");
+  assert.equal(terminalNext.rows[1].active, true);
+  const terminalFailure = sceneZeroMorelBiosFrameAt(11 * 2500 + 2450).rows.at(-1);
+  assert.equal(terminalFailure.failed, true);
+  assert.equal(terminalFailure.percent, 13, "a failed operation must retain its incomplete progress");
+  const terminalEnd = sceneZeroMorelBiosFrameAt(149999);
+  assert.equal(terminalEnd.rows.at(-1).text, "F_M");
+  assert.equal(terminalEnd.progressPercent, 99);
+  assert.equal(terminalEnd.blackout, false);
+  assert.deepEqual(sceneZeroMorelBiosFrameAt(150000).rows, []);
+  assert.equal(sceneZeroMorelBiosFrameAt(150000).blackout, true);
+  const finalMorelLineAt = (morelBios.SCENE_ZERO_MOREL_BIOS_LINES.length - 1) * morelBios.SCENE_ZERO_MOREL_BIOS_LINE_INTERVAL_MS;
+  assert(finalMorelLineAt >= morelBios.SCENE_ZERO_MOREL_BIOS_DURATION_MS - 2 * morelBios.SCENE_ZERO_MOREL_BIOS_LINE_INTERVAL_MS,
+    "os fragmentos devem continuar entrando até os segundos finais da BIOS");
+  assert(finalMorelLineAt <= morelBios.SCENE_ZERO_MOREL_BIOS_DURATION_MS - morelBios.SCENE_ZERO_MOREL_BIOS_LINE_INTERVAL_MS,
+    "a última linha deve ter tempo de leitura antes do blackout");
   assert.match(morelBios.SCENE_ZERO_MOREL_BIOS_LINES.join(" "), /girando, girando/i);
   assert.match(morelBios.SCENE_ZERO_MOREL_BIOS_LINES.join(" "), /nossa vida não é apreciavelmente distinta da sobrevivência/i);
   assert.match(morelBios.SCENE_ZERO_MOREL_BIOS_LINES.join(" "), /STALL/);

@@ -110,10 +110,26 @@
 .hangmanErrors4 { --hangman-danger: #ff0038; --hangman-danger-bg: #3b0009; --hangman-shake: 16px; --hangman-shake-negative: -16px; --hangman-shake-small: 9px; filter: contrast(2.1) saturate(2); animation: hangmanErrorHit .62s steps(7) 1; }
 .morelBiosOverlay { z-index: 130; display: grid; place-items: center; overflow: hidden; padding: clamp(24px, 4vw, 72px); color: #00ff66; background: #000; font-family: var(--font-mono, monospace); animation: morelBootIn 1.5s steps(6) both; }
 .morelBiosNoise { position: absolute; inset: -12%; opacity: var(--bios-noise-opacity); background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(0,255,102,.28) 3px 4px); mix-blend-mode: screen; animation: morelNoise var(--bios-noise-speed) steps(2) infinite; }
-.morelBiosTerminal { position: relative; width: min(1180px, 92vw); max-height: 86vh; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: clamp(7px, 1.2vh, 15px); }
-.morelBiosTerminal p { display: grid; grid-template-columns: 3ch minmax(0, 1fr); gap: clamp(10px, 1.5vw, 24px); margin: 0; font-size: calc((clamp(22px, 2.6vw, 42px)) * var(--public-text-scale, 1)); line-height: 1.15; letter-spacing: .035em; text-shadow: var(--bios-shift-negative) 0 rgba(255,0,76,.7), var(--bios-shift) 0 rgba(0,170,255,.7), 0 0 14px rgba(0,255,102,.28); animation: terminalLineIn 180ms steps(2) both; }
-.morelBiosTerminal p > span { color: #356f4b; }
-.morelBiosTerminal i { width: 1.1ch; height: 1.3em; background: #00ff66; animation: morelCursor .7s steps(1) infinite; }
+.morelBiosShell { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: clamp(16px, 2vh, 26px); width: min(1660px, 100%); height: 100%; min-height: 0; font-size: calc(clamp(18px, 1.4vw, 27px) * var(--public-text-scale, 1)); line-height: 1.2; letter-spacing: .025em; }
+.morelBiosHeader { border-bottom: 2px solid #398754; padding-bottom: .6em; }
+.morelBiosHeader > div { display: flex; justify-content: space-between; gap: 1em; margin-bottom: .55em; }
+.morelBiosHeader strong { color: #bdffcf; letter-spacing: .12em; }
+.morelBiosHeader p { margin: .15em 0 0; color: #80b890; font-size: .8em; }
+.morelBiosTerminal { position: relative; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; gap: .6em; text-shadow: var(--bios-shift-negative) 0 rgba(255,0,76,.7), var(--bios-shift) 0 rgba(0,170,255,.7), 0 0 14px rgba(0,255,102,.28); }
+.morelBiosStep { flex: none; }
+.morelBiosTerminal p { margin: 0; overflow-wrap: anywhere; }
+.morelBiosCommand { color: #9dffbd; }
+.morelBiosCommand > span { color: #529b6b; }
+.morelBiosFragment { color: #00ff66; animation: terminalLineIn 180ms steps(2) both; }
+.morelBiosFragment > span { color: #529b6b; }
+.morelBiosTask { color: #69b37f; white-space: pre-wrap; font-size: .85em; }
+.morelBiosStep[data-active="true"] .morelBiosTask { color: #c3ffce; }
+.morelBiosStep[data-result="error"] .morelBiosTask, .morelBiosStep[data-result="error"] .morelBiosCommand { color: #ff9672; }
+.morelBiosStep[data-result="warning"] .morelBiosTask { color: #e0c77d; }
+.morelBiosFooter { padding-top: .6em; border-top: 2px solid #398754; }
+.morelBiosFooter p { margin: 0 0 .15em; white-space: pre-wrap; }
+.morelBiosFooter small { color: #80b890; font-size: .75em; }
+.morelBiosCursor { animation: morelCursor .7s steps(1) infinite; }
 .morelCorruption1 .morelBiosTerminal { animation: morelDrift 1.8s steps(2) infinite; }
 .morelCorruption2 .morelBiosTerminal { animation: morelDrift .9s steps(3) infinite; filter: contrast(1.35); }
 .morelCorruption3 .morelBiosTerminal { animation: morelCollapse .48s steps(3) infinite; filter: contrast(1.8) saturate(1.8); }

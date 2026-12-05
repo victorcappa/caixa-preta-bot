@@ -137,7 +137,7 @@ Audit checks (never run against a live show):
 
 Audit artifacts: `artifacts/bot-audit-2026-10-14`, override `CAIXA_PRETA_AUDIT_OUTPUT`. Limits: `BOT_TEST_REPORT.md`. Async browser predicates require `scripts/browser-test-utils.js`, never async `waitForFunction`.
 
-These checks were validated with the reliability layer now versioned in this checkout, including its launcher, health and recovery files. The dated audit evidence is versioned under `artifacts/`; runtime snapshots and browser profiles remain local.
+Text audit reports remain versioned. `artifacts/` is ignored: generated videos, captures, images, models and archives stay local, as do runtime snapshots/profiles. Required application media belongs in `assets/` or `public/`.
 
 ## Deployment
 

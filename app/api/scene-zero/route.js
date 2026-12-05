@@ -938,11 +938,11 @@ function beginMorelBiosSequence(selectionSequence, source = "operator") {
   const biosSequence = started.state.suitcaseGame.morelBios.sequence;
   const pulses = [
     [0, "glitch-1"],
-    [9000, "glitch-2"],
-    [18000, "glitch-3"],
-    [27000, "glitch-4"],
-    [36000, "glitch-4"],
-    [42000, "glitch-4"]
+    [30000, "glitch-2"],
+    [60000, "glitch-3"],
+    [90000, "glitch-4"],
+    [120000, "glitch-4"],
+    [140000, "glitch-4"]
   ];
 
   for (const [offsetMs, level] of pulses) {
