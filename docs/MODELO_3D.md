@@ -2,9 +2,29 @@
 
 Abra a aba **modelo-3D** no cabeçalho dos controles (ao lado de Operator), em `/modelo-3d`.
 
+## Neste Mac · objeto 360° — padrão
+
+Para **uma foto com volume, laterais e verso estimados**, use **Neste Mac · objeto 360°** e **Gerar 3D neste Mac**. Não precisa de várias fotos, conta externa ou GPU paga. O TripoSR gera um campo volumétrico do objeto, do qual extraímos uma superfície fechada. Essa superfície é amostrada em **180 mil Gaussianas anisotrópicas**, com sobreposição e espessura normal não nula para cobrir frente, perfis e verso; não se trata de espelhar a frente do SHARP nem de treinar um splat multivista. O GLB da superfície também fica disponível. Código e pesos TripoSR usam [licença MIT](https://github.com/VAST-AI-Research/TripoSR).
+
+O modo isola o objeto localmente com U²-Net; PNG com alfa existente preserva o recorte e dispensa a segmentação. Prefira um objeto inteiro, isolado e bem iluminado. **Partes ocultas são estimadas**, não observadas: silhueta, detalhes, texto fino e cores podem diferir da peça real. Objetos finos podem continuar finos; a verificação de superfície fechada não comprova fidelidade ao objeto físico. Para plateias e cenas que precisam conservar a fotografia, selecione o SHARP abaixo.
+
+O vídeo mantém 1920×1080, 30 fps, 600 quadros/20 segundos, volta completa no eixo Y começando de frente, fundo preto e sem áudio. Salva em Downloads com a mesma proteção contra sobrescrita. A prévia permite girar o objeto inteiro por arrasto e aproximar pela roda. A fila, o cancelamento e a retomada são compartilhados com os outros motores; retomar vídeo reaproveita a superfície e o splat salvos. Resultados antigos não são modificados.
+
+Instalação única:
+
+```bash
+npm run modelo-3d:object:setup
+```
+
+Usa Python 3.11+, ambiente isolado `.runtime/model-3d-local/object/`, código TripoSR fixado em `107cefdc244c39106fa830359024f6a2f1c78871`, pesos oficiais na revisão `5b521936b01fbe1890f6f9baed0254ab6351c04a`, configuração DINO e U²-Net locais. A instalação adapta marching cubes para scikit-image/CPU, sem compilação CUDA; a inferência usa Metal/MPS quando disponível, ou CPU. `CAIXA_PRETA_OBJECT_DIR` e `CAIXA_PRETA_OBJECT_PYTHON` alteram o ambiente. Depois da instalação, os sockets Python são bloqueados, os caches são separados e o processo não recebe credenciais de provedores. Nenhuma imagem é enviada para fora. O diagnóstico não baixa pesos nem chama RunPod/SHARP.
+
+Cada inferência avalia o campo em malha 192³ por blocos, fecha os limites do campo e rejeita superfícies abertas, vazias ou não finitas antes de publicar os arquivos. A orientação original é convertida para a convenção OpenCV do visualizador e para Y vertical no GLB. Gaussianas mantêm cor estimada, covariância tangencial e opacidade; PLY usa o formato 3DGS convencional. O perfil `object-surface-v1` identifica esta estimativa. Prévia e MP4 mantêm todas as 180 mil Gaussianas, abaixo do limite de amostragem do visualizador.
+
+O ETA é independente do SHARP, baseado somente em fluxos completos do mesmo motor/perfil/processador. Sem amostras, mostra **2–10 min em Metal** ou **5–25 min em CPU**, como previsão provisória. **Observado em 05/12/2026:** uma foto recortada do morango gerou superfície fechada, 180 mil Gaussianas e o MP4 validado/copiado ao destino de teste em **43,79 s** no M4 Pro; o preditor isolado levou aproximadamente 10 s. Frente, dois perfis e verso foram inspecionados. Essa medição é específica, não garantia de fidelidade nem tempo para qualquer foto. Evidência: `.runtime/model-3d/_validation/object-360-2026-12-05/full-pipeline.json`; exemplo em `artifacts/modelo-3d-volume-2026-12-05/`.
+
 ## Neste Mac · Gaussian Splat
 
-A opção local vem selecionada. Envie PNG, JPEG ou WebP (até 20 MB e 40 megapixels) e clique em **Gerar 3D neste Mac**. O SHARP oficial da Apple infere uma representação de Gaussian Splats usando Metal/MPS no Apple Silicon; se Metal não estiver disponível, usa CPU. A tarefa continua em processo separado ao fechar a aba. O Mac precisa continuar ligado. Há uma tarefa ativa por vez, compartilhada com a opção RunPod; cancelamento, retomada após falha e recarga da lista são privados.
+Essa opção conserva o fluxo **SHARP de foto com profundidade**, para vistas próximas da original; não completa o volume inteiro. Envie PNG, JPEG ou WebP (até 20 MB e 40 megapixels) e clique em **Gerar 3D neste Mac**. O SHARP oficial da Apple infere uma representação de Gaussian Splats usando Metal/MPS no Apple Silicon; se Metal não estiver disponível, usa CPU. A tarefa continua em processo separado ao fechar a aba. O Mac precisa continuar ligado. Há uma tarefa ativa por vez, compartilhada com as outras opções; cancelamento, retomada após falha e recarga da lista são privados.
 
 O mesmo botão gera o splat e um **MP4 em loop, com giro contínuo de 360° no eixo Y, fundo preto, 1920×1080, 30 fps, 600 quadros/20 segundos e sem áudio**. O giro começa de frente e mantém a câmera parada e o objeto centralizado, como o movimento de volta completa do pós-demo. Os ângulos são `2π × quadro / 600`, sem repetir o primeiro quadro no final. O enquadramento considera toda a volta. Lacunas e distorções no verso continuam possíveis: a rotação mostra a reconstrução disponível de uma única foto.
 
@@ -89,9 +109,11 @@ O render integrado completo foi medido separadamente, sem GPU RunPod, em 11/11/2
 
 ## Verificação
 
+- `npm run test:modelo-3d:object`: gerador/vídeo simulados; admissão/cancelamento, idempotência, isolamento de credenciais, independência de SHARP/cloud, estimativas separadas, rejeição de superfície aberta e retomada sem repetir inferência.
+- `npm run test:modelo-3d:object:geometry`: ambiente do objeto instalado; geometria conhecida fechada/aberta, volume em oito ângulos, orientação, covariâncias e exportações PLY/SPLAT, sem carregar pesos nem executar o modelo.
 - `npm run test:modelo-3d:sharp`: preditor/vídeo simulados, sem baixar pesos nem executar inferência; independência da configuração cloud, idempotência entre motores, PLY/SPLAT/MP4, previsão do fluxo completo, cópia atômica em Downloads sem sobrescrita, retomada da gravação sem repetir inferência/render, falha de memória, cancelamento, admissão compartilhada e ambiente sem credenciais. O teste usa seu próprio diretório temporário de Downloads.
 - `npm run test:modelo-3d`: orquestração com provedor local simulado, idempotência, falha do vídeo, retomada, cancelamento, submissão incerta, admissão concorrente, falha de startup/GHCR, cancelamento pendente, ativação com leitura antiga e reconciliação limitada de rejeições explícitas, sem repetir envios incertos ou já aceitos.
 - `npm run test:modelo-3d:local`: preparação real do ImaginAR sem acesso ao provedor, alternativa Blender em 320×180/12 quadros e exportação WebGL/FFmpeg completa de um GLB sintético em 1920×1080/600 quadros/30 fps/20 segundos. Confere fundo, enquadramento, rotação, codificação e emenda do loop. Não envia jobs RunPod.
-- `npm run build`: compilação da aplicação. `npm run test:modelo-3d:browser` cria seu próprio build em `.runtime/model-3d/_validation/` usando `CAIXA_PRETA_NEXT_DIST_DIR`, sem disputar `.next` com a apresentação ou outras sessões. Usa navegador na porta isolada 3321 (`CAIXA_PRETA_MODEL_3D_TEST_PORT` altera), preditor local/provedor/vídeo simulados, upload local sem consentimento de custo, prévia anisotrópica, PLY/SPLAT, autorização RunPod, perfil rápido padrão, recuperação da lista, downloads, byte ranges, separação pública/privada e bloqueio de outra origem. Não usa nem reseta a porta 3000.
+- `npm run build`: compilação da aplicação. `npm run test:modelo-3d:browser` cria seu próprio build em `.runtime/model-3d/_validation/` usando `CAIXA_PRETA_NEXT_DIST_DIR`, sem disputar `.next` com a apresentação ou outras sessões. Usa navegador na porta isolada 3321 (`CAIXA_PRETA_MODEL_3D_TEST_PORT` altera), geradores/provedor/vídeo simulados, modo objeto padrão com prévia giratória, SHARP legado, upload local sem consentimento de custo, PLY/SPLAT/GLB, autorização RunPod, perfil rápido padrão, recuperação da lista, downloads, byte ranges, separação pública/privada e bloqueio de outra origem. Não usa nem reseta a porta 3000.
 
 Build, testes simulados e render local não validam inferência paga nem qualidade de um novo modelo inferido. Para validar o fluxo real, envie uma imagem pela aba e autorize uma geração com o custo correspondente. A conta RunPod e a máquina local devem continuar disponíveis durante o processamento.

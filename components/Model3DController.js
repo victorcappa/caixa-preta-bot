@@ -27,6 +27,9 @@ const errors = {
   RUNPOD_ADMISSION_UNVERIFIED: 'Não foi possível confirmar a ativação no serviço de execução. A geração não foi enviada.',
   TRELLIS_STAGE_TIMEOUT: 'A fase de geração excedeu o limite local de tempo e o job foi cancelado. Não houve nova inferência.',
   LOCAL_SPLAT_UNAVAILABLE: 'O SHARP local não está pronto. Confira a instalação no diagnóstico e verifique novamente.',
+  LOCAL_OBJECT_UNAVAILABLE: 'O gerador de objetos completos não está pronto. Confira a instalação no diagnóstico e verifique novamente.',
+  LOCAL_OBJECT_BACKGROUND_FAILED: 'Não foi possível isolar o objeto. Use uma foto com fundo simples ou um PNG com transparência.',
+  LOCAL_OBJECT_SURFACE_INVALID: 'O modelo não produziu uma superfície fechada válida. Tente uma foto com o objeto inteiro e bem iluminado.',
   LOCAL_SPLAT_FAILED: 'A conversão local falhou. Tente uma imagem menor ou retome a tarefa.',
   LOCAL_SPLAT_OUT_OF_MEMORY: 'O Mac ficou sem memória para esta conversão. Feche aplicativos pesados e retome a tarefa.',
   LOCAL_SPLAT_TIMEOUT: 'A conversão local excedeu 30 minutos e foi interrompida. Você pode retomar a tarefa.',
@@ -52,8 +55,8 @@ function taskTiming(task) {
 export default function Model3DController() {
   const [image, setImage] = useState(null), [preview, setPreview] = useState('');
   const [tasks, setTasks] = useState([]), [diagnostic, setDiagnostic] = useState(null);
-  const [engine, setEngine] = useState('sharp-local');
-  const local = engine === 'sharp-local';
+  const [engine, setEngine] = useState('object-local');
+  const local = engine !== 'trellis-runpod', object = engine === 'object-local';
   const preferences = useControllerSettings('model-3d');
   const { preset, removeBackground } = preferences.settings;
   const [confirmed, setConfirmed] = useState(false), [busy, setBusy] = useState(false), [checking, setChecking] = useState(false);
@@ -76,7 +79,7 @@ export default function Model3DController() {
     } catch { if (serial === diagnosticRequest.current) setDiagnostic({ ready: false, checks: [{ label: 'Servidor', ok: false, message: 'Não foi possível obter o diagnóstico.' }] }); }
     finally { if (serial === diagnosticRequest.current) setChecking(false); }
   }, [engine]);
-  const localCompleted = tasks.filter(t => t.engine === 'sharp-local' && t.status === 'done').length;
+  const localCompleted = tasks.filter(t => t.engine === engine && t.status === 'done').length;
   useEffect(() => { refresh(); const timer = setInterval(refresh, 2500); return () => clearInterval(timer); }, [refresh]);
   useEffect(() => { check(); }, [check, localCompleted]);
   useEffect(() => {
@@ -95,7 +98,7 @@ export default function Model3DController() {
       requestRef.current = id;
       localStorage.setItem(pendingKey, JSON.stringify({ id, fingerprint }));
       const form = new FormData(); form.set('image', image); form.set('requestId', id); form.set('preset', preset);
-      form.set('engine', engine); form.set('removeBackground', !local && removeBackground ? 'yes' : 'no'); form.set('confirmCost', confirmed ? 'yes' : 'no');
+      form.set('engine', engine); form.set('removeBackground', object || (!local && removeBackground) ? 'yes' : 'no'); form.set('confirmCost', confirmed ? 'yes' : 'no');
       const response = await fetch('/api/modelo-3d', { method: 'POST', body: form });
       const data = await response.json(); if (!response.ok) throw Error(data.error);
       requestRef.current = null; localStorage.removeItem(pendingKey); setImage(null); setConfirmed(false);
@@ -113,14 +116,16 @@ export default function Model3DController() {
     } catch (err) { setError(message(err.message)); } finally { setBusy(false); }
   }
   const active = tasks.some(t => t.canCancel || !['done', 'failed', 'cancelled'].includes(t.status));
+  function chooseEngine(value) { setEngine(value); setDiagnostic(null); requestRef.current = null; setConfirmed(false); }
   return <main className={styles.main}>
-    <header><span className={styles.eyebrow}>PRODUÇÃO · CAIXA PRETA</span><h1>modelo-3D</h1><p>Envie uma imagem e transforme em 3D neste Mac com Gaussian Splatting.</p></header>
+    <header><span className={styles.eyebrow}>PRODUÇÃO · CAIXA PRETA</span><h1>modelo-3D</h1><p>Uma foto → objeto com volume estimado → Gaussian Splat e vídeo 360°, neste Mac.</p></header>
     <div className={styles.columns}>
       <form className={styles.card} onSubmit={submit}>
         <h2>Nova geração</h2>
         <fieldset className={styles.engines}><legend>Onde gerar</legend>
-          <label><input type="radio" name="engine" value="sharp-local" checked={local} onChange={() => { setEngine('sharp-local'); setDiagnostic(null); requestRef.current = null; setConfirmed(false); }} />Neste Mac · Gaussian Splat</label>
-          <label><input type="radio" name="engine" value="trellis-runpod" checked={!local} onChange={() => { setEngine('trellis-runpod'); setDiagnostic(null); requestRef.current = null; setConfirmed(false); }} />RunPod · modelo GLB + vídeo</label>
+          <label><input type="radio" name="engine" value="object-local" checked={object} onChange={() => chooseEngine('object-local')} />Neste Mac · objeto 360°</label>
+          <label><input type="radio" name="engine" value="sharp-local" checked={engine === 'sharp-local'} onChange={() => chooseEngine('sharp-local')} />Neste Mac · Gaussian Splat</label>
+          <label><input type="radio" name="engine" value="trellis-runpod" checked={!local} onChange={() => chooseEngine('trellis-runpod')} />RunPod · modelo GLB + vídeo</label>
         </fieldset>
         <label className={styles.upload}>Imagem de referência<input ref={uploadInput} type="file" accept="image/png,image/jpeg,image/webp" onChange={e => { setImage(e.target.files?.[0] || null); requestRef.current = null; setError(''); }} required /><small>PNG, JPEG ou WebP · até 20 MB. Prefira um objeto inteiro e bem iluminado.</small></label>
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -131,10 +136,10 @@ export default function Model3DController() {
         {local ? <>
           <div className={styles.estimate} aria-label="Previsão de tempo"><strong>Previsão: {estimateText(diagnostic?.estimate)}</strong>
             <p>{diagnostic?.estimate?.basis === 'measured' ? `Baseada em ${diagnostic.estimate.samples} conversão(ões) neste Mac. O tempo varia com o uso da máquina.` : 'Estimativa inicial; será ajustada após as primeiras conversões neste Mac.'}</p></div>
-          <p className={styles.note}>SHARP da Apple · sem RunPod e sem cobrança de GPU na nuvem. Após a instalação, a imagem e o processamento ficam neste computador. O Mac deve permanecer ligado; você pode fechar esta aba.</p>
+          <p className={styles.note}>{object ? 'Objeto 360° · TripoSR · gratuito e local. Isola o objeto e estima uma superfície fechada, incluindo laterais e verso; converte essa superfície em Gaussian Splats e também entrega GLB.' : 'SHARP da Apple · foto com profundidade para explorar vistas próximas da original; adequado a cenas e plateias.'} Sem RunPod e sem cobrança de GPU na nuvem. Após a instalação, a imagem e o processamento ficam neste computador. O Mac deve permanecer ligado; você pode fechar esta aba.</p>
           <p className={styles.note}>Gera o Gaussian Splat e um MP4 em loop: giro de 360° no eixo Y · fundo preto · 1920×1080 · 30 fps · 20 segundos · sem áudio. O vídeo é salvo automaticamente na pasta Downloads deste Mac.</p>
-          <p className={styles.note}>O giro mostra a reconstrução da foto. As áreas ocultas e o verso podem apresentar lacunas e distorções.</p>
-          <p className={styles.note}>O modelo SHARP tem licença para pesquisa não comercial. <a href="https://github.com/apple-aiml-research/ml-sharp/blob/main/LICENSE_MODEL" target="_blank" rel="noreferrer">Termos da Apple</a>.</p>
+          <p className={styles.note}>{object ? 'Uma foto só. O volume e as partes ocultas são estimados: formato, detalhes e cores do verso podem diferir do objeto real. Prefira um objeto isolado, inteiro e bem iluminado.' : 'SHARP não completa o objeto inteiro. Num giro de 360°, o verso e as laterais podem ficar finos, abertos ou distorcidos.'}</p>
+          {object ? <p className={styles.note}>TripoSR · código e pesos com licença MIT. <a href="https://github.com/VAST-AI-Research/TripoSR" target="_blank" rel="noreferrer">Sobre o modelo</a>.</p> : <p className={styles.note}>O modelo SHARP tem licença para pesquisa não comercial. <a href="https://github.com/apple-aiml-research/ml-sharp/blob/main/LICENSE_MODEL" target="_blank" rel="noreferrer">Termos da Apple</a>.</p>}
         </> : <><p className={styles.note}>MP4: 1920×1080 · 30 fps · 20 segundos · sem áudio. O fundo do vídeo será sempre preto. Você pode fechar esta aba e voltar depois.</p>
         <label className={styles.check}><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />Autorizar esta geração no RunPod, com cobrança de GPU na conta configurada.</label></>}
         <button type="submit" disabled={!image || (!local && !confirmed) || busy || active || checking || !diagnostic?.ready}>{busy ? 'Enviando…' : local ? 'Gerar 3D neste Mac' : 'Gerar modelo + vídeo'}</button>
@@ -146,9 +151,9 @@ export default function Model3DController() {
         {!tasks.length && <p className={styles.note}>Os modelos e vídeos gerados aparecerão aqui.</p>}
         {tasks.map(task => <article className={styles.task} key={task.id}>
           <div className={styles.taskHeading}><strong>{task.name}</strong><span>{labels[task.status] || task.status}</span></div>
-          <p>{task.engine === 'sharp-local' ? 'Neste Mac · Gaussian Splat' : 'RunPod · GLB + vídeo'}</p>
-          <p role="status">{({ 'LOADING LOCAL MODEL': 'Carregando SHARP na memória do Mac', 'GENERATING LOCAL SPLAT': 'Gerando Gaussian Splat neste Mac', 'EXPORTING LOCAL SPLAT': 'Salvando o Gaussian Splat' })[task.detail] || stages[task.detail] || task.detail}</p>
-          {task.engine === 'sharp-local' && <p>{taskTiming(task)}</p>}
+          <p>{task.engine === 'object-local' ? 'Neste Mac · objeto 360° · volume e verso estimados' : task.engine === 'sharp-local' ? 'Neste Mac · Gaussian Splat' : 'RunPod · GLB + vídeo'}</p>
+          <p role="status">{({ 'LOADING LOCAL MODEL': 'Carregando SHARP na memória do Mac', 'GENERATING LOCAL SPLAT': 'Gerando Gaussian Splat neste Mac', 'EXPORTING LOCAL SPLAT': 'Salvando o Gaussian Splat', 'LOADING OBJECT MODEL': 'Carregando o gerador de objetos no Mac', 'GENERATING OBJECT VOLUME': 'Estimando volume, laterais e verso', 'EXTRACTING OBJECT SURFACE': 'Construindo e conferindo a superfície fechada' })[task.detail] || stages[task.detail] || task.detail}</p>
+          {['sharp-local', 'object-local'].includes(task.engine) && <p>{taskTiming(task)}</p>}
           {task.savedToDownloads && <p>Salvo em Downloads: {task.downloadName}</p>}
           {task.status === 'rendering' && <><progress value={task.frame} max={task.frames} aria-label="Renderização do vídeo" /><small>{task.frame} / {task.frames} quadros</small></>}
           {task.error && <p className={styles.error}>{message(task.error)}</p>}

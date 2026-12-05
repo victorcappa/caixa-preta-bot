@@ -43,6 +43,9 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `npm run test:modelo-3d` -> `node scripts/model-3d-test.cjs`
 - `npm run test:modelo-3d:sharp` -> `node scripts/model-3d-sharp-test.cjs`
 - `npm run modelo-3d:sharp:setup` -> `python3.13 scripts/model-3d-sharp-setup.py`
+- `npm run modelo-3d:object:setup` -> `python3.11 scripts/model-3d-object-setup.py`
+- `npm run test:modelo-3d:object` -> `node scripts/model-3d-object-test.cjs`
+- `npm run test:modelo-3d:object:geometry` -> `.runtime/model-3d-local/object/venv/bin/python scripts/model-3d-object-geometry-test.py`
 - `npm run test:modelo-3d:local` -> `node scripts/model-3d-local-smoke.cjs`
 - `npm run test:modelo-3d:browser` -> `node scripts/model-3d-browser-test.cjs`
 - `npm run test:operator-preferences` -> `node --no-warnings scripts/operator-preferences-test.js`
@@ -367,6 +370,8 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `CAIXA_PRETA_MODEL_3D_RENDERER`
 - `CAIXA_PRETA_MODEL_3D_TEST_PORT`
 - `CAIXA_PRETA_NEXT_DIST_DIR`
+- `CAIXA_PRETA_OBJECT_DIR`
+- `CAIXA_PRETA_OBJECT_PYTHON`
 - `CAIXA_PRETA_OPENAI_AUDIT_MOCK`
 - `CAIXA_PRETA_OPERATOR_AUDIT_ROOT`
 - `CAIXA_PRETA_OPERATOR_MOCK`
@@ -415,6 +420,7 @@ For task routing, prefer `AGENTS.md` and `docs/brain/SYSTEM_MAP.md`. Do not read
 - `OPENAI_MODEL`
 - `OPENAI_SHOW_TIMEOUT_MS`
 - `OPENAI_WEB_SEARCH_TOOL_TYPE`
+- `RUNPOD_API_KEY`
 - `STUDIO_DATA_DIR`
 - `STUDIO_GENERATOR_WARMUP`
 - `STUDIO_QUALITY_ENGINE`
