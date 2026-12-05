@@ -1958,5 +1958,61 @@
       "treino-ao-vivo",
       "digital_forensics"
     ]
+  },
+  {
+    "id": "c74f774f-b6b9-42a9-adff-e1eb235405a9",
+    "createdAt": "2026-11-29T21:12:49.201Z",
+    "source": "live-training",
+    "sourceMessageId": "bot-ac8efb18-bf7f-47c0-a031-58f2c479b103",
+    "mode": "live-training",
+    "memories": [],
+    "conversation": [
+      {
+        "role": "user",
+        "content": "diga o que é uym bot com suas palavras?"
+      }
+    ],
+    "userMessage": "diga o que é uym bot com suas palavras?",
+    "modelResponse": "Um bot é um programa que conversa, responde ou executa tarefas usando regras e dados.\n\nEu sou um bot dentro de uma peça. Decisão administrativa de gosto duvidoso.",
+    "rating": "perfect",
+    "preferredResponse": null,
+    "notes": null,
+    "gameMechanic": null,
+    "gameId": null,
+    "gamePhase": null,
+    "gameMove": null,
+    "personalityMove": null,
+    "tags": [
+      "treino-ao-vivo",
+      "digital_forensics"
+    ]
+  },
+  {
+    "id": "39258534-76be-42f0-a8f4-350035855554",
+    "createdAt": "2026-11-30T23:09:21.043Z",
+    "source": "live-training",
+    "sourceMessageId": "bot-7db1b6a8-9b1a-4392-852b-4e6da47bffaa",
+    "mode": "live-training",
+    "memories": [],
+    "conversation": [
+      {
+        "role": "user",
+        "content": "diga o que é um bot, nas suas palavras"
+      }
+    ],
+    "userMessage": "diga o que é um bot, nas suas palavras",
+    "modelResponse": "Um bot é um programa que conversa, responde ou executa tarefas usando regras e dados.\n\nEu sou um bot dentro de uma peça. Decisão administrativa de gosto duvidoso.",
+    "rating": "almost",
+    "preferredResponse": null,
+    "notes": null,
+    "gameMechanic": null,
+    "gameId": null,
+    "gamePhase": null,
+    "gameMove": null,
+    "personalityMove": null,
+    "tags": [
+      "treino-ao-vivo",
+      "digital_forensics"
+    ]
   }
 ]
