@@ -12,6 +12,7 @@ import OperatorPreferencesStatus from "@/components/OperatorPreferencesStatus";
 import {hallucinationReadiness} from "@/lib/tarot/hallucination";
 import { DEFAULT_TAROT_VISUAL } from "@/lib/tarot/state";
 import { DEFAULT_TAROT_TYPING } from "@/lib/tarot/typing";
+import { tarotPrivateErrorMessage } from "@/lib/tarot/errors";
 import { referenceSettings } from "@/lib/tarot/reference-settings";
 import styles from "./TarotControls.module.css";
 
@@ -93,6 +94,7 @@ export default function TarotControls() {
       {[["apresentacao","01 — Apresentação"],["camera","02 — Câmera e reconhecimento"],["conversa","03 — Conversa"],["baralho","04 — Baralho"],["memoria","05 — Memória"],["fusao","06 — Fusão facial"],["alucinacao","07 — Alucinação"],["timeline","08 — Timeline"],["autonomia","09 — Autonomia"],["contexto","10 — Personalidade e contexto"],["testes","11 — Testes"],["chao","Cartas no chão"],["visual","Visual"]].map(([id,label])=><button key={id} type="button" aria-current={section===id?"page":undefined} onClick={()=>setSection(id)}>{label}</button>)}
     </nav><div className={styles.content}>
 
+      {tarot?.error?<p role="alert" className={styles.error}>ÚLTIMA OCORRÊNCIA: {tarotPrivateErrorMessage(tarot.error)}</p>:null}
       {readiness?<aside className={styles.readiness} role="status" aria-label="Estado da alucinação" data-hallucination-status={readiness.code}><strong>ALUCINAÇÃO · {tarot.hallucination.randomEnabled?`RANDÔMICA · ${tarot.hallucination.randomChance??50}% POR CARTA`:`${readiness.count}/${readiness.threshold} CARTAS`}</strong><p>{readiness.message}</p>{readiness.restricted?<p>FILTRO ATIVO: somente {tarot.hallucination.eligibleCardIds.map(id=>cards.find(c=>c.id===id)?.name||`Arcano ${id}`).join(", ")}. <button type="button" onClick={()=>command("hallucination",{patch:{eligibleCardIds:[]}})}>PERMITIR TODAS AS CARTAS</button></p>:null}<p>{readiness.faceMessage}{!readiness.matchingFusions?<button type="button" onClick={()=>setSection("testes")}>REVISAR FUSÕES</button>:null}</p></aside>:null}
       {tarot ? <>
         {tarot.hallucination?<>
@@ -176,7 +178,6 @@ export default function TarotControls() {
           <label className={styles.check}><input type="checkbox" checked={tarot.visual?.animations!==false} onChange={(e)=>command("visual",{visual:{animations:e.target.checked}})}/>Animações discretas</label>
           <button onClick={()=>command("visual",{visual:DEFAULT_TAROT_VISUAL})}>RESTAURAR VISUAL</button>
         </div></details>
-        {tarot.error?<p role="status" className={styles.error}>ÚLTIMA OCORRÊNCIA: {tarot.error}</p>:null}
       </>:<p>Conectando à sessão…</p>}
       {error?<p role="alert" className={styles.error}>{error}</p>:null}
     </div></div>

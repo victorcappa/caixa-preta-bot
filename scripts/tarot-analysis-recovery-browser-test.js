@@ -5,6 +5,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { prepareOperatorAudit } from "./operator-public-audit-utils.js";
+import { TAROT_PUBLIC_GENERATION_FAILURE, tarotPrivateErrorMessage } from "../lib/tarot/errors.js";
 
 // Real local tracker + supplied photos in synthetic video; model transport is
 // intercepted. No active show, credential, physical camera or paid API is used.
@@ -93,6 +94,36 @@ try{
   assert(publicState.conversation.some(message=>message.source==="tarot-response"));
   checks.push("provider failure never retries automatically or invents a reading; explicit retry recovers; shared history and Principal speech isolation preserved");
   await page.screenshot({path:path.join(output,"recovered-reading.png")});
+  await configure({failure:true,failureCode:"credit_balance_exhausted",failureStatus:429});
+  await post("/api/tarot",{action:"interpretation-start"});
+  await post("/api/tarot",{action:"interpretation-question",question:"como continua a peça"});
+  await poll(async()=>(await state()).tarot.generation==="failed","credit refusal in question mode");
+  current=(await state()).tarot;
+  assert.equal(current.error,"credit_balance_exhausted");
+  assert.equal(current.interpretation.question,"como continua a peça");
+  assert.equal(await calls(),8,"billing refusal makes one call without a correction");
+  await page.getByText(TAROT_PUBLIC_GENERATION_FAILURE,{exact:true}).waitFor();
+  assert(!/credit_balance_exhausted|sem créditos|saldo ou limite/.test(await page.locator("body").innerText()));
+  const controls=await context.newPage();await controls.goto(base+"/treinamento/controle");
+  await controls.getByRole("alert").filter({hasText:tarotPrivateErrorMessage(current.error)}).waitFor();
+  await page.screenshot({path:path.join(output,"credit-public.png")});
+  await controls.screenshot({path:path.join(output,"credit-private.png")});
+  await post("/api/tarot",{action:"config",config:{autoAnalyze:false}});
+  await post("/api/tarot",{action:"start",readingMode:"final"});
+  await post("/api/tarot",{action:"select",readingMode:"final",cardId:16,source:"manual-camera"});
+  const refused=await post("/api/tarot",{action:"analyze",readingMode:"final",requestId:"billing-final"});
+  assert.equal(refused.ok,false);assert.equal((await state()).tarot.error,"credit_balance_exhausted");
+  assert.equal(await calls(),9);
+  await controls.goto(base+"/taro-final/controle");
+  await controls.getByRole("alert").filter({hasText:tarotPrivateErrorMessage("credit_balance_exhausted")}).waitFor();
+  await controls.getByText("TARÔ FINAL ATIVO · FALHA NA LEITURA",{exact:true}).waitFor();
+  await page.goto(base+"/taro-final");
+  await page.getByText(TAROT_PUBLIC_GENERATION_FAILURE,{exact:true}).waitFor();
+  assert(!/credit_balance_exhausted|sem créditos|saldo ou limite/.test(await page.locator("body").innerText()));
+  await new Promise(resolve=>setTimeout(resolve,1400));assert.equal(await calls(),9,"billing failure cannot loop model calls");
+  await controls.screenshot({path:path.join(output,"credit-final-private.png")});
+  await controls.close();
+  checks.push("HTTP 429 credit_balance_exhausted remains private in both modes; controls explain credits and ineffective restart, projections report generation failure, question survives, one call per refusal and no automatic retry loop");
   assert.deepEqual(errors,[]);
   const report={ok:true,checks,auditRoot,syntheticCamera:true,liveModel:false,physicalCameraValidated:false};
   await fs.writeFile(path.join(output,"result.json"),JSON.stringify(report,null,2));

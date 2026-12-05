@@ -17,6 +17,7 @@
 .editor button { cursor: pointer; }
 .canvas { position: relative; aspect-ratio: 16 / 9; width: min(100%, 760px); background: #000; border: 1px solid #477c58; overflow: hidden; touch-action: none; }
 .box { position: absolute; border: 1px solid #3c7851; background: #0c2a1980; color: #9abcaa; padding: 5px; font-size: 12px; overflow: hidden; pointer-events: none; }
+.box[data-selectable=true] { pointer-events: auto; cursor: grab; touch-action: none; }
 .box[data-selected=true] { border: 2px solid #fff; color: #fff; background: #12552ba0; z-index: 2; cursor: move; pointer-events: auto; }
 .box button { position: absolute; right: 0; bottom: 0; width: 28px; height: 28px; padding: 0; cursor: nwse-resize; touch-action: none; }
 .editor :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

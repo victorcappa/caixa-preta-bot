@@ -144,6 +144,10 @@ Advance by position, not history length: `[2, 3]` ends at Mala 3. Final instruct
 - Working response: keep its bounded polling/state path and filter Baralho events in `app/api/events/route.js`.
 - Prevent regression: do not migrate it to the shared stream without measuring the full multi-screen behavior.
 
+## Tarot API credits
+
+- `credit_balance_exhausted` survives restarts. Explain billing only in controls; keep projection generic. See `docs/TAROT_TREINAMENTO.md`.
+
 ## Scene notes must stay keyed and private
 
 - Problem: a note can appear under the wrong scene or leak toward public/model state.

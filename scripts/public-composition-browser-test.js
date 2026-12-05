@@ -48,10 +48,11 @@ const checks=[];
  const tarot=await context.newPage();
  let fixtureText='Uma figura atravessa o limite.\n\nO passo transforma a dúvida em movimento.\n\nQuem escolhe a direção?';
  // Synthetic narrative only: no live model or camera request is required for layout QA.
- async function fixture(page){
+ async function fixture(page, readingMode){
   await page.route('**/api/events?*',route=>route.abort());
   await page.route('**/api/state*',async route=>{
    const response=await route.fetch();const state=await response.json();
+   if(readingMode&&state.tarot)state.tarot.readingMode=readingMode;
    if(state.tarot)state.tarot.response={id:'layout-fixture',text:fixtureText,status:'complete',origin:'catalog',presentedChars:fixtureText.length,elements:[],segments:[]};
    await route.fulfill({response,json:state});
   });
@@ -117,7 +118,7 @@ const checks=[];
   return route.continue();
  });
  await tarot.getByRole('button',{name:'Mover texto',exact:true}).press('ArrowDown');
- await tarot.getByRole('alert').waitFor();
+ await tarot.getByRole('toolbar',{name:'Ajustes do layout do Tarô'}).getByRole('alert').waitFor();
  assert.equal(failLayoutOnce,false,'the save failure must be exercised');
  const pending=await moduleRect(tarot,'tarot-speech');
  assert(sameRect(pending,{...acknowledged,y:acknowledged.y+1}),'save failure must retain the optimistic rectangle');
@@ -137,6 +138,72 @@ const checks=[];
  await tarot.getByRole('button',{name:'CONCLUIR AJUSTES',exact:true}).click();
  await assertDefaultLayout();await peer.close();
  checks.push('Local Tarot handles: pointer move/resize, keyboard adjustments, stable camera/text nodes, failed save/retry, shared geometry, explicit save, reload and restore');
+
+ // Final has its own editor and geometry; editing while the prologue is active
+ // must neither start a round nor alter the prologue composition.
+ const prologueLayout={'tarot-speech':{x:2,y:10,width:55,height:80},'tarot-header':{x:1,y:1,width:98,height:6}};
+ await post('/api/operator-public',{action:'patch',composition:{modules:prologueLayout,textScales:{'tarot-speech':1.1}}});
+ const beforeFinal=(await (await fetch(base+'/api/tarot')).json()).tarot;
+ const finalPage=await context.newPage();await fixture(finalPage,'final');await finalPage.goto(base+'/taro-final');
+ await finalPage.locator('[data-public-module="tarot-final-speech"] h2').filter({hasText:'Louco'}).waitFor();
+ const finalControl=await context.newPage();await finalControl.goto(base+'/taro-final/controle');
+ await finalControl.getByText('ARTES E LAYOUT · TARÔ FINAL',{exact:true}).click();
+ assert.deepEqual(await finalControl.getByLabel('Componente',{exact:true}).locator('option').evaluateAll(nodes=>nodes.map(n=>n.value).sort()),['tarot-final-elements','tarot-final-header','tarot-final-speech','tarot-final-vision']);
+ await finalPage.evaluate(()=>{
+  const canvas=document.createElement('canvas');canvas.width=320;canvas.height=240;
+  canvas.getContext('2d').fillRect(0,0,320,240);
+  const video=document.querySelector('video');video.srcObject=canvas.captureStream(10);void video.play();
+  window.__finalLayoutNodes={video,stream:video.srcObject,text:document.querySelector('[data-public-module="tarot-final-speech"] [aria-live="off"]')};
+ });
+ const finalRects={'tarot-final-speech':{x:3,y:12,width:53,height:70},'tarot-final-elements':{x:60,y:12,width:35,height:28},'tarot-final-vision':{x:60,y:44,width:35,height:48}};
+ for(const [id,rect] of Object.entries(finalRects)){
+  await finalControl.getByLabel('Componente',{exact:true}).selectOption(id);
+  for(const [key,label] of [['x','X'],['y','Y'],['width','Largura'],['height','Altura']])await finalControl.getByLabel(`${label} do componente`,{exact:true}).fill(String(rect[key]));
+  await poll(async()=>sameRect(await moduleRect(finalPage,id),rect),`Final numeric geometry ${id}`);
+ }
+ const preview=finalControl.locator('[data-composition-preview]');
+ async function finalPreviewGesture(id,resize,dx,dy){
+  const before=structuredClone((await composition()).modules[id]);
+  await finalControl.getByLabel('Componente',{exact:true}).selectOption(id);
+  await preview.scrollIntoViewIfNeeded();
+  const box=preview.locator(`[data-composition-module="${id}"]`),target=resize?box.getByRole('button',{name:'Redimensionar componente na prévia'}):box;
+  const bounds=await preview.boundingBox(),handle=await target.boundingBox();
+  const x=resize?handle.x+handle.width/2:handle.x+20,y=resize?handle.y+handle.height/2:handle.y+15;
+  await finalControl.mouse.move(x,y);await finalControl.mouse.down();await finalControl.mouse.move(x+bounds.width*dx/100,y+bounds.height*dy/100,{steps:8});await finalControl.mouse.up();
+  const expected={...before,...(resize?{width:before.width+dx,height:before.height+dy}:{x:before.x+dx,y:before.y+dy})};
+  await poll(async()=>sameRect((await composition()).modules[id],expected)&&sameRect(await moduleRect(finalPage,id),expected),`Final preview ${resize?'resize':'move'} ${id}`);
+ }
+ for(const id of Object.keys(finalRects)){await finalPreviewGesture(id,true,-3,-3);await finalPreviewGesture(id,false,1,1);}
+ await finalControl.getByLabel('Componente',{exact:true}).selectOption('tarot-final-speech');
+ const fontBefore=await finalPage.locator('[data-public-module="tarot-final-speech"] [aria-live="off"]').evaluate(e=>parseFloat(getComputedStyle(e).fontSize));
+ await finalControl.getByLabel('Tamanho do texto do componente',{exact:true}).fill('150');
+ await poll(async()=>{
+  const size=await finalPage.locator('[data-public-module="tarot-final-speech"] [aria-live="off"]').evaluate(e=>parseFloat(getComputedStyle(e).fontSize));
+  return (await composition()).textScales['tarot-final-speech']===1.5&&size>fontBefore+.1&&size<=72.1;
+ },'Final font scale increases within the automatic text-fit limit');
+ await finalPage.getByRole('button',{name:'AJUSTAR LAYOUT',exact:true}).click();
+ await finalPage.getByRole('button',{name:'Mover câmera',exact:true}).press('ArrowLeft');
+ await finalPage.getByRole('button',{name:'Redimensionar texto',exact:true}).press('ArrowRight');
+ await finalPage.getByRole('button',{name:'CONCLUIR AJUSTES',exact:true}).click();
+ assert(await finalPage.evaluate(()=>{const n=window.__finalLayoutNodes;return n.video===document.querySelector('video')&&n.stream===n.video.srcObject&&n.stream.getVideoTracks()[0].readyState==='live'&&n.text===document.querySelector('[data-public-module="tarot-final-speech"] [aria-live="off"]');}),'Final layout preserves the mounted camera stream and text');
+ const savedFinal=structuredClone((await composition()).modules);
+ await finalPage.reload();
+ for(const id of Object.keys(finalRects))await poll(async()=>sameRect(await moduleRect(finalPage,id),savedFinal[id]),`Final reload ${id}`);
+ for(const [id,rect] of Object.entries(prologueLayout))assert.deepEqual((await composition()).modules[id],rect);
+ assert.equal((await composition()).textScales['tarot-speech'],1.1);
+ assert.equal((await (await fetch(base+'/api/tarot')).json()).tarot.readingMode,beforeFinal.readingMode);
+ assert.equal((await (await fetch(base+'/api/tarot')).json()).tarot.active,beforeFinal.active);
+ await finalControl.screenshot({path:path.join(output,'tarot-final-layout-control.png')});
+ await finalPage.screenshot({path:path.join(output,'tarot-final-layout-projection.png')});
+ await finalPage.getByRole('button',{name:'AJUSTAR LAYOUT',exact:true}).click();
+ await finalPage.getByRole('button',{name:'RESTAURAR LAYOUT',exact:true}).click();
+ await poll(async()=>Object.keys((await composition()).modules).every(id=>!id.startsWith('tarot-final-')),'Final restore clears only Final positions');
+ for(const [id,rect] of Object.entries(prologueLayout))assert.deepEqual((await composition()).modules[id],rect);
+ await finalControl.getByRole('button',{name:'RESTAURAR COMPONENTE',exact:true}).click();
+ await poll(async()=>!(await composition()).textScales['tarot-final-speech'],'Final component reset clears its font scale');
+ await finalPage.close();await finalControl.close();
+ await post('/api/operator-public',{action:'patch',composition:{modules:{'tarot-speech':null,'tarot-header':null},textScales:{'tarot-speech':null}}});
+ checks.push('Tarô Final: private scoped editor, numeric controls, pointer move/resize of text/elements/camera, font scale, direct handles, persistent layout, stable synthetic camera stream, scoped reset and unchanged prologue');
 
  await post('/api/projection',{action:'register',projectionWindowId:'rehearsal-projection',path:'/'});
  const operator=await context.newPage();await operator.goto(base+'/?menu');

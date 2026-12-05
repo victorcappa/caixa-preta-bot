@@ -12,7 +12,7 @@ if(fixture){
     await fs.appendFile(`${fixture}.calls.jsonl`,JSON.stringify({at:Date.now(),textOnly:!JSON.stringify(request).includes("input_image"),tools:request.tools?.map(tool=>tool.type)})+"\n");
     if(config.delay)await new Promise((resolve)=>setTimeout(resolve,config.delay));
     options.signal?.throwIfAborted();
-    if(config.failure)return Response.json({error:{message:"offline"}},{status:503});
+    if(config.failure)return Response.json({error:{message:"offline",...(config.failureCode?{code:config.failureCode}:{} )}},{status:config.failureStatus||503});
     const content=JSON.parse(request.input.at(-1).content);
     const first=content.elements[0],second=content.elements.find((e)=>e.cardNumber!==first?.cardNumber)||content.elements[1];
     if(config.compact){

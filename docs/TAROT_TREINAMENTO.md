@@ -29,6 +29,8 @@ Reiniciar o servidor zera a rodada do tarô, inclusive ao escolher **RETOMAR APR
 
 Se um processo anterior ainda estiver aberto, a API pode informar `TAROT_RUNTIME_RESTART_REQUIRED`: esta evolução exige controller **v9**, com pergunta para a próxima carta. O singleton ativo não é apagado pelo hot reload. Reinicie o servidor em um momento adequado e use a recuperação existente se necessário. Antes de reiniciar, compare sessão/revisão ao vivo e em disco: uma recuperação antiga protegida não é backup da execução atual.
 
+**Falha de geração nos dois Tarôs:** `credit_balance_exhausted`, `insufficient_quota` e `billing_hard_limit_reached` indicam falta de créditos ou limite de uso da API. Reiniciar o servidor ou reformular a pergunta não resolve esse bloqueio. O controle privado mostra a causa e orienta regularizar saldo/limite no provedor configurado; a projeção informa somente que a leitura não pôde ser gerada. Depois de resolver o bloqueio, use **TENTAR NOVAMENTE** ou **INTERPRETAR CARTA ATUAL**. A pergunta continua preservada durante a falha; não há repetição automática de chamadas nem leitura inventada. O teste `test:tarot:recovery:browser` cobre HTTP 429 nos dois modos, a separação público/privado e a ausência de tentativas em loop.
+
 ## Seis leituras e os versos visíveis no chão
 
 Em **Cartas no chão**, o padrão é **6 cartas distintas interpretadas até o fim**, ajustável entre 1 e 22. Uma dupla conta duas cartas. Perguntas adicionais sobre a mesma carta, movimento e respostas interrompidas não aumentam essa contagem. A etapa pode ser desligada ou iniciada manualmente. **REINICIAR CONTAGEM DAS CARTAS** limpa essa contagem e a escolha do chão, preservando a conversa.

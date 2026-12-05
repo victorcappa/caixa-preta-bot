@@ -7,6 +7,7 @@ import {tarotCommand} from "@/lib/tarot/client";
 import {activeElementIds,projectPoint,regionPoints,visibleElementIds} from "@/lib/tarot/geometry";
 import {center,nearby,readingCards,readingSignature} from "@/lib/tarot/floor";
 import {DEFAULT_TAROT_VISUAL} from "@/lib/tarot/state";
+import {TAROT_PUBLIC_GENERATION_FAILURE} from "@/lib/tarot/errors";
 import {tarotTypingDelayMs} from "@/lib/tarot/typing";
 import {useProjectionTextFit} from "@/lib/useProjectionTextFit";
 import {usePublicCompositionLayout} from "@/lib/usePublicCompositionLayout";
@@ -44,6 +45,8 @@ export default function TarotTraining({readingMode="training"}){
   const layout={...savedLayout,editing:editingLayout,epoch:state.reliability?.sessionId};
   const visionModule=readingMode==="final"?"tarot-final-vision":"tarot-vision";
   const elementsModule=readingMode==="final"?"tarot-final-elements":"tarot-elements";
+  const speechModule=readingMode==="final"?"tarot-final-speech":"tarot-speech";
+  const headerModule=readingMode==="final"?"tarot-final-header":"tarot-header";
   const videoRef=useRef(null),digitalImageRef=useRef(null),textRef=useRef(null),stateRef=useRef(state),cursorRef=useRef(cursor);stateRef.current=state;cursorRef.current=cursor;
   const modeMatches=(state.tarot?.readingMode||"training")===readingMode;
   const tarot=modeMatches?state.tarot:null,response=tarot?.response,card=tarot?.currentCard,cards=tarot?readingCards(tarot):[],sessionId=state.reliability?.sessionId;
@@ -113,7 +116,7 @@ export default function TarotTraining({readingMode="training"}){
   const view=selectedGeometry||geometries[0];
   return <main className={styles.screen} data-reading-mode={readingMode} data-public-layout-canvas data-bot-font={state.robotSound?.displayFont||"modern-dos-8x16"} data-response-id={response?.id||""} style={{"--tarot-text-size":`${visual.textSize}px`}}>
     <ProjectionWindowClient/>
-    <PublicModule as="header" id="tarot-header" className={styles.header} layout={layout} layoutLabel="cabeçalho"><h1>{readingMode==="final"?"TARÔ FINAL":<>TARÔ <span>/</span> TREINAMENTO</>}</h1><span className={styles.readingTitle}>{floorStage?phase==="complete"?"PRÓXIMO TREINAMENTO":phase==="await-reveal"?"MOSTRE A CARTA ESCOLHIDA":"AS CARTAS NO CHÃO":cards.length===2?"LEITURA EM CONJUNTO":readingMode==="final"?"POSSIBILIDADES DA PEÇA":""}</span><div className={styles.headerActions}><button type="button" className={styles.layoutButton} aria-pressed={editingLayout} onClick={()=>editingLayout?void finishLayout():setEditingLayout(true)}>AJUSTAR LAYOUT</button><button className={styles.interpretButton} disabled={!tarot?.active||tarot?.suspended||phase!=="idle"||Boolean(interpretation)||commandPending} onClick={()=>void interpretationCommand("interpretation-start")}>INTERPRETAR</button></div></PublicModule>
+    <PublicModule as="header" id={headerModule} className={styles.header} layout={layout} layoutLabel="cabeçalho"><h1>{readingMode==="final"?"TARÔ FINAL":<>TARÔ <span>/</span> TREINAMENTO</>}</h1><span className={styles.readingTitle}>{floorStage?phase==="complete"?"PRÓXIMO TREINAMENTO":phase==="await-reveal"?"MOSTRE A CARTA ESCOLHIDA":"AS CARTAS NO CHÃO":cards.length===2?"LEITURA EM CONJUNTO":readingMode==="final"?"POSSIBILIDADES DA PEÇA":""}</span><div className={styles.headerActions}><button type="button" className={styles.layoutButton} aria-pressed={editingLayout} onClick={()=>editingLayout?void finishLayout():setEditingLayout(true)}>AJUSTAR LAYOUT</button><button className={styles.interpretButton} disabled={!tarot?.active||tarot?.suspended||phase!=="idle"||Boolean(interpretation)||commandPending} onClick={()=>void interpretationCommand("interpretation-start")}>INTERPRETAR</button></div></PublicModule>
     <section className={styles.body}>
       <PublicModule id={visionModule} className={styles.vision} layout={layout} layoutLabel="câmera">
         <div className={styles.visionHeader}><span>{digital?"CARTA ESCOLHIDA PELO BOT":floorStage?"CARTAS VISÍVEIS · VERSOS":""}</span><span>{!floorStage?cards.map((c)=>`${String(c.number).padStart(2,"0")} / ${c.name.toUpperCase()}`).join(" + "):""}</span></div>
@@ -141,13 +144,13 @@ export default function TarotTraining({readingMode="training"}){
         }):<div className={styles.empty}><p>{floorStage?phase==="scanning"?"Mantenha algumas cartas de costas visíveis e estáveis. Vou escolher entre as que reconhecer.":selected&&!selected.removed?`A carta escolhida está destacada na imagem.`:phase==="await-reveal"?"Mostre a frente da carta retirada.":"":tarot?.generation==="failed"?"A interpretação não foi concluída.":tarot?.generation==="pending"?"INTERPRETANDO A CARTA":response?"Os elementos surgem conforme a fala avança.":card?"CARTA RECONHECIDA":"APRESENTE UMA CARTA"}</p></div>}
       </div><footer>REFERÊNCIAS LOCAIS <span>●</span></footer></PublicModule>
     </section>
-    <PublicModule as="section" id="tarot-speech" className={styles.speech} layout={layout} layoutLabel="texto" data-question-mode={Boolean(interpretation||questionError||tarot?.generation==="failed")} data-has-sources={Boolean(response?.webSources?.length)} aria-label="Fala do bot"><div className={styles.speechHeader}><h2>{!floorStage && cards.length ? cards.map(c=>c.name).join(" + ") : "INTERPRETAÇÃO"}</h2><span>{response?.origin==="catalog"?"CONTEÚDO CADASTRADO":response?.interruptedBy==="tracking-lost"?"AGUARDANDO A CARTA":tarot?.generation==="pending"?"INTERPRETANDO A CARTA":""}</span></div>
+    <PublicModule as="section" id={speechModule} className={styles.speech} layout={layout} layoutLabel="texto" data-question-mode={Boolean(interpretation||questionError||tarot?.generation==="failed")} data-has-sources={Boolean(response?.webSources?.length)} aria-label="Fala do bot"><div className={styles.speechHeader}><h2>{!floorStage && cards.length ? cards.map(c=>c.name).join(" + ") : "INTERPRETAÇÃO"}</h2><span>{response?.origin==="catalog"?"CONTEÚDO CADASTRADO":response?.interruptedBy==="tracking-lost"?"AGUARDANDO A CARTA":tarot?.generation==="pending"?"INTERPRETANDO A CARTA":""}</span></div>
       {interpretation||questionError||tarot?.generation==="failed"?<div className={styles.questionPanel}>
         {interpretation?.status==="input"?<form className={styles.questionForm} onSubmit={event=>{event.preventDefault();if(question.trim())void interpretationCommand("interpretation-question",{question});}}>
           <label htmlFor="tarot-question">QUAL É A SUA PERGUNTA?</label>
           <div><input id="tarot-question" autoFocus maxLength={4000} value={question} onChange={event=>setQuestion(event.target.value)} placeholder="Digite sua pergunta" disabled={commandPending}/><button disabled={!question.trim()||commandPending} type="submit">ENVIAR PERGUNTA</button></div>
-        </form>:interpretation?<div className={styles.questionDisplay} aria-live="polite"><p>{interpretation.question}</p><small>{tarot?.generation==="failed"?"Não consegui interpretar esta carta. Tente novamente.":interpretation.status==="waiting"?"AGUARDANDO A CARTA":interpretation.status==="generating"?"INTERPRETANDO A CARTA":"INTERPRETAÇÃO"}</small></div>:null}
-        {!interpretation&&tarot?.generation==="failed"?<p role="alert">Não consegui interpretar esta carta. Tente novamente.</p>:null}
+        </form>:interpretation?<div className={styles.questionDisplay} aria-live="polite"><p>{interpretation.question}</p><small>{tarot?.generation==="failed"?TAROT_PUBLIC_GENERATION_FAILURE:interpretation.status==="waiting"?"AGUARDANDO A CARTA":interpretation.status==="generating"?"INTERPRETANDO A CARTA":"INTERPRETAÇÃO"}</small></div>:null}
+        {!interpretation&&tarot?.generation==="failed"?<p role="alert">{TAROT_PUBLIC_GENERATION_FAILURE}</p>:null}
         {questionError?<p role="alert">{questionError}</p>:null}
         <div className={styles.questionActions}>
           {tarot?.generation==="failed"?<button disabled={commandPending||!tarot?.active||tarot?.suspended||!card} onClick={()=>void interpretationCommand("analyze",{cardId:card.id,requestId:crypto.randomUUID()})}>TENTAR NOVAMENTE</button>:null}
@@ -160,7 +163,7 @@ export default function TarotTraining({readingMode="training"}){
     </PublicModule>
     {editingLayout?<div className={styles.layoutToolbar} role="toolbar" aria-label="Ajustes do layout do Tarô">
       <p>Arraste os handles para mover e redimensionar. Setas: 1% · Shift + setas: 5%.</p>
-      <div><button type="button" onClick={()=>void savedLayout.flush()}>SALVAR POSIÇÕES</button><button type="button" onClick={()=>void savedLayout.reset(["tarot-header","tarot-speech",visionModule,elementsModule])}>RESTAURAR LAYOUT</button><button type="button" onClick={()=>void finishLayout()}>CONCLUIR AJUSTES</button></div>
+      <div><button type="button" onClick={()=>void savedLayout.flush()}>SALVAR POSIÇÕES</button><button type="button" onClick={()=>void savedLayout.reset([headerModule,speechModule,visionModule,elementsModule])}>RESTAURAR LAYOUT</button><button type="button" onClick={()=>void finishLayout()}>CONCLUIR AJUSTES</button></div>
       <span role="status">{savedLayout.status}</span>
       {savedLayout.error?<p role="alert">{savedLayout.error} <button type="button" onClick={()=>void savedLayout.flush()}>TENTAR SALVAR NOVAMENTE</button></p>:null}
     </div>:null}
